@@ -1,0 +1,135 @@
+services:
+  db_server:
+    image: postgres:15-alpine
+    container_name: db_server
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_server_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  auth_service:
+    build:
+      context: ./auth_service
+    container_name: auth_service
+    restart: unless-stopped
+    env_file:
+      - ./auth_service/.env
+    ports:
+      - "50051:50051"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  catalog_service:
+    build:
+      context: ./catalog_service
+    container_name: catalog_service
+    restart: unless-stopped
+    env_file:
+      - ./catalog_service/.env
+    ports:
+      - "50052:50052"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  subscription_service:
+    build:
+      context: ./subscription_service
+    container_name: subscription_service
+    restart: unless-stopped
+    env_file:
+      - ./subscription_service/.env
+    ports:
+      - "50053:50053"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  fx_service:
+    build:
+      context: ./fx_service
+    container_name: fx_service
+    restart: unless-stopped
+    env_file:
+      - ./fx_service/.env
+    ports:
+      - "50054:50054"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  playback_notification_service:
+    build:
+      context: ./playback_notification_service
+    container_name: playback_notification_service
+    restart: unless-stopped
+    env_file:
+      - ./playback_notification_service/.env
+    ports:
+      - "50055:50055"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  gateway:
+    build:
+      context: ./gateway
+    container_name: gateway
+    restart: unless-stopped
+    env_file:
+      - ./gateway/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth_service
+      - catalog_service
+      - subscription_service
+      - fx_service
+      - playback_notification_service
+    networks:
+      - quetzal_network
+
+networks:
+  quetzal_network:
+    driver: bridge
+
+volumes:
+  db_server_data:
