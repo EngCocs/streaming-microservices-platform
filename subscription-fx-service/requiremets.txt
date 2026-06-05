@@ -1,0 +1,16 @@
+Iniciar:sudo docker compose -f docker-compose.local.yml up -d subscription_db redis
+Logs_Db:sudo docker logs subscription_db
+
+
+# 4. Generar el código pb/ desde tu .proto
+cd ~/Escritorio/Github/SA_PROYECTO_G2/subscription-fx-service
+
+protoc --go_out=./pb --go_opt=paths=source_relative \
+       --go-grpc_out=./pb --go-grpc_opt=paths=source_relative \
+       proto/subscription_fx.proto
+
+
+
+-->inicializar:go run cmd/server/main.go
+
+go mod tidy:Este es un comando "mágico" en Go que revisa todo tu código, elimina dependencias que no uses y vincula correctamente las carpetas locales (como tu nueva carpeta pb corregida):

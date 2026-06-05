@@ -20,6 +20,28 @@ services:
     networks:
       - quetzal_network
 
+  subscription_db:
+    image: postgres:15-alpine
+    container_name: subscription_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin_sub
+      POSTGRES_PASSWORD: password_sub
+      POSTGRES_DB: subscription_fx_db
+    ports:
+      
+      - "5433:5432" 
+    volumes:
+      - subscription_db_data:/var/lib/postgresql/data
+      - ./subscription-fx-service/internal/db/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_sub -d subscription_fx_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
   redis:
     image: redis:7-alpine
     container_name: redis
@@ -66,33 +88,21 @@ services:
 
   subscription_service:
     build:
-      context: ./subscription_service
-    container_name: subscription_service
+      context: ./subscription-fx-service   
+    container_name: subscription_fx_service
     restart: unless-stopped
     env_file:
-      - ./subscription_service/.env
+      - ./subscription-fx-service/.env
     ports:
       - "50053:50053"
     depends_on:
-      db_server:
+      subscription_db:
+        condition: service_healthy
+      redis:                              
         condition: service_healthy
     networks:
       - quetzal_network
 
-  fx_service:
-    build:
-      context: ./fx_service
-    container_name: fx_service
-    restart: unless-stopped
-    env_file:
-      - ./fx_service/.env
-    ports:
-      - "50054:50054"
-    depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - quetzal_network
 
   playback_notification_service:
     build:
@@ -122,7 +132,6 @@ services:
       - auth_service
       - catalog_service
       - subscription_service
-      - fx_service
       - playback_notification_service
     networks:
       - quetzal_network
@@ -133,3 +142,4 @@ networks:
 
 volumes:
   db_server_data:
+  subscription_db_data:

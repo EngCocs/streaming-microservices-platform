@@ -2,13 +2,9 @@ syntax = "proto3";
 
 package subscriptionfx;
 
-option go_package = "github.com/SA_VJ2026_GX/proto/subscriptionfx";
+option go_package = "github.com/SA_PROYECTO_G2/subscription-fx-service/pb";
 
-// ============================================================
-// Quetxal TV — Subscription & FX Service
-// Contratos gRPC — Integrante 3
-// Software Avanzado — Vacaciones Junio 2026
-// ============================================================
+
 
 
 // ============================================================
