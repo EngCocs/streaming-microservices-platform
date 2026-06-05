@@ -94,7 +94,7 @@ message RateContentRequest {
   int32 stars = 4;
 
   // Si rating_type = RATING_TYPE_THUMB, recommended representa pulgar arriba/abajo.
-  bool recommended = 5;
+  optional bool recommended = 5;
 }
 
 // =========================

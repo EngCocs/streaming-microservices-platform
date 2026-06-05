@@ -207,23 +207,32 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_contents_updated_at ON contents;
 CREATE TRIGGER trg_contents_updated_at BEFORE UPDATE ON contents
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_seasons_updated_at ON seasons;
 CREATE TRIGGER trg_seasons_updated_at BEFORE UPDATE ON seasons
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_episodes_updated_at ON episodes;
 CREATE TRIGGER trg_episodes_updated_at BEFORE UPDATE ON episodes
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_categories_updated_at ON categories;
 CREATE TRIGGER trg_categories_updated_at BEFORE UPDATE ON categories
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_genres_updated_at ON genres;
 CREATE TRIGGER trg_genres_updated_at BEFORE UPDATE ON genres
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_actors_updated_at ON actors;
 CREATE TRIGGER trg_actors_updated_at BEFORE UPDATE ON actors
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_ratings_updated_at ON ratings;
 CREATE TRIGGER trg_ratings_updated_at BEFORE UPDATE ON ratings
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_audit_contents ON contents;
 CREATE TRIGGER trg_audit_contents AFTER INSERT OR UPDATE OR DELETE ON contents
 FOR EACH ROW EXECUTE FUNCTION audit_row_change();
+DROP TRIGGER IF EXISTS trg_audit_ratings ON ratings;
 CREATE TRIGGER trg_audit_ratings AFTER INSERT OR UPDATE OR DELETE ON ratings
 FOR EACH ROW EXECUTE FUNCTION audit_row_change();
 
