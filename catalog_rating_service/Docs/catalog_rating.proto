@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package quetxaltv.catalog.v1;
+
+option go_package = "quetxaltv/proto/catalogv1;catalogv1";
+
+// ============================================================
+// Quetxal TV - catalog-rating-service
+// Módulo 3: Catálogo, Búsqueda y Detalle
+// Módulo 4: Sistema de Calificaciones Dinámico
+//
+// Este contrato está pensado para comunicación interna gRPC
+// entre API Gateway y catalog-rating-service.
+// ============================================================
+
+service CatalogRatingService {
+  // UC-CAT-01: Consultar catálogo
+  rpc ListCatalog (ListCatalogRequest) returns (CatalogResponse);
+
+  // UC-CAT-02 / UC-CAT-03: Buscar y filtrar contenido
+  rpc SearchContent (SearchContentRequest) returns (CatalogResponse);
+
+  // UC-CAT-04: Ver detalle de contenido
+  rpc GetContentDetail (ContentDetailRequest) returns (ContentDetailResponse);
+
+  // UC-RAT-01: Calificar contenido
+  rpc RateContent (RateContentRequest) returns (RateContentResponse);
+
+  // UC-RAT-04: Consultar porcentaje global de recomendación
+  rpc GetRecommendation (RecommendationRequest) returns (RecommendationResponse);
+}
+
+// =========================
+// Enumeraciones
+// =========================
+
+enum ContentType {
+  CONTENT_TYPE_UNSPECIFIED = 0;
+  CONTENT_TYPE_MOVIE = 1;
+  CONTENT_TYPE_SERIES = 2;
+}
+
+enum RatingType {
+  RATING_TYPE_UNSPECIFIED = 0;
+  RATING_TYPE_STARS = 1;
+  RATING_TYPE_THUMB = 2;
+}
+
+enum SortOrder {
+  SORT_ORDER_UNSPECIFIED = 0;
+  SORT_ORDER_TITLE_ASC = 1;
+  SORT_ORDER_TITLE_DESC = 2;
+  SORT_ORDER_RELEASE_YEAR_DESC = 3;
+  SORT_ORDER_RECOMMENDATION_DESC = 4;
+}
+
+// =========================
+// Requests generales
+// =========================
+
+message Pagination {
+  int32 page = 1;
+  int32 page_size = 2;
+}
+
+message ListCatalogRequest {
+  Pagination pagination = 1;
+  SortOrder sort_order = 2;
+}
+
+message SearchContentRequest {
+  string query = 1;          // Búsqueda por título.
+  string category = 2;       // Filtro por categoría.
+  string genre = 3;          // Filtro por género.
+  ContentType content_type = 4;
+  Pagination pagination = 5;
+  SortOrder sort_order = 6;
+}
+
+message ContentDetailRequest {
+  string content_id = 1;
+}
+
+message RecommendationRequest {
+  string content_id = 1;
+}
+
+message RateContentRequest {
+  string content_id = 1;
+  string profile_id = 2;     // ID externo del perfil activo.
+  RatingType rating_type = 3;
+
+  // Si rating_type = RATING_TYPE_STARS, stars debe estar entre 1 y 5.
+  int32 stars = 4;
+
+  // Si rating_type = RATING_TYPE_THUMB, recommended representa pulgar arriba/abajo.
+  bool recommended = 5;
+}
+
+// =========================
+// Responses generales
+// =========================
+
+message CatalogResponse {
+  repeated CatalogItem items = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  int32 total_items = 4;
+  int32 total_pages = 5;
+}
+
+message CatalogItem {
+  string content_id = 1;
+  string title = 2;
+  string slug = 3;
+  string description = 4;
+  ContentType content_type = 5;
+  int32 release_year = 6;
+  int32 duration_minutes = 7;
+  string age_rating = 8;
+  string poster_url = 9;
+  repeated string categories = 10;
+  repeated string genres = 11;
+  double recommendation_percentage = 12;
+}
+
+message ContentDetailResponse {
+  string content_id = 1;
+  string title = 2;
+  string slug = 3;
+  string description = 4;
+  ContentType content_type = 5;
+  int32 release_year = 6;
+  int32 duration_minutes = 7;
+  string age_rating = 8;
+  string poster_url = 9;
+  string trailer_url = 10;
+  repeated string categories = 11;
+  repeated string genres = 12;
+  repeated CastMember cast = 13;
+  repeated Season seasons = 14;
+  double recommendation_percentage = 15;
+}
+
+message CastMember {
+  string actor_id = 1;
+  string actor_name = 2;
+  string character_name = 3;
+  int32 sort_order = 4;
+}
+
+message Season {
+  string season_id = 1;
+  int32 season_number = 2;
+  string title = 3;
+  repeated Episode episodes = 4;
+}
+
+message Episode {
+  string episode_id = 1;
+  int32 episode_number = 2;
+  string title = 3;
+  int32 duration_minutes = 4;
+}
+
+message RecommendationResponse {
+  string content_id = 1;
+  double recommendation_percentage = 2;
+  int32 total_ratings = 3;
+  int32 positive_ratings = 4;
+}
+
+message RateContentResponse {
+  bool success = 1;
+  string message = 2;
+  string rating_id = 3;
+  RecommendationResponse recommendation = 4;
+}
+
+// =========================
+// Error funcional simple
+// =========================
+// Nota: gRPC ya maneja códigos de estado. Este mensaje puede usarse
+// únicamente si el equipo decide devolver errores funcionales como payload.
+
+message ServiceError {
+  string code = 1;
+  string message = 2;
+}
