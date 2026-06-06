@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_accounts_email UNIQUE (email),
   CONSTRAINT ck_accounts_status CHECK (status IN ('ACTIVE', 'SUSPENDED', 'DELETED')),
-  CONSTRAINT ck_accounts_oauth_provider CHECK (oauth_provider IS NULL OR oauth_provider IN ('google', 'github'))
+  CONSTRAINT ck_accounts_oauth_provider CHECK (oauth_provider IS NULL OR oauth_provider IN ('google'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_accounts_oauth_identity

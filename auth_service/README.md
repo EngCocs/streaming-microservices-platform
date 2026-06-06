@@ -40,6 +40,20 @@ Las migraciones SQL estan en `migrations/`:
 
 Incluyen tablas, indices, funcion de conteo de perfiles, funcion transaccional para cuenta con perfil default, triggers de auditoria y vista de resumen.
 
+Para aplicar todos los scripts en orden contra el contenedor local `db_server`:
+
+```bash
+npm run db:apply
+```
+
+Para revisar que scripts se ejecutarian sin modificar la base de datos:
+
+```bash
+npm run db:apply:dry-run
+```
+
+Por defecto usa `DB_CONTAINER=db_server`, `DB_USER=postgres` y `DB_NAME=db_auth`. Tambien puede usar `DATABASE_URL` si tienes `psql` instalado en tu maquina.
+
 ## Funcionalidades implementadas
 
 - Registro con password hasheado, perfil default y emision de tokens.
@@ -47,7 +61,7 @@ Incluyen tablas, indices, funcion de conteo de perfiles, funcion transaccional p
 - Refresh token aleatorio almacenado como hash y rotacion de sesion.
 - Logout por revocacion de sesion.
 - Validacion de JWT contra firma y sesion activa.
-- OAuth preparado para `google` y `github` con datos ya validados por el gateway/proveedor.
+- OAuth preparado para `google` con datos ya validados por el gateway/proveedor.
 - CRUD de perfiles con maximo 5 perfiles activos por cuenta.
 - Validacion de nombre unico case-insensitive por cuenta.
 - Archivado/borrado logico de perfiles usando `active=false` y `deleted_at`.

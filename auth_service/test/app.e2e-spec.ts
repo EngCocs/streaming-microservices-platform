@@ -9,6 +9,8 @@ describe('Auth service contract (e2e)', () => {
     );
 
     expect(proto).toContain('service AuthService');
+    expect(proto).toContain('service HealthService');
+    expect(proto).toContain('rpc SayHello');
     expect(proto).toContain('rpc Register');
     expect(proto).toContain('rpc Login');
     expect(proto).toContain('rpc RefreshToken');

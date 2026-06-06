@@ -2,6 +2,10 @@ syntax = "proto3";
 
 package auth;
 
+service HealthService {
+  rpc SayHello(HelloRequest) returns (HelloResponse);
+}
+
 service AuthService {
   rpc Register(RegisterRequest) returns (AuthResponse);
   rpc Login(LoginRequest) returns (AuthResponse);
@@ -16,6 +20,12 @@ service ProfileService {
   rpc ListProfiles(ListProfilesRequest) returns (ListProfilesResponse);
   rpc UpdateProfile(UpdateProfileRequest) returns (ProfileResponse);
   rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
+}
+
+message HelloRequest {}
+
+message HelloResponse {
+  string message = 1;
 }
 
 message RegisterRequest {

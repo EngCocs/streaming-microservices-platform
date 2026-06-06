@@ -12,6 +12,8 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
+    "db:apply": "bash scripts/apply-db-scripts.sh",
+    "db:apply:dry-run": "bash scripts/apply-db-scripts.sh --dry-run",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",

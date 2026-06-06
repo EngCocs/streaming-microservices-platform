@@ -196,4 +196,16 @@ describe('AuthService', () => {
     expect(response.valid).toBe(true);
     expect(response.accountId).toBe(account.id);
   });
+
+  it('rejects github oauth because only google is supported', async () => {
+    await expect(
+      service.oauthLogin({
+        provider: 'github',
+        oauthId: 'github-user',
+        email: 'user@example.com',
+        name: 'User',
+        emailVerified: true,
+      }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
 });
