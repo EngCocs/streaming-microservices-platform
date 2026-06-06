@@ -6,6 +6,7 @@ AS $$
   SELECT COUNT(*)::integer
   FROM profiles
   WHERE account_id = p_account_id
+    AND active = true
     AND deleted_at IS NULL;
 $$;
 
@@ -55,12 +56,14 @@ BEGIN
     account_id,
     name,
     name_normalized,
+    active,
     is_default
   )
   VALUES (
     v_account_id,
     p_profile_name,
     lower(trim(p_profile_name)),
+    true,
     true
   )
   RETURNING id INTO v_profile_id;

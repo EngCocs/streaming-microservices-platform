@@ -25,6 +25,7 @@ const defaultProfile = {
   nameNormalized: 'principal',
   avatarUrl: null,
   isDefault: true,
+  active: true,
   createdAt: new Date('2026-06-01T00:00:00.000Z'),
   deletedAt: null,
   account,

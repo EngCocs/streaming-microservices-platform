@@ -13,6 +13,7 @@ export interface ProfileDTO {
   avatarUrl: string;
   isDefault: boolean;
   createdAt: string;
+  active: boolean;
 }
 
 export interface AuthResponse {

@@ -14,7 +14,7 @@ import { Account } from './account.entity';
 @Index('idx_profiles_account_id', ['accountId'])
 @Index('idx_profiles_account_name_normalized', ['accountId', 'nameNormalized'], {
   unique: true,
-  where: 'deleted_at IS NULL',
+  where: 'active = true AND deleted_at IS NULL',
 })
 export class Profile {
   @PrimaryGeneratedColumn('uuid')
@@ -34,6 +34,9 @@ export class Profile {
 
   @Column({ name: 'is_default', type: 'boolean', default: false })
   isDefault: boolean;
+
+  @Column({ type: 'boolean', default: true })
+  active: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

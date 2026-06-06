@@ -361,6 +361,7 @@ export class AuthService {
       avatarUrl: profile.avatarUrl ?? '',
       isDefault: profile.isDefault,
       createdAt: profile.createdAt.toISOString(),
+      active: profile.active,
     };
   }
 }

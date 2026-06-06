@@ -130,4 +130,5 @@ message ProfileDTO {
   string avatar_url = 4;
   bool is_default = 5;
   string created_at = 6;
+  bool active = 7;
 }

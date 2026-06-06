@@ -61,6 +61,7 @@ export class AccountRepository {
         nameNormalized: profileName.toLowerCase(),
         avatarUrl: null,
         isDefault: true,
+        active: true,
       });
       const savedProfile = await manager.save(defaultProfile);
 
@@ -70,7 +71,7 @@ export class AccountRepository {
 
   async findDefaultProfile(accountId: string): Promise<Profile | null> {
     return this.dataSource.getRepository(Profile).findOne({
-      where: { accountId, isDefault: true },
+      where: { accountId, isDefault: true, active: true },
       order: { createdAt: 'ASC' },
     });
   }

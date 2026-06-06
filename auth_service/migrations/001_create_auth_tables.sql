@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   name_normalized varchar(100) NOT NULL,
   avatar_url varchar(500),
   is_default boolean NOT NULL DEFAULT false,
+  active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   deleted_at timestamptz
 );
@@ -34,11 +35,11 @@ CREATE INDEX IF NOT EXISTS idx_profiles_account_id ON profiles(account_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_profiles_account_name_active
   ON profiles (account_id, name_normalized)
-  WHERE deleted_at IS NULL;
+  WHERE active = true AND deleted_at IS NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_profiles_one_default_active
   ON profiles (account_id)
-  WHERE is_default = true AND deleted_at IS NULL;
+  WHERE is_default = true AND active = true AND deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS sessions (
   id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
