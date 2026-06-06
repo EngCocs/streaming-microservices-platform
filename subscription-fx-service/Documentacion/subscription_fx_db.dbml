@@ -1,0 +1,94 @@
+
+Table plans {
+  id            integer       [primary key, increment]
+  name          varchar(50)   [not null, note: 'Básico | Estándar | Premium']
+  description   text
+  price_usd     decimal(10,2) [not null]
+  max_profiles  integer       [not null, default: 1]
+  video_quality varchar(10)   [note: 'SD | HD | 4K']
+  is_active     boolean       [not null, default: true]
+  created_at    timestamp     [default: `now()`]
+  updated_at    timestamp     [default: `now()`]
+
+  Note: 'VISTA: vw_plan_catalog → SELECT WHERE is_active = TRUE ORDER BY price_usd ASC'
+}
+
+Table subscriptions {
+  id          integer      [primary key, increment]
+  account_id  integer      [not null, note: 'Referencia LOGICA al Auth Service - sin FK fisica']
+  plan_id     integer      [not null, ref: > plans.id]
+  status      varchar(20)  [not null, note: 'ACTIVE | CANCELLED | EXPIRED']
+  start_date  timestamp    [not null, default: `now()`]
+  end_date    timestamp
+  created_at  timestamp    [default: `now()`]
+  updated_at  timestamp    [default: `now()`]
+
+  indexes {
+    account_id [name: 'idx_subscriptions_account']
+    status     [name: 'idx_subscriptions_status']
+  }
+
+  Note: 'TRIGGER: trg_after_subscription_change → INSERT/UPDATE → subscription_audit_log | SP: sp_register_subscription | VISTA: vw_current_subscription_by_account'
+}
+
+Table payments {
+  id              integer       [primary key, increment]
+  subscription_id integer       [not null, ref: > subscriptions.id]
+  amount_usd      decimal(10,2) [not null]
+  amount_local    decimal(10,2) [not null, note: 'Calculado con fn_calculate_local_price()']
+  currency_code   varchar(3)    [not null, note: 'GTQ | MXN | USD']
+  exchange_rate   decimal(10,6) [not null]
+  status          varchar(20)   [not null, note: 'COMPLETED | FAILED | PENDING']
+  paid_at         timestamp     [default: `now()`]
+
+  Note: 'Creado dentro de sp_register_subscription como parte de la transaccion atomica'
+}
+
+Table subscription_history {
+  id               integer      [primary key, increment]
+  subscription_id  integer      [not null, ref: > subscriptions.id]
+  account_id       integer      [not null, note: 'Referencia LOGICA al Auth Service - sin FK fisica']
+  previous_plan_id integer      [ref: > plans.id, note: 'NULL si es primera suscripcion']
+  new_plan_id      integer      [not null, ref: > plans.id]
+  action           varchar(20)  [not null, note: 'SUBSCRIBED | UPGRADED | DOWNGRADED | CANCELLED']
+  changed_at       timestamp    [default: `now()`]
+  reason           text
+
+  Note: 'Llenada por sp_register_subscription y trg_after_plan_change'
+}
+
+Table currencies {
+  id        integer      [primary key, increment]
+  code      varchar(3)   [not null, unique, note: 'GTQ | MXN | COP | USD']
+  name      varchar(50)  [not null]
+  symbol    varchar(5)
+  is_active boolean      [not null, default: true]
+}
+
+Table exchange_rate_fallback {
+  id            integer       [primary key, increment]
+  from_currency varchar(3)    [not null, note: 'Ej. USD']
+  to_currency   varchar(3)    [not null, note: 'Ej. GTQ']
+  rate          decimal(10,6) [not null]
+  source        varchar(50)   [note: 'API externa que proveo la tasa']
+  recorded_at   timestamp     [default: `now()`]
+
+  indexes {
+    (from_currency, to_currency) [name: 'idx_fx_fallback_pair']
+  }
+
+  Note: 'REDIS fallback — consultada cuando Redis y API externa no estan disponibles | fn_calculate_local_price(price_usd, exchange_rate)'
+}
+
+Table subscription_audit_log {
+  id          integer      [primary key, increment]
+  table_name  varchar(50)  [not null]
+  record_id   integer      [not null]
+  action      varchar(10)  [not null, note: 'INSERT | UPDATE | DELETE']
+  old_values  text         [note: 'JSONB - NULL en INSERT']
+  new_values  text         [note: 'JSONB - NULL en DELETE']
+  changed_by  integer      [note: 'account_id logico']
+  changed_at  timestamp    [default: `now()`]
+
+  Note: 'Llenada automaticamente por trg_after_subscription_change - NO insertar manualmente'
+}
