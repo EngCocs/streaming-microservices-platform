@@ -1,4 +1,11 @@
-CREATE DATABASE IF NOT EXISTS 'db_auth';
-CREATE DATABASE IF NOT EXISTS 'db_catalog';
-CREATE DATABASE IF NOT EXISTS 'db_subscription';
-CREATE DATABASE IF NOT EXISTS 'db_playback';
+SELECT 'CREATE DATABASE db_auth'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'db_auth')\gexec
+
+SELECT 'CREATE DATABASE db_catalog'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'db_catalog')\gexec
+
+SELECT 'CREATE DATABASE db_subscription'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'db_subscription')\gexec
+
+SELECT 'CREATE DATABASE db_playback'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'db_playback')\gexec
