@@ -1,8 +1,3 @@
-// ============================================================
-// Quetxal TV — Subscription & FX Service
-// ER Diagram — dbdiagram.io
-// Integrante 3 | Software Avanzado — Junio 2026
-// ============================================================
 
 Table plans {
   id            integer       [primary key, increment]
