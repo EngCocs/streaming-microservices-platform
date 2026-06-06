@@ -40,6 +40,19 @@ Las migraciones SQL estan en `migrations/`:
 
 Incluyen tablas, indices, funcion de conteo de perfiles, funcion transaccional para cuenta con perfil default, triggers de auditoria y vista de resumen.
 
+## Funcionalidades implementadas
+
+- Registro con password hasheado, perfil default y emision de tokens.
+- Login con credenciales, sesiones persistidas y validacion de cuenta activa.
+- Refresh token aleatorio almacenado como hash y rotacion de sesion.
+- Logout por revocacion de sesion.
+- Validacion de JWT contra firma y sesion activa.
+- OAuth preparado para `google` y `github` con datos ya validados por el gateway/proveedor.
+- CRUD de perfiles con maximo 5 perfiles activos por cuenta.
+- Validacion de nombre unico case-insensitive por cuenta.
+- Archivado/borrado logico de perfiles usando `active=false` y `deleted_at`.
+- Reasignacion de perfil default si se archiva el default.
+
 ## Ejecucion
 
 ```bash
