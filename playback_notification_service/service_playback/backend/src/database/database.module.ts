@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
 
 export const PG_POOL = 'PG_POOL';
-
+//comentario de pr
 @Global()
 @Module({
   providers: [
