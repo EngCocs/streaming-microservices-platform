@@ -11,10 +11,10 @@ import { Account } from './account.entity';
 @Entity({ name: 'credential_audit' })
 @Index('idx_credential_audit_account_id', ['accountId'])
 export class CredentialAudit {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'account_id', type: 'uuid' })
+  @Column({ name: 'account_id', type: 'bigint' })
   accountId: string;
 
   @Column({ name: 'changed_field', type: 'varchar', length: 50 })

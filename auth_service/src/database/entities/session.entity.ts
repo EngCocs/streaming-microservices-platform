@@ -13,10 +13,10 @@ import { Account } from './account.entity';
 @Index('idx_sessions_account_id', ['accountId'])
 @Index('idx_sessions_jwt_id', ['jwtId'])
 export class Session {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'account_id', type: 'uuid' })
+  @Column({ name: 'account_id', type: 'bigint' })
   accountId: string;
 
   @Column({ name: 'jwt_id', type: 'varchar', length: 100 })

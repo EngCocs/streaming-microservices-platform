@@ -71,13 +71,13 @@ services:
     networks:
       - quetzal_network
 
-  catalog_service:
+  catalog_rating_service:
     build:
-      context: ./catalog_service
-    container_name: catalog_service
+      context: ./catalog_rating_service
+    container_name: catalog_rating_service
     restart: unless-stopped
     env_file:
-      - ./catalog_service/.env
+      - ./catalog_rating_service/.env
     ports:
       - "50052:50052"
     depends_on:
@@ -105,6 +105,8 @@ services:
 
 
   playback_notification_service:
+    profiles:
+      - playback
     build:
       context: ./playback_notification_service
     container_name: playback_notification_service
@@ -130,9 +132,8 @@ services:
       - "3000:3000"
     depends_on:
       - auth_service
-      - catalog_service
+      - catalog_rating_service
       - subscription_service
-      - playback_notification_service
     networks:
       - quetzal_network
 
