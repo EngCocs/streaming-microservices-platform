@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Navigate, Link } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import ProfileGate from './components/ProfileGate'
@@ -26,13 +26,14 @@ function LandingRedirect() {
 }
 
 const router = createBrowserRouter([
-  { path: '/', element: <LandingRedirect /> },
-  { path: '/login', element: <GuestOnly><LoginPage /></GuestOnly> },
-  { path: '/register', element: <GuestOnly><RegisterPage /></GuestOnly> },
-  { path: '/title/:contentId', element: <TitleDetailPage /> },
-  { path: '/plans', element: <PlansPage /> },
+  { path: '/', element: <LandingRedirect />, errorElement: <AppErrorPage /> },
+  { path: '/login', element: <GuestOnly><LoginPage /></GuestOnly>, errorElement: <AppErrorPage /> },
+  { path: '/register', element: <GuestOnly><RegisterPage /></GuestOnly>, errorElement: <AppErrorPage /> },
+  { path: '/title/:contentId', element: <TitleDetailPage />, errorElement: <AppErrorPage /> },
+  { path: '/plans', element: <PlansPage />, errorElement: <AppErrorPage /> },
   {
     element: <ProtectedRoute />,
+    errorElement: <AppErrorPage />,
     children: [
       { path: '/profiles/pick', element: <ProfilePickerPage /> },
       {
@@ -51,4 +52,20 @@ const router = createBrowserRouter([
 
 export default function App() {
   return <RouterProvider router={router} />
+}
+
+function AppErrorPage() {
+  return (
+    <div className="app-error-page">
+      <div className="app-error-card">
+        <p className="app-error-kicker">Algo salió mal</p>
+        <h1>No pudimos cargar esta pantalla</h1>
+        <p>Intenta recargar la página. Si el problema continúa, vuelve al inicio y prueba de nuevo.</p>
+        <div className="app-error-actions">
+          <button className="btn btn-primary" onClick={() => window.location.reload()}>Recargar</button>
+          <Link className="btn btn-ghost" to="/">Ir al inicio</Link>
+        </div>
+      </div>
+    </div>
+  )
 }

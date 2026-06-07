@@ -151,8 +151,8 @@ DECLARE
     v_subscription_id INTEGER;
 BEGIN
     -- 1. Crear la suscripción
-    INSERT INTO subscriptions (account_id, plan_id, status)
-    VALUES (p_account_id, p_plan_id, 'ACTIVE')
+    INSERT INTO subscriptions (account_id, plan_id, status, end_date)
+    VALUES (p_account_id, p_plan_id, 'ACTIVE', CURRENT_TIMESTAMP + INTERVAL '1 month')
     RETURNING id INTO v_subscription_id;
 
     -- 2. Registrar pago simulado

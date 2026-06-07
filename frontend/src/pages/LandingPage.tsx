@@ -32,7 +32,7 @@ export default function LandingPage() {
   return (
     <>
       {/* Navbar transparente */}
-      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, padding: 'var(--sp-5) var(--page-pad)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <nav className="landing-nav">
         <span style={{ fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--clr-white)', letterSpacing: '-0.02em' }}>
           <span style={{ color: 'var(--clr-accent-light)' }}>Q</span>uetzal TV
         </span>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { Profile } from '../types'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../api/client'
+import { getCurrentSubscription } from '../api/subscriptions'
 import Spinner from '../components/ui/Spinner'
 import ProfileAvatar from '../components/ui/ProfileAvatar'
 import Modal from '../components/ui/Modal'
@@ -18,6 +19,7 @@ export default function ProfilePickerPage() {
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [maxProfiles, setMaxProfiles] = useState(1)
   const { selectProfile } = useAuth()
   const navigate = useNavigate()
 
@@ -25,8 +27,15 @@ export default function ProfilePickerPage() {
     const controller = new AbortController()
     setLoading(true)
     apiRequest<{ profiles: Profile[] }>('GET', '/profiles')
-      .then(res => { if (!controller.signal.aborted) { setProfiles(res.profiles); setLoading(false) } })
+      .then(res => { if (!controller.signal.aborted) { setProfiles(Array.isArray(res.profiles) ? res.profiles : []); setLoading(false) } })
       .catch(() => { if (!controller.signal.aborted) setLoading(false) })
+    getCurrentSubscription()
+      .then(res => {
+        if (!controller.signal.aborted && res.hasSubscription) {
+          setMaxProfiles(Math.max(1, res.subscription.plan.maxProfiles || 1))
+        }
+      })
+      .catch(() => { /* without subscription, only the default profile is available */ })
     return () => controller.abort()
   }, [])
 
@@ -79,7 +88,7 @@ export default function ProfilePickerPage() {
     navigate('/browse')
   }
 
-  const maxProfiles = 5
+  const canCreateProfile = profiles.length < maxProfiles
 
   return (
     <div className="profile-picker-page">
@@ -93,7 +102,7 @@ export default function ProfilePickerPage() {
           <Spinner size="lg" />
         </div>
       ) : (
-        <div className="profile-grid">
+        <div className="profile-grid profile-picker-grid">
           {profiles.map(p => (
             <div key={p.id} className="profile-item">
               <button className="profile-item-btn" onClick={() => handleSelect(p)} title={`Entrar como ${p.name}`}>
@@ -114,13 +123,17 @@ export default function ProfilePickerPage() {
             </div>
           ))}
 
-          {profiles.length < maxProfiles && (
+          {canCreateProfile ? (
             <div className="profile-item">
               <button className="profile-add-btn" onClick={openCreate}>
                 <span className="profile-add-icon">+</span>
                 <span className="profile-item-name">Nuevo perfil</span>
               </button>
             </div>
+          ) : (
+            <p className="profile-limit-note">
+              Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}.
+            </p>
           )}
         </div>
       )}

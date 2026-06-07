@@ -7,6 +7,7 @@ import Navbar from '../components/layout/Navbar'
 import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import Footer from '../components/layout/Footer'
+import { formatDate } from '../utils/format'
 
 type Currency = 'USD' | 'GTQ' | 'MXN'
 
@@ -50,7 +51,7 @@ export default function PlansPage() {
     const results = await Promise.all(
       plans.map(p =>
         convertPrice(p.priceUsd, toCurrency)
-          .then(r => [p.id, r.price_local] as [number, number])
+          .then(r => [p.id, r.priceLocal] as [number, number])
           .catch(() => [p.id, p.priceUsd] as [number, number])
       )
     )
@@ -107,7 +108,7 @@ export default function PlansPage() {
             <div className="sub-status-info">
               <span className="sub-status-name">{sub.plan.name}</span>
               <span className={`badge ${sub.status === 'ACTIVE' ? 'badge-rating' : 'badge-error'}`}>{sub.status}</span>
-              <span className="text-muted text-sm">Vence: {new Date(sub.endDate).toLocaleDateString('es-GT')}</span>
+              <span className="text-muted text-sm">Vence: {formatDate(sub.endDate)}</span>
             </div>
             <button className="btn btn-danger btn-sm" onClick={handleCancel} disabled={cancelling}>
               {cancelling ? <Spinner size="sm" /> : null} Cancelar suscripción

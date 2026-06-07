@@ -9,6 +9,7 @@ import Footer from '../components/layout/Footer'
 import Spinner from '../components/ui/Spinner'
 import ProfileAvatar from '../components/ui/ProfileAvatar'
 import Modal from '../components/ui/Modal'
+import { formatDate } from '../utils/format'
 
 type Tab = 'profiles' | 'subscription' | 'notifications'
 
@@ -31,6 +32,8 @@ export default function AccountPage() {
   const [sub, setSub] = useState<CurrentSubscription | null>(null)
   const [loadingSub, setLoadingSub] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const maxProfiles = Math.max(1, sub?.plan.maxProfiles || 1)
+  const canCreateProfile = profiles.length < maxProfiles
 
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
   const [loadingLogs, setLoadingLogs] = useState(false)
@@ -193,10 +196,14 @@ export default function AccountPage() {
                     </div>
                   </div>
                 ))}
-                {profiles.length < 5 && (
+                {canCreateProfile ? (
                   <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={openCreate}>
                     + Nuevo perfil
                   </button>
+                ) : (
+                  <p className="profile-limit-note account-profile-limit">
+                    Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}. Cambia de plan para crear más perfiles.
+                  </p>
                 )}
               </div>
             )}
@@ -232,11 +239,11 @@ export default function AccountPage() {
                   </div>
                   <div className="sub-detail-item">
                     <span className="sub-detail-label">Inicio</span>
-                    <span className="sub-detail-value">{new Date(sub.startDate).toLocaleDateString('es-GT')}</span>
+                    <span className="sub-detail-value">{formatDate(sub.startDate)}</span>
                   </div>
                   <div className="sub-detail-item">
                     <span className="sub-detail-label">Vencimiento</span>
-                    <span className="sub-detail-value">{new Date(sub.endDate).toLocaleDateString('es-GT')}</span>
+                    <span className="sub-detail-value">{formatDate(sub.endDate)}</span>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--sp-3)', marginTop: 'var(--sp-6)' }}>

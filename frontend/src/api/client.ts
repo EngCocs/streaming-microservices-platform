@@ -44,22 +44,20 @@ async function doRequest<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
-  if (res.status === 401 && !isRetry) {
+  if (res.status === 401 && !isRetry && shouldTryRefresh(path)) {
     const refreshed = await tryRefresh()
     if (refreshed) return doRequest<T>(method, path, options, true)
 
-    localStorage.removeItem('qtv_access_token')
-    localStorage.removeItem('qtv_account')
-    localStorage.removeItem('qtv_active_profile')
+    clearStoredAuth()
     window.dispatchEvent(new Event('auth:expired'))
-    throw new Error('Session expired')
+    throw new Error('Tu sesión expiró. Inicia sesión nuevamente.')
   }
 
   if (!res.ok) {
     let msg = `HTTP ${res.status}`
     try {
       const err = await res.json()
-      msg = err?.message ?? msg
+      msg = friendlyErrorMessage(err?.message ?? err?.error ?? msg)
     } catch { /* ignore */ }
     throw new Error(msg)
   }
@@ -77,9 +75,10 @@ async function tryRefresh(): Promise<boolean> {
       headers: { 'Content-Type': 'application/json' },
     })
     if (!res.ok) return false
-    const data = await res.json() as { access_token?: string }
-    if (data.access_token) {
-      localStorage.setItem('qtv_access_token', data.access_token)
+    const data = await res.json() as { accessToken?: string; access_token?: string }
+    const accessToken = data.accessToken ?? data.access_token
+    if (accessToken) {
+      localStorage.setItem('qtv_access_token', accessToken)
       return true
     }
     return false
@@ -88,10 +87,46 @@ async function tryRefresh(): Promise<boolean> {
   }
 }
 
+function shouldTryRefresh(path: string): boolean {
+  return !path.startsWith('/auth/')
+}
+
+function clearStoredAuth(): void {
+  localStorage.removeItem('qtv_access_token')
+  localStorage.removeItem('qtv_account')
+  localStorage.removeItem('qtv_active_profile')
+  setActiveProfileId(null)
+}
+
 export function apiRequest<T>(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT',
   path: string,
   options?: RequestOptions,
 ): Promise<T> {
   return doRequest<T>(method, path, options)
+}
+
+function friendlyErrorMessage(value: unknown): string {
+  const raw = typeof value === 'string' ? value : 'Ocurrió un error inesperado. Intenta nuevamente.'
+
+  try {
+    const parsed = JSON.parse(raw) as { error?: string; message?: string }
+    if (parsed.error) return mapErrorCode(parsed.error, parsed.message)
+    if (parsed.message) return parsed.message
+  } catch { /* plain text */ }
+
+  return mapErrorCode(raw, raw)
+}
+
+function mapErrorCode(code: string, fallback?: string): string {
+  const normalized = code.trim().toUpperCase()
+  const messages: Record<string, string> = {
+    EMAIL_ALREADY_REGISTERED: 'Este correo ya está registrado. Inicia sesión o usa otro correo.',
+    INVALID_CREDENTIALS: 'Correo o contraseña incorrectos.',
+    ACCOUNT_NOT_FOUND: 'No encontramos una cuenta con ese correo.',
+    SESSION_EXPIRED: 'Tu sesión expiró. Inicia sesión nuevamente.',
+    'SESSION EXPIRED': 'Tu sesión expiró. Inicia sesión nuevamente.',
+  }
+
+  return messages[normalized] ?? fallback ?? 'Ocurrió un error inesperado. Intenta nuevamente.'
 }
