@@ -1,4 +1,4 @@
-# -CUN-04: Playback & Notification Service
+# CUN-04: Playback & Notification Service
 ## Descripciones Textuales de Casos de Uso
 **Módulo:** Historial de Reproducción y Sistema de Notificaciones  
 **Responsable:** Integrante 4 — Rastreador  
@@ -7,7 +7,7 @@
 
 ---
 
-## Tabla de Contenido
+## Tabla de Contenidos
 
 - [Diagramas de Casos de Uso](#diagramas-de-casos-de-uso)
   - [Diagrama 1 — Historial de Reproducción](#diagrama-1--historial-de-reproducción)
