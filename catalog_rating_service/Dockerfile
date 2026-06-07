@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV GRPC_PORT=50053
+ENV GRPC_PORT=50052
 
 WORKDIR /app
 
@@ -16,6 +16,6 @@ RUN python -m grpc_tools.protoc \
     --grpc_python_out=app/generated \
     proto/catalog_rating.proto
 
-EXPOSE 50053
+EXPOSE 50052
 
 CMD ["python", "-m", "app.main"]

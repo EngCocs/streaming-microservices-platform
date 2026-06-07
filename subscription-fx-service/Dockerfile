@@ -1,7 +1,7 @@
 
 
 # BUILD ──────────────────────────────────────────
-FROM golang:1.22-alpine AS builder
+FROM golang:1.25-alpine AS builder
 
 
 RUN apk add --no-cache git protoc protobuf-dev
@@ -39,7 +39,7 @@ WORKDIR /app
 COPY --from=builder /app/bin/server .
 
 # Puerto gRPC
-EXPOSE 50051
+EXPOSE 50053
 
 # Ejecutar el servidor
 CMD ["./server"]

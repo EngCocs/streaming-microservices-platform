@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION count_profiles_by_account(p_account_id uuid)
+CREATE OR REPLACE FUNCTION count_profiles_by_account(p_account_id BIGINT)
 RETURNS integer
 LANGUAGE sql
 STABLE
@@ -19,12 +19,12 @@ CREATE OR REPLACE FUNCTION create_account_with_default_profile(
   p_oauth_id varchar DEFAULT NULL
 )
 RETURNS TABLE (
-  account_id uuid,
+  account_id BIGINT,
   account_email varchar,
   account_status varchar,
   account_email_verified boolean,
   account_created_at timestamptz,
-  profile_id uuid,
+  profile_id BIGINT,
   profile_name varchar,
   profile_avatar_url varchar,
   profile_is_default boolean,
@@ -33,8 +33,8 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 AS $$
 DECLARE
-  v_account_id uuid;
-  v_profile_id uuid;
+  v_account_id BIGINT;
+  v_profile_id BIGINT;
 BEGIN
   INSERT INTO accounts (
     email,

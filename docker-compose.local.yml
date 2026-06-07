@@ -71,13 +71,13 @@ services:
     networks:
       - quetzal_network
 
-  catalog_service:
+  catalog_rating_service:
     build:
-      context: ./catalog_service
-    container_name: catalog_service
+      context: ./catalog_rating_service
+    container_name: catalog_rating_service
     restart: unless-stopped
     env_file:
-      - ./catalog_service/.env
+      - ./catalog_rating_service/.env
     ports:
       - "50052:50052"
     depends_on:
@@ -104,17 +104,70 @@ services:
       - quetzal_network
 
 
-  playback_notification_service:
+  playback_db:
+    image: postgres:15-alpine
+    container_name: playback_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: playback_db
+      POSTGRES_USER: playback_user
+      POSTGRES_PASSWORD: playback_pass
+    volumes:
+      - playback_db_data:/var/lib/postgresql/data
+      - ./playback_notification_service/service_playback/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U playback_user -d playback_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  playback_service:
     build:
-      context: ./playback_notification_service
-    container_name: playback_notification_service
+      context: ./playback_notification_service/service_playback/backend
+    container_name: playback_service
     restart: unless-stopped
     env_file:
-      - ./playback_notification_service/.env
+      - ./playback_notification_service/service_playback/backend/.env
+    ports:
+      - "50054:50054"
+    depends_on:
+      playback_db:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  notification_db:
+    image: postgres:15-alpine
+    container_name: notification_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_pass
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+      - ./playback_notification_service/service_notification/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  notification_service:
+    build:
+      context: ./playback_notification_service/service_notification/backend
+    container_name: notification_service
+    restart: unless-stopped
+    env_file:
+      - ./playback_notification_service/service_notification/backend/.env
     ports:
       - "50055:50055"
     depends_on:
-      db_server:
+      notification_db:
         condition: service_healthy
     networks:
       - quetzal_network
@@ -130,9 +183,10 @@ services:
       - "3000:3000"
     depends_on:
       - auth_service
-      - catalog_service
+      - catalog_rating_service
       - subscription_service
-      - playback_notification_service
+      - playback_service
+      - notification_service
     networks:
       - quetzal_network
 
@@ -143,3 +197,5 @@ networks:
 volumes:
   db_server_data:
   subscription_db_data:
+  playback_db_data:
+  notification_db_data:

@@ -17,10 +17,10 @@ import { Account } from './account.entity';
   where: 'active = true AND deleted_at IS NULL',
 })
 export class Profile {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ name: 'account_id', type: 'uuid' })
+  @Column({ name: 'account_id', type: 'bigint' })
   accountId: string;
 
   @Column({ type: 'varchar', length: 100 })

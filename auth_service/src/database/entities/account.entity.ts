@@ -23,7 +23,7 @@ export enum AccountStatus {
   where: 'oauth_provider IS NOT NULL AND oauth_id IS NOT NULL',
 })
 export class Account {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
   @Index('idx_accounts_email_unique', { unique: true })

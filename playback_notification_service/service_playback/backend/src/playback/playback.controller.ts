@@ -8,18 +8,22 @@ export class PlaybackController {
 
   @GrpcMethod('PlaybackService', 'SaveProgress')
   async saveProgress(data: {
-    profile_id: number;
-    content_id: number;
-    content_type: string;
-    minute_stopped: number;
+    profile_id?: number;
+    profileId?: number;
+    content_id?: string;
+    contentId?: string;
+    content_type?: string;
+    contentType?: string;
+    minute_stopped?: number;
+    minuteStopped?: number;
     season: number;
     episode: number;
   }) {
     await this.playbackService.saveProgress(
-      data.profile_id,
-      data.content_id,
-      data.content_type,
-      data.minute_stopped,
+      data.profile_id ?? data.profileId ?? 0,
+      data.content_id ?? data.contentId ?? '',
+      data.content_type ?? data.contentType ?? '',
+      data.minute_stopped ?? data.minuteStopped ?? 0,
       data.season || null,
       data.episode || null,
     );
@@ -27,10 +31,10 @@ export class PlaybackController {
   }
 
   @GrpcMethod('PlaybackService', 'GetResumePoint')
-  async getResumePoint(data: { profile_id: number; content_id: number }) {
+  async getResumePoint(data: { profile_id?: number; profileId?: number; content_id?: string; contentId?: string }) {
     const row = await this.playbackService.getResumePoint(
-      data.profile_id,
-      data.content_id,
+      data.profile_id ?? data.profileId ?? 0,
+      data.content_id ?? data.contentId ?? '',
     );
     return {
       minute_stopped: row.minute_stopped ?? 0,
@@ -41,8 +45,8 @@ export class PlaybackController {
   }
 
   @GrpcMethod('PlaybackService', 'GetRecentPlayback')
-  async getRecentPlayback(data: { profile_id: number }) {
-    const rows = await this.playbackService.getRecentPlayback(data.profile_id);
+  async getRecentPlayback(data: { profile_id?: number; profileId?: number }) {
+    const rows = await this.playbackService.getRecentPlayback(data.profile_id ?? data.profileId ?? 0);
     return {
       items: rows.map((r) => ({
         content_id: r.content_id,
@@ -56,8 +60,11 @@ export class PlaybackController {
   }
 
   @GrpcMethod('PlaybackService', 'ClearHistoryItem')
-  async clearHistoryItem(data: { profile_id: number; content_id: number }) {
-    await this.playbackService.clearHistoryItem(data.profile_id, data.content_id);
+  async clearHistoryItem(data: { profile_id?: number; profileId?: number; content_id?: string; contentId?: string }) {
+    await this.playbackService.clearHistoryItem(
+      data.profile_id ?? data.profileId ?? 0,
+      data.content_id ?? data.contentId ?? '',
+    );
     return { success: true };
   }
 }

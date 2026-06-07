@@ -12,7 +12,7 @@ service PlaybackService {
 // SaveProgress
 message SaveProgressRequest {
   int32 profile_id     = 1;
-  int32 content_id     = 2;
+  string content_id    = 2;
   string content_type  = 3; // "movie" | "series"
   int32 minute_stopped = 4;
   int32 season         = 5; // 0 = no aplica (película)
@@ -26,7 +26,7 @@ message SaveProgressResponse {
 // GetResumePoint
 message GetResumePointRequest {
   int32 profile_id = 1;
-  int32 content_id = 2;
+  string content_id = 2;
 }
 
 message GetResumePointResponse {
@@ -42,7 +42,7 @@ message GetRecentPlaybackRequest {
 }
 
 message PlaybackItem {
-  int32 content_id     = 1;
+  string content_id    = 1;
   string content_type  = 2;
   int32 minute_stopped = 3;
   int32 season         = 4;
@@ -57,7 +57,7 @@ message GetRecentPlaybackResponse {
 // ClearHistoryItem
 message ClearHistoryItemRequest {
   int32 profile_id = 1;
-  int32 content_id = 2;
+  string content_id = 2;
 }
 
 message ClearHistoryItemResponse {

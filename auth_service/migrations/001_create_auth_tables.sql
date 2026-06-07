@@ -1,7 +1,5 @@
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
 CREATE TABLE IF NOT EXISTS accounts (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email varchar(150) NOT NULL,
   password_hash varchar(255),
   status varchar(30) NOT NULL DEFAULT 'ACTIVE',
@@ -20,8 +18,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_accounts_oauth_identity
   WHERE oauth_provider IS NOT NULL AND oauth_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS profiles (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-  account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   name varchar(100) NOT NULL,
   name_normalized varchar(100) NOT NULL,
   avatar_url varchar(500),
@@ -42,8 +40,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_profiles_one_default_active
   WHERE is_default = true AND active = true AND deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS sessions (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-  account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   jwt_id varchar(100) NOT NULL,
   refresh_token_hash varchar(255) NOT NULL,
   device_info varchar(255),
@@ -59,8 +57,8 @@ CREATE INDEX IF NOT EXISTS idx_sessions_jwt_id ON sessions(jwt_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_refresh_token_hash ON sessions(refresh_token_hash);
 
 CREATE TABLE IF NOT EXISTS credential_audit (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-  account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   changed_field varchar(50) NOT NULL,
   old_value_hint varchar(100),
   changed_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -11,7 +11,7 @@
 CREATE TABLE IF NOT EXISTS playback_history (
   id             SERIAL          PRIMARY KEY,
   profile_id     INT             NOT NULL,
-  content_id     INT             NOT NULL,
+  content_id     VARCHAR(100)    NOT NULL,
   content_type   VARCHAR(10)     NOT NULL CHECK (content_type IN ('movie', 'series')),
   minute_stopped INT             NOT NULL DEFAULT 0,
   season         INT             DEFAULT NULL,
@@ -60,7 +60,7 @@ WHERE minute_stopped > 0;
 
 CREATE OR REPLACE FUNCTION fn_upsert_progress(
   p_profile_id     INT,
-  p_content_id     INT,
+  p_content_id     VARCHAR(100),
   p_content_type   VARCHAR(10),
   p_minute_stopped INT,
   p_season         INT,
@@ -104,7 +104,7 @@ $$;
 
 CREATE OR REPLACE PROCEDURE sp_save_progress(
   p_profile_id     INT,
-  p_content_id     INT,
+  p_content_id     VARCHAR(100),
   p_content_type   VARCHAR(10),
   p_minute_stopped INT,
   p_season         INT DEFAULT NULL,
@@ -154,17 +154,17 @@ $$;
 
 -- Perfil 1 viendo una película en el minuto 45
 INSERT INTO playback_history (profile_id, content_id, content_type, minute_stopped, season, episode)
-VALUES (1, 101, 'movie', 45, NULL, NULL)
+VALUES (1, '44444444-4444-4444-4444-444444444401', 'movie', 45, NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 -- Perfil 1 viendo una serie, temporada 2 capítulo 3, minuto 22
 INSERT INTO playback_history (profile_id, content_id, content_type, minute_stopped, season, episode)
-VALUES (1, 202, 'series', 22, 2, 3)
+VALUES (1, '44444444-4444-4444-4444-444444444405', 'series', 22, 2, 3)
 ON CONFLICT DO NOTHING;
 
 -- Perfil 2 viendo la misma película pero en minuto 10 (historial independiente)
 INSERT INTO playback_history (profile_id, content_id, content_type, minute_stopped, season, episode)
-VALUES (2, 101, 'movie', 10, NULL, NULL)
+VALUES (2, '44444444-4444-4444-4444-444444444401', 'movie', 10, NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================

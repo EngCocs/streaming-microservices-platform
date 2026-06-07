@@ -30,7 +30,7 @@ message SendReceiptEmailRequest {
 // recipients: lista de emails a notificar (el handler hace 1 INSERT,
 // el EventProcessorService distribuye en background)
 message NotifyNewContentRequest {
-  int32    content_id  = 1;
+  string   content_id  = 1;
   string   title       = 2;
   string   description = 3;
   repeated string recipients = 4;

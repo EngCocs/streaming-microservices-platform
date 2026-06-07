@@ -8,7 +8,7 @@ export class PlaybackService {
 
   async saveProgress(
     profileId: number,
-    contentId: number,
+    contentId: string,
     contentType: string,
     minuteStopped: number,
     season: number | null,
@@ -24,7 +24,7 @@ export class PlaybackService {
     ]);
   }
 
-  async getResumePoint(profileId: number, contentId: number) {
+  async getResumePoint(profileId: number, contentId: string) {
     const result = await this.pool.query(
       `SELECT minute_stopped, season, episode, content_type
        FROM playback_history
@@ -49,7 +49,7 @@ export class PlaybackService {
     return result.rows;
   }
 
-  async clearHistoryItem(profileId: number, contentId: number): Promise<void> {
+  async clearHistoryItem(profileId: number, contentId: string): Promise<void> {
     await this.pool.query(
       'DELETE FROM playback_history WHERE profile_id = $1 AND content_id = $2',
       [profileId, contentId],
