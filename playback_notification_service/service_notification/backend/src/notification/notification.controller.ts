@@ -1,0 +1,92 @@
+import { Controller } from '@nestjs/common';
+import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { status } from '@grpc/grpc-js';
+import { NotificationService } from './notification.service';
+
+@Controller()
+export class NotificationController {
+  constructor(private readonly notificationService: NotificationService) {}
+
+  @GrpcMethod('NotificationService', 'SendRegistrationEmail')
+  async sendRegistrationEmail(data: {
+    user_id: number;
+    email: string;
+    name: string;
+  }) {
+    if (!data.email || !data.user_id) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'user_id y email son requeridos' });
+    }
+    await this.notificationService.insertIncomingEvent('registro', data.user_id, data.email, {
+      name: data.name,
+    });
+    return { success: true, message: 'Evento de registro encolado' };
+  }
+
+  @GrpcMethod('NotificationService', 'SendReceiptEmail')
+  async sendReceiptEmail(data: {
+    user_id: number;
+    email: string;
+    plan_name: string;
+    amount: number;
+    currency: string;
+    date: string;
+  }) {
+    if (!data.email || !data.user_id) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'user_id y email son requeridos' });
+    }
+    await this.notificationService.insertIncomingEvent('compra', data.user_id, data.email, {
+      plan_name: data.plan_name,
+      amount: data.amount,
+      currency: data.currency,
+      date: data.date,
+    });
+    return { success: true, message: 'Evento de compra encolado' };
+  }
+
+  @GrpcMethod('NotificationService', 'NotifyNewContent')
+  async notifyNewContent(data: {
+    content_id: number;
+    title: string;
+    description: string;
+    recipients: string[];
+  }) {
+    if (!data.content_id || !data.title) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'content_id y title son requeridos' });
+    }
+    // Un solo INSERT — el EventProcessorService distribuye a todos los recipients
+    await this.notificationService.insertIncomingEvent(
+      'nuevo_contenido',
+      data.content_id,
+      'batch',
+      {
+        title: data.title,
+        description: data.description,
+        recipients: data.recipients ?? [],
+      },
+    );
+    return { success: true, message: 'Evento de nuevo contenido encolado' };
+  }
+
+  @GrpcMethod('NotificationService', 'GetNotificationLog')
+  async getNotificationLog(data: {
+    email?: string;
+    event_type?: string;
+    status?: string;
+  }) {
+    const rows = await this.notificationService.getLog({
+      email: data.email || undefined,
+      eventType: data.event_type || undefined,
+      status: data.status || undefined,
+    });
+    return {
+      entries: rows.map((r) => ({
+        id: r.id,
+        event_type: r.event_type,
+        email: r.email,
+        status: r.status,
+        error_detail: r.error_detail ?? '',
+        logged_at: r.logged_at?.toISOString() ?? '',
+      })),
+    };
+  }
+}
