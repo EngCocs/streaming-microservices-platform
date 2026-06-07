@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package subscriptionfx;
+
+option go_package = "github.com/SA_PROYECTO_G2/subscription-fx-service/pb";
+
+
+
+
+// ============================================================
+// MESSAGES COMPARTIDOS
+// ============================================================
+
+message Empty {}
+
+message ErrorResponse {
+  string code    = 1; // ALREADY_SUBSCRIBED, SAME_PLAN, NO_ACTIVE_SUBSCRIPTION, FX_UNAVAILABLE
+  string message = 2;
+}
+
+
+// ============================================================
+// SUBSCRIPTION SERVICE
+// ============================================================
+
+service SubscriptionService {
+  rpc ListPlans              (ListPlansRequest)           returns (ListPlansResponse);
+  rpc GetLocalizedPlans      (GetLocalizedPlansRequest)   returns (GetLocalizedPlansResponse);
+  rpc GetCurrentSubscription (GetCurrentSubscriptionRequest) returns (GetCurrentSubscriptionResponse);
+  rpc SubscribeToPlan        (SubscribeToPlanRequest)     returns (SubscribeToPlanResponse);
+  rpc ChangePlan             (ChangePlanRequest)          returns (ChangePlanResponse);
+  rpc CancelSubscription     (CancelSubscriptionRequest)  returns (CancelSubscriptionResponse);
+}
+
+// ── ListPlans ────────────────────────────────────────────────
+// CU-01: Ver planes disponibles
+// Tabla: plans → vw_plan_catalog
+
+message ListPlansRequest {
+  string currency_code = 1; // GTQ, MXN, USD — para solicitar conversión
+}
+
+message Plan {
+  int32  id            = 1;
+  string name          = 2; // Básico, Estándar, Premium
+  string description   = 3;
+  double price_usd     = 4;
+  double price_local   = 5; // Precio convertido según currency_code
+  string currency_code = 6;
+  int32  max_profiles  = 7;
+  string video_quality = 8; // SD, HD, 4K
+}
+
+message ListPlansResponse {
+  repeated Plan plans       = 1;
+  bool          fx_available = 2; // false si los precios se muestran en USD por fallo de FX
+}
+
+// ── GetLocalizedPlans ────────────────────────────────────────
+// Llamada interna: Subscription Service → FX Service
+// Convierte lista de precios USD a moneda local
+
+message GetLocalizedPlansRequest {
+  repeated double prices_usd   = 1;
+  string          currency_code = 2;
+}
+
+message GetLocalizedPlansResponse {
+  repeated double prices_local  = 1;
+  double          exchange_rate  = 2;
+  string          currency_code  = 3;
+}
+
+// ── GetCurrentSubscription ───────────────────────────────────
+// CU-05: Consultar suscripción actual
+// Vista: vw_current_subscription_by_account
+
+message GetCurrentSubscriptionRequest {
+  int32 account_id = 1;
+}
+
+message CurrentSubscription {
+  int32  subscription_id = 1;
+  int32  account_id      = 2;
+  Plan   plan            = 3;
+  string status          = 4; // ACTIVE, CANCELLED, EXPIRED
+  string start_date      = 5; // ISO 8601
+  string end_date        = 6; // ISO 8601
+}
+
+message GetCurrentSubscriptionResponse {
+  bool                has_subscription = 1;
+  CurrentSubscription subscription     = 2; // vacío si has_subscription = false
+}
+
+// ── SubscribeToPlan ──────────────────────────────────────────
+// CU-02: Suscribirse a un plan
+// SP: sp_register_subscription
+
+message SubscribeToPlanRequest {
+  int32  account_id     = 1;
+  int32  plan_id        = 2;
+  string currency_code  = 3; // Para registrar pago en moneda local
+}
+
+message SubscribeToPlanResponse {
+  bool                success      = 1;
+  CurrentSubscription subscription = 2;
+  string              error_code   = 3; // ALREADY_SUBSCRIBED si aplica
+}
+
+// ── ChangePlan ───────────────────────────────────────────────
+// CU-03: Cambiar de plan
+// Tabla: subscriptions, subscription_history
+// Trigger: trg_after_plan_change
+
+message ChangePlanRequest {
+  int32 account_id  = 1;
+  int32 new_plan_id = 2;
+}
+
+message ChangePlanResponse {
+  bool                success      = 1;
+  CurrentSubscription subscription = 2;
+  string              error_code   = 3; // SAME_PLAN, NO_ACTIVE_SUBSCRIPTION
+}
+
+// ── CancelSubscription ───────────────────────────────────────
+// CU-04: Cancelar suscripción
+// Tabla: subscriptions → status = CANCELLED
+// Trigger: trg_after_subscription_change
+
+message CancelSubscriptionRequest {
+  int32  account_id = 1;
+  string reason     = 2; // Motivo opcional
+}
+
+message CancelSubscriptionResponse {
+  bool   success    = 1;
+  string error_code = 2; // NO_ACTIVE_SUBSCRIPTION si aplica
+}
+
+
+// ============================================================
+// FX SERVICE
+// ============================================================
+
+service FXService {
+  rpc GetExchangeRate        (GetExchangeRateRequest)        returns (GetExchangeRateResponse);
+  rpc ConvertPlanPrice       (ConvertPlanPriceRequest)       returns (ConvertPlanPriceResponse);
+  rpc RefreshExchangeRateCache (RefreshExchangeRateCacheRequest) returns (RefreshExchangeRateCacheResponse);
+}
+
+// ── GetExchangeRate ──────────────────────────────────────────
+// CU-06: Consultar tipo de cambio
+// Redis key: fx:{from_currency}:{to_currency} TTL=3600
+// Fallback: exchange_rate_fallback table
+
+message GetExchangeRateRequest {
+  string from_currency = 1; // USD
+  string to_currency   = 2; // GTQ
+}
+
+message GetExchangeRateResponse {
+  double rate          = 1; // ej. 7.75
+  string from_currency = 2;
+  string to_currency   = 3;
+  bool   from_cache    = 4; // true si vino de Redis
+  bool   is_fallback   = 5; // true si vino de exchange_rate_fallback
+  string error_code    = 6; // FX_UNAVAILABLE si todas las fuentes fallan
+}
+
+// ── ConvertPlanPrice ─────────────────────────────────────────
+// Usa fn_calculate_local_price internamente
+// Convierte un precio USD a moneda local
+
+message ConvertPlanPriceRequest {
+  double price_usd     = 1;
+  string to_currency   = 2;
+}
+
+message ConvertPlanPriceResponse {
+  double price_local   = 1;
+  double exchange_rate = 2;
+  string currency_code = 3;
+  bool   is_fallback   = 4;
+}
+
+// ── RefreshExchangeRateCache ─────────────────────────────────
+// Fuerza actualización de Redis desde API externa
+// Usado para mantenimiento o pruebas
+
+message RefreshExchangeRateCacheRequest {
+  string from_currency = 1;
+  string to_currency   = 2;
+}
+
+message RefreshExchangeRateCacheResponse {
+  bool   success      = 1;
+  double new_rate     = 2;
+  int32  ttl_seconds  = 3; // TTL configurado en Redis
+}

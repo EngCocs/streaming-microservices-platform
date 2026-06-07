@@ -1,0 +1,38 @@
+# Binaries and build output
+/bin/
+/build/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+
+# Go workspace/cache artifacts
+/vendor/
+go.work
+go.work.sum
+coverage.out
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Keep examples
+!.env.example
+!env.example
+
+# Logs and temp files
+*.log
+logs/
+.tmp/
+tmp/
+*.pid
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

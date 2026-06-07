@@ -1,0 +1,20 @@
+services:
+  catalog-rating-db:
+    image: postgres:16-alpine
+    container_name: catalog-rating-postgres
+    environment:
+      POSTGRES_DB: catalog_rating_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - catalog_rating_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d catalog_rating_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  catalog_rating_pgdata:

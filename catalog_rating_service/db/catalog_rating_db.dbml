@@ -1,0 +1,155 @@
+Project catalog_rating_db {
+  database_type: 'PostgreSQL'
+  Note: '''
+Base de datos del microservicio catalog-rating-service.
+Agrupa Módulo 3: Catálogo, Búsqueda y Detalle, y Módulo 4: Calificaciones Dinámicas.
+profile_id es referencia externa al microservicio de autenticación/perfiles.
+'''
+}
+
+Table contents {
+  id uuid [pk, note: 'Identificador del contenido']
+  title varchar(200) [not null]
+  slug varchar(220) [not null, unique]
+  description text
+  content_type varchar(20) [not null, note: 'MOVIE o SERIES']
+  release_year int
+  duration_minutes int [note: 'Obligatorio para películas; opcional para series']
+  age_rating varchar(20)
+  status varchar(20) [not null, default: 'DRAFT', note: 'DRAFT, PUBLISHED, UNAVAILABLE, ARCHIVED']
+  poster_url text
+  trailer_url text
+  published_at timestamp
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    slug [unique]
+    status
+    content_type
+    title
+  }
+}
+
+Table seasons {
+  id uuid [pk]
+  content_id uuid [not null, ref: > contents.id]
+  season_number int [not null]
+  title varchar(200)
+  description text
+  release_year int
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (content_id, season_number) [unique]
+  }
+}
+
+Table episodes {
+  id uuid [pk]
+  season_id uuid [not null, ref: > seasons.id]
+  episode_number int [not null]
+  title varchar(200) [not null]
+  description text
+  duration_minutes int
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (season_id, episode_number) [unique]
+  }
+}
+
+Table categories {
+  id uuid [pk]
+  name varchar(100) [not null, unique]
+  description text
+  is_active boolean [not null, default: true]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table genres {
+  id uuid [pk]
+  name varchar(100) [not null, unique]
+  is_active boolean [not null, default: true]
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table content_categories {
+  content_id uuid [not null, ref: > contents.id]
+  category_id uuid [not null, ref: > categories.id]
+
+  Indexes {
+    (content_id, category_id) [pk]
+    category_id
+  }
+}
+
+Table content_genres {
+  content_id uuid [not null, ref: > contents.id]
+  genre_id uuid [not null, ref: > genres.id]
+
+  Indexes {
+    (content_id, genre_id) [pk]
+    genre_id
+  }
+}
+
+Table actors {
+  id uuid [pk]
+  full_name varchar(160) [not null]
+  nationality varchar(100)
+  biography text
+  birth_date date
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    full_name
+  }
+}
+
+Table content_cast {
+  id uuid [pk]
+  content_id uuid [not null, ref: > contents.id]
+  actor_id uuid [not null, ref: > actors.id]
+  character_name varchar(160)
+  sort_order int [not null, default: 0]
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (content_id, actor_id, character_name) [unique]
+    actor_id
+  }
+}
+
+Table ratings {
+  id uuid [pk]
+  content_id uuid [not null, ref: > contents.id]
+  profile_id uuid [not null, note: 'ID externo del perfil activo']
+  rating_type varchar(20) [not null, note: 'STARS o THUMB']
+  stars int [note: 'Valor de 1 a 5 cuando rating_type = STARS']
+  recommended boolean [note: 'true/false cuando rating_type = THUMB; para estrellas se normaliza desde stars >= 4']
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (content_id, profile_id) [unique]
+    content_id
+    profile_id
+    rating_type
+  }
+}
+
+Table audit_logs {
+  id uuid [pk]
+  entity_name varchar(80) [not null]
+  entity_id uuid
+  operation varchar(20) [not null, note: 'INSERT, UPDATE o DELETE']
+  old_data jsonb
+  new_data jsonb
+  created_at timestamp [not null, default: `now()`]
+}

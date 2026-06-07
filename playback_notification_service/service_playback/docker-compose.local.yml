@@ -1,0 +1,46 @@
+services:
+  playback_db:
+    build:
+      context: ./db
+    container_name: playback_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: playback_db
+      POSTGRES_USER: playback_user
+      POSTGRES_PASSWORD: playback_pass
+    volumes:
+      - playback_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U playback_user -d playback_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - playback_network
+
+  playback_notification_service:
+    build:
+      context: ./backend
+    container_name: playback_notification_service
+    restart: unless-stopped
+    environment:
+      GRPC_PORT: 50055
+      DB_HOST: playback_db
+      DB_PORT: 5432
+      DB_NAME: playback_db
+      DB_USER: playback_user
+      DB_PASSWORD: playback_pass
+    ports:
+      - "50055:50055"
+    depends_on:
+      playback_db:
+        condition: service_healthy
+    networks:
+      - playback_network
+
+networks:
+  playback_network:
+    driver: bridge
+
+volumes:
+  playback_db_data:

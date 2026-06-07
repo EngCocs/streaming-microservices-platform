@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package auth;
+
+service HealthService {
+  rpc SayHello(HelloRequest) returns (HelloResponse);
+}
+
+service AuthService {
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest) returns (AuthResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (AuthResponse);
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc OAuthLogin(OAuthLoginRequest) returns (AuthResponse);
+}
+
+service ProfileService {
+  rpc CreateProfile(CreateProfileRequest) returns (ProfileResponse);
+  rpc ListProfiles(ListProfilesRequest) returns (ListProfilesResponse);
+  rpc UpdateProfile(UpdateProfileRequest) returns (ProfileResponse);
+  rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
+}
+
+message HelloRequest {}
+
+message HelloResponse {
+  string message = 1;
+}
+
+message RegisterRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+  string ip_address = 4;
+  string user_agent = 5;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+  string ip_address = 3;
+  string user_agent = 4;
+  string device_info = 5;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+  string ip_address = 2;
+  string user_agent = 3;
+}
+
+message ValidateTokenRequest {
+  string access_token = 1;
+}
+
+message OAuthLoginRequest {
+  string provider = 1;
+  string oauth_id = 2;
+  string email = 3;
+  string name = 4;
+  bool email_verified = 5;
+  string ip_address = 6;
+  string user_agent = 7;
+}
+
+message AuthResponse {
+  AccountDTO account = 1;
+  ProfileDTO default_profile = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+  int64 access_token_expires_at = 5;
+  int64 refresh_token_expires_at = 6;
+}
+
+message LogoutResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message ValidateTokenResponse {
+  bool valid = 1;
+  string account_id = 2;
+  string email = 3;
+  string jwt_id = 4;
+  int64 expires_at = 5;
+}
+
+message CreateProfileRequest {
+  string account_id = 1;
+  string name = 2;
+  string avatar_url = 3;
+}
+
+message ListProfilesRequest {
+  string account_id = 1;
+}
+
+message UpdateProfileRequest {
+  string account_id = 1;
+  string profile_id = 2;
+  string name = 3;
+  string avatar_url = 4;
+}
+
+message DeleteProfileRequest {
+  string account_id = 1;
+  string profile_id = 2;
+}
+
+message ProfileResponse {
+  ProfileDTO profile = 1;
+}
+
+message ListProfilesResponse {
+  repeated ProfileDTO profiles = 1;
+}
+
+message DeleteProfileResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message AccountDTO {
+  string id = 1;
+  string email = 2;
+  string status = 3;
+  bool email_verified = 4;
+  string created_at = 5;
+}
+
+message ProfileDTO {
+  string id = 1;
+  string account_id = 2;
+  string name = 3;
+  string avatar_url = 4;
+  bool is_default = 5;
+  string created_at = 6;
+  bool active = 7;
+}

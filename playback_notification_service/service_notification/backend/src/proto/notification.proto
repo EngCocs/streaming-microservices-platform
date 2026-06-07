@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package notification;
+
+service NotificationService {
+  rpc SendRegistrationEmail (SendRegistrationEmailRequest) returns (NotificationResponse);
+  rpc SendReceiptEmail       (SendReceiptEmailRequest)       returns (NotificationResponse);
+  rpc NotifyNewContent       (NotifyNewContentRequest)       returns (NotificationResponse);
+  rpc GetNotificationLog     (GetNotificationLogRequest)     returns (GetNotificationLogResponse);
+}
+
+// SendRegistrationEmail — llamado por Auth Service
+message SendRegistrationEmailRequest {
+  int32  user_id = 1;
+  string email   = 2;
+  string name    = 3;
+}
+
+// SendReceiptEmail — llamado por Subscription Service
+message SendReceiptEmailRequest {
+  int32  user_id   = 1;
+  string email     = 2;
+  string plan_name = 3;
+  double amount    = 4;
+  string currency  = 5;
+  string date      = 6;
+}
+
+// NotifyNewContent — llamado por Catalog Service
+// recipients: lista de emails a notificar (el handler hace 1 INSERT,
+// el EventProcessorService distribuye en background)
+message NotifyNewContentRequest {
+  string   content_id  = 1;
+  string   title       = 2;
+  string   description = 3;
+  repeated string recipients = 4;
+}
+
+// Respuesta genérica para los 3 métodos de envío
+message NotificationResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+// GetNotificationLog — auditoría
+message GetNotificationLogRequest {
+  string email      = 1; // opcional, filtro
+  string event_type = 2; // opcional: "registro" | "compra" | "nuevo_contenido"
+  string status     = 3; // opcional: "sent" | "failed"
+}
+
+message NotificationLogEntry {
+  int32  id           = 1;
+  string event_type   = 2;
+  string email        = 3;
+  string status       = 4;
+  string error_detail = 5;
+  string logged_at    = 6;
+}
+
+message GetNotificationLogResponse {
+  repeated NotificationLogEntry entries = 1;
+}
