@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package playback;
+
+service PlaybackService {
+  rpc SaveProgress (SaveProgressRequest) returns (SaveProgressResponse);
+  rpc GetResumePoint (GetResumePointRequest) returns (GetResumePointResponse);
+  rpc GetRecentPlayback (GetRecentPlaybackRequest) returns (GetRecentPlaybackResponse);
+  rpc ClearHistoryItem (ClearHistoryItemRequest) returns (ClearHistoryItemResponse);
+}
+
+// SaveProgress
+message SaveProgressRequest {
+  int32 profile_id     = 1;
+  int32 content_id     = 2;
+  string content_type  = 3; // "movie" | "series"
+  int32 minute_stopped = 4;
+  int32 season         = 5; // 0 = no aplica (película)
+  int32 episode        = 6; // 0 = no aplica (película)
+}
+
+message SaveProgressResponse {
+  bool success = 1;
+}
+
+// GetResumePoint
+message GetResumePointRequest {
+  int32 profile_id = 1;
+  int32 content_id = 2;
+}
+
+message GetResumePointResponse {
+  int32 minute_stopped = 1;
+  int32 season         = 2;
+  int32 episode        = 3;
+  string content_type  = 4;
+}
+
+// GetRecentPlayback
+message GetRecentPlaybackRequest {
+  int32 profile_id = 1;
+}
+
+message PlaybackItem {
+  int32 content_id     = 1;
+  string content_type  = 2;
+  int32 minute_stopped = 3;
+  int32 season         = 4;
+  int32 episode        = 5;
+  string updated_at    = 6;
+}
+
+message GetRecentPlaybackResponse {
+  repeated PlaybackItem items = 1;
+}
+
+// ClearHistoryItem
+message ClearHistoryItemRequest {
+  int32 profile_id = 1;
+  int32 content_id = 2;
+}
+
+message ClearHistoryItemResponse {
+  bool success = 1;
+}
