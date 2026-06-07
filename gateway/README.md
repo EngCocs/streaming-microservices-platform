@@ -1,98 +1,152 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Gateway
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API Gateway de Quetxal TV. Expone endpoints HTTP para el cliente y se comunica con los microservicios internos por gRPC.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+La documentación interactiva está disponible en:
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```txt
+http://localhost:3000/docs
 ```
 
-## Compile and run the project
+## Tabla de enrutamiento
 
-```bash
-# development
-$ npm run start
+| Prefijo | Destino interno | Puerto |
+| --- | --- | --- |
+| `/auth/**` | `auth_service` | `50051` |
+| `/profiles/**` | `auth_service` | `50051` |
+| `/catalog/**` | `catalog_rating_service` | `50052` |
+| `/plans` | `subscription_service` | `50053` |
+| `/subscriptions/**` | `subscription_service` | `50053` |
+| `/fx/**` | `subscription_service` | `50053` |
+| `/playback/**` | `playback_service` | `50054` |
+| `/notifications/**` | `notification_service` | `50055` |
 
-# watch mode
-$ npm run start:dev
+## Rutas publicas
 
-# production mode
-$ npm run start:prod
+Estas rutas no requieren JWT. El gateway solo recibe la peticion HTTP y la reenvia al servicio correspondiente.
+
+| Metodo | Ruta |
+| --- | --- |
+| `POST` | `/auth/register` |
+| `POST` | `/auth/login` |
+| `POST` | `/auth/oauth` |
+| `POST` | `/auth/refresh` |
+| `POST` | `/auth/logout` |
+| `GET` | `/catalog` |
+| `GET` | `/catalog/search` |
+| `GET` | `/catalog/:contentId` |
+| `GET` | `/catalog/:contentId/recommendation` |
+| `GET` | `/plans` |
+| `GET` | `/fx/rate` |
+| `GET` | `/fx/convert` |
+
+## Rutas protegidas
+
+Estas rutas requieren el header `Authorization` con un token JWT valido.
+
+```txt
+Authorization: Bearer <access_token>
 ```
 
-## Run tests
+| Metodo | Ruta |
+| --- | --- |
+| `GET` | `/profiles` |
+| `POST` | `/profiles` |
+| `PATCH` | `/profiles/:profileId` |
+| `DELETE` | `/profiles/:profileId` |
+| `POST` | `/catalog/:contentId/rating` |
+| `GET` | `/subscriptions/current` |
+| `POST` | `/subscriptions` |
+| `PATCH` | `/subscriptions/plan` |
+| `DELETE` | `/subscriptions` |
+| `POST` | `/fx/refresh` |
+| `POST` | `/playback/progress` |
+| `GET` | `/playback/resume/:contentId` |
+| `GET` | `/playback/recent` |
+| `DELETE` | `/playback/:contentId` |
+| `POST` | `/notifications/registration` |
+| `POST` | `/notifications/receipt` |
+| `POST` | `/notifications/content` |
+| `GET` | `/notifications/log` |
+
+## Variables de entorno
+
+| Variable | Descripcion | Valor local | Valor Docker |
+| --- | --- | --- | --- |
+| `PORT` | Puerto HTTP del gateway | `3000` | `3000` |
+| `CORS_ORIGIN` | Origenes permitidos para CORS | `http://localhost:5173,http://localhost:3000` | igual |
+| `AUTH_GRPC_URL` | Direccion gRPC del servicio de auth | `localhost:50051` | `auth_service:50051` |
+| `CATALOG_GRPC_URL` | Direccion gRPC del catalogo | `localhost:50052` | `catalog_rating_service:50052` |
+| `SUBSCRIPTION_GRPC_URL` | Direccion gRPC de suscripciones y FX | `localhost:50053` | `subscription_service:50053` |
+| `PLAYBACK_GRPC_URL` | Direccion gRPC de playback | `localhost:50054` | `playback_service:50054` |
+| `NOTIFICATION_GRPC_URL` | Direccion gRPC de notificaciones | `localhost:50055` | `notification_service:50055` |
+| `COOKIE_NAME` | Nombre de la cookie del refresh token | `refresh_token` | `refresh_token` |
+| `COOKIE_SECURE` | Marca la cookie como segura | `false` | `false` en local |
+| `COOKIE_SAME_SITE` | Politica SameSite de la cookie | `lax` | `lax` |
+
+La diferencia entre local y Docker es solo el host. En local se usa `localhost`; en Docker se usa el nombre del servicio definido en `docker-compose.local.yml`.
+
+## Ejecutar
+
+Desde la raiz del repositorio:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose -f docker-compose.local.yml up --build -d
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Para reconstruir solo el gateway:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker compose -f docker-compose.local.yml up --build -d gateway
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Desarrollo local
 
-## Resources
+Instalar dependencias:
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+npm install
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Levantar en modo desarrollo:
 
-## Support
+```bash
+npm run start:dev
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Compilar:
 
-## Stay in touch
+```bash
+npm run build
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Flujo basico de prueba
 
-## License
+Registrar usuario:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```bash
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Jhon","email":"jhon@test.com","password":"password123"}'
+```
+
+Usar el `accessToken` devuelto para llamar rutas protegidas:
+
+```bash
+curl http://localhost:3000/profiles \
+  -H "Authorization: Bearer <access_token>"
+```
+
+Guardar progreso de reproduccion:
+
+```bash
+curl -X POST http://localhost:3000/playback/progress \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "profileId": 1,
+    "contentId": "44444444-4444-4444-4444-444444444401",
+    "contentType": "movie",
+    "minuteStopped": 45
+  }'
+```
