@@ -9,14 +9,16 @@ export class NotificationController {
 
   @GrpcMethod('NotificationService', 'SendRegistrationEmail')
   async sendRegistrationEmail(data: {
-    user_id: number;
+    user_id?: number;
+    userId?: number;
     email: string;
     name: string;
   }) {
-    if (!data.email || !data.user_id) {
+    const userId = data.user_id ?? data.userId;
+    if (!data.email || !userId) {
       throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'user_id y email son requeridos' });
     }
-    await this.notificationService.insertIncomingEvent('registro', data.user_id, data.email, {
+    await this.notificationService.insertIncomingEvent('registro', userId, data.email, {
       name: data.name,
     });
     return { success: true, message: 'Evento de registro encolado' };
@@ -24,18 +26,21 @@ export class NotificationController {
 
   @GrpcMethod('NotificationService', 'SendReceiptEmail')
   async sendReceiptEmail(data: {
-    user_id: number;
+    user_id?: number;
+    userId?: number;
     email: string;
-    plan_name: string;
+    plan_name?: string;
+    planName?: string;
     amount: number;
     currency: string;
     date: string;
   }) {
-    if (!data.email || !data.user_id) {
+    const userId = data.user_id ?? data.userId;
+    if (!data.email || !userId) {
       throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'user_id y email son requeridos' });
     }
-    await this.notificationService.insertIncomingEvent('compra', data.user_id, data.email, {
-      plan_name: data.plan_name,
+    await this.notificationService.insertIncomingEvent('compra', userId, data.email, {
+      plan_name: data.plan_name ?? data.planName,
       amount: data.amount,
       currency: data.currency,
       date: data.date,
@@ -45,20 +50,23 @@ export class NotificationController {
 
   @GrpcMethod('NotificationService', 'NotifyNewContent')
   async notifyNewContent(data: {
-    content_id: number;
+    content_id?: string;
+    contentId?: string;
     title: string;
     description: string;
     recipients: string[];
   }) {
-    if (!data.content_id || !data.title) {
+    const contentId = data.content_id ?? data.contentId;
+    if (!contentId || !data.title) {
       throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'content_id y title son requeridos' });
     }
     // Un solo INSERT — el EventProcessorService distribuye a todos los recipients
     await this.notificationService.insertIncomingEvent(
       'nuevo_contenido',
-      data.content_id,
+      0,
       'batch',
       {
+        content_id: contentId,
         title: data.title,
         description: data.description,
         recipients: data.recipients ?? [],
@@ -71,11 +79,12 @@ export class NotificationController {
   async getNotificationLog(data: {
     email?: string;
     event_type?: string;
+    eventType?: string;
     status?: string;
   }) {
     const rows = await this.notificationService.getLog({
       email: data.email || undefined,
-      eventType: data.event_type || undefined,
+      eventType: data.event_type || data.eventType || undefined,
       status: data.status || undefined,
     });
     return {
