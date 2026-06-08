@@ -1,8 +1,8 @@
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
-let _profileId: number | null = null
+let _profileId: number | string | null = null
 
-export function setActiveProfileId(id: number | null): void {
+export function setActiveProfileId(id: number | string | null): void {
   _profileId = id
 }
 

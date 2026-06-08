@@ -47,7 +47,7 @@ export interface RatingPayload {
   ratingType: 1 | 2
   stars?: number
   recommended?: boolean
-  profileId?: number
+  profileId?: number | string
 }
 
 export function rateContent(contentId: string, payload: RatingPayload): Promise<void> {

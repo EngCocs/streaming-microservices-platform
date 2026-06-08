@@ -59,8 +59,8 @@ VALUES
         104,
         'PG',
         'PUBLISHED',
-        'https://example.com/posters/sendero-quetzal.jpg',
-        'https://example.com/trailers/sendero-quetzal.mp4',
+        'https://picsum.photos/seed/sendero-quetzal/600/900',
+        'https://www.youtube.com/watch?v=l5OZu-IrXpw',
         NOW()
     ),
     (
@@ -73,8 +73,8 @@ VALUES
         118,
         'PG-13',
         'PUBLISHED',
-        'https://example.com/posters/ciudad-niebla.jpg',
-        'https://example.com/trailers/ciudad-niebla.mp4',
+        'https://picsum.photos/seed/ciudad-niebla/600/900',
+        'https://www.youtube.com/watch?v=l5OZu-IrXpw',
         NOW()
     ),
     (
@@ -87,8 +87,8 @@ VALUES
         92,
         'PG',
         'PUBLISHED',
-        'https://example.com/posters/risas-mercado.jpg',
-        'https://example.com/trailers/risas-mercado.mp4',
+        'https://picsum.photos/seed/risas-mercado/600/900',
+        'https://www.youtube.com/watch?v=l5OZu-IrXpw',
         NOW()
     ),
     (
@@ -101,8 +101,8 @@ VALUES
         NULL,
         'PG',
         'PUBLISHED',
-        'https://example.com/posters/cronicas-lago.jpg',
-        'https://example.com/trailers/cronicas-lago.mp4',
+        'https://picsum.photos/seed/cronicas-lago/600/900',
+        'https://www.youtube.com/watch?v=l5OZu-IrXpw',
         NOW()
     ),
     (
@@ -115,8 +115,8 @@ VALUES
         NULL,
         'PG-13',
         'PUBLISHED',
-        'https://example.com/posters/barrio-central.jpg',
-        'https://example.com/trailers/barrio-central.mp4',
+        'https://picsum.photos/seed/barrio-central/600/900',
+        'https://www.youtube.com/watch?v=l5OZu-IrXpw',
         NOW()
     )
 ON CONFLICT (slug) DO UPDATE SET

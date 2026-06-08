@@ -25,7 +25,7 @@ export default function AccountPage() {
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
   const [profileForm, setProfileForm] = useState<ProfileForm>({ name: '', avatarUrl: '' })
   const [savingProfile, setSavingProfile] = useState(false)
-  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | string | null>(null)
   const [showProfileModal, setShowProfileModal] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
 

@@ -37,10 +37,10 @@ export class PlaybackController {
       data.content_id ?? data.contentId ?? '',
     );
     return {
-      minute_stopped: row.minute_stopped ?? 0,
+      minuteStopped: row.minute_stopped ?? 0,
       season: row.season ?? 0,
       episode: row.episode ?? 0,
-      content_type: row.content_type ?? '',
+      contentType: row.content_type ?? '',
     };
   }
 
@@ -49,12 +49,12 @@ export class PlaybackController {
     const rows = await this.playbackService.getRecentPlayback(data.profile_id ?? data.profileId ?? 0);
     return {
       items: rows.map((r) => ({
-        content_id: r.content_id,
-        content_type: r.content_type,
-        minute_stopped: r.minute_stopped,
+        contentId: r.content_id,
+        contentType: r.content_type,
+        minuteStopped: r.minute_stopped,
         season: r.season ?? 0,
         episode: r.episode ?? 0,
-        updated_at: r.updated_at?.toISOString() ?? '',
+        updatedAt: r.updated_at?.toISOString() ?? '',
       })),
     };
   }

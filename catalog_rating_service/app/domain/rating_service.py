@@ -67,12 +67,8 @@ class RatingService:
 
     @staticmethod
     def _validate_profile_id(profile_id: str) -> None:
-        if not profile_id:
+        if not profile_id or not str(profile_id).strip():
             raise UnauthenticatedError("profile_id is required.")
-        try:
-            UUID(profile_id)
-        except ValueError as exc:
-            raise ValidationError("profile_id must be a valid UUID.") from exc
 
     @staticmethod
     def _validate_uuid(value: str, field_name: str) -> None:

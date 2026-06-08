@@ -3,6 +3,7 @@ import type { CatalogItem, ContentDetail, PlaybackItem } from '../types'
 import { CONTENT_TYPE_MOVIE, CONTENT_TYPE_SERIES } from '../types'
 import { listCatalog, getContentDetail } from '../api/catalog'
 import { getRecentPlayback } from '../api/playback'
+import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/layout/Navbar'
 import HeroBanner from '../components/ui/HeroBanner'
 import ContentRow from '../components/ui/ContentRow'
@@ -13,13 +14,14 @@ export default function BrowsePage() {
   const [recent, setRecent] = useState<PlaybackItem[]>([])
   const [recentContent, setRecentContent] = useState<ContentDetail[]>([])
   const [loading, setLoading] = useState(true)
+  const { activeProfile } = useAuth()
 
   useEffect(() => {
     const controller = new AbortController()
 
     Promise.all([
       listCatalog({ pageSize: 40 }),
-      getRecentPlayback().catch(() => ({ items: [] as PlaybackItem[] })),
+      getRecentPlayback(activeProfile?.id).catch(() => ({ items: [] as PlaybackItem[] })),
     ]).then(async ([cat, playback]) => {
       if (controller.signal.aborted) return
       setCatalog(cat.items)
@@ -40,7 +42,7 @@ export default function BrowsePage() {
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
 
     return () => controller.abort()
-  }, [])
+  }, [activeProfile?.id])
 
   const movies = catalog.filter(c => c.contentType === CONTENT_TYPE_MOVIE)
   const series = catalog.filter(c => c.contentType === CONTENT_TYPE_SERIES)

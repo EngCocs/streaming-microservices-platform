@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
@@ -54,33 +54,33 @@ export class PlaybackController {
   @Get('resume/:contentId')
   @ApiOperation({ summary: 'Obtener punto de reanudacion' })
   @ApiParam({ name: 'contentId', example: '44444444-4444-4444-4444-444444444401' })
-  getResume(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+  getResume(@Param('contentId') contentId: string, @Body() body: any, @Query() query: any, @Req() req: any) {
     return callGrpc(this.playbackService.getResumePoint({
-      profileId: this.profileId(req, body),
+      profileId: this.profileId(req, body, query),
       contentId: this.contentId(contentId),
     }));
   }
 
   @Get('recent')
   @ApiOperation({ summary: 'Obtener historial reciente del perfil' })
-  getRecent(@Body() body: any, @Req() req: any) {
+  getRecent(@Body() body: any, @Query() query: any, @Req() req: any) {
     return callGrpc(this.playbackService.getRecentPlayback({
-      profileId: this.profileId(req, body),
+      profileId: this.profileId(req, body, query),
     }));
   }
 
   @Delete(':contentId')
   @ApiOperation({ summary: 'Eliminar item del historial' })
   @ApiParam({ name: 'contentId', example: '44444444-4444-4444-4444-444444444401' })
-  clear(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+  clear(@Param('contentId') contentId: string, @Body() body: any, @Query() query: any, @Req() req: any) {
     return callGrpc(this.playbackService.clearHistoryItem({
-      profileId: this.profileId(req, body),
+      profileId: this.profileId(req, body, query),
       contentId: this.contentId(contentId),
     }));
   }
 
-  private profileId(req: any, body: any): number {
-    const value = body?.profileId ?? body?.profile_id ?? req.headers['x-profile-id'];
+  private profileId(req: any, body: any, query?: any): number {
+    const value = body?.profileId ?? body?.profile_id ?? query?.profileId ?? query?.profile_id ?? req.headers['x-profile-id'];
     const profileId = Number(value);
     if (!Number.isInteger(profileId) || profileId <= 0) {
       throw new BadRequestException('profileId must be a positive integer');

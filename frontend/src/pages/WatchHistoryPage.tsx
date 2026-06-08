@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { PlaybackItem, ContentDetail } from '../types'
 import { getRecentPlayback, deletePlaybackItem } from '../api/playback'
 import { getContentDetail } from '../api/catalog'
+import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 import Spinner from '../components/ui/Spinner'
@@ -20,6 +21,7 @@ export default function WatchHistoryPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({})
+  const { activeProfile } = useAuth()
 
   const showToast = useCallback((msg: string, type: Toast['type']) => {
     setToast({ msg, type })
@@ -30,7 +32,7 @@ export default function WatchHistoryPage() {
     const controller = new AbortController()
     setLoading(true)
 
-    getRecentPlayback().then(async res => {
+    getRecentPlayback(activeProfile?.id).then(async res => {
       if (controller.signal.aborted) return
       const playbackItems = res.items ?? []
       const details = await Promise.all(
@@ -43,7 +45,7 @@ export default function WatchHistoryPage() {
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
 
     return () => controller.abort()
-  }, [])
+  }, [activeProfile?.id])
 
   const handleDelete = async (contentId: string) => {
     setDeletingId(contentId)

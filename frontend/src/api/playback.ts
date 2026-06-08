@@ -7,7 +7,7 @@ export interface SaveProgressPayload {
   minuteStopped: number
   season?: number
   episode?: number
-  profileId?: number
+  profileId?: number | string
 }
 
 export function saveProgress(payload: SaveProgressPayload): Promise<{ success: boolean }> {
@@ -18,8 +18,10 @@ export function getResume(contentId: string): Promise<PlaybackItem> {
   return apiRequest('GET', `/playback/resume/${contentId}`)
 }
 
-export async function getRecentPlayback(): Promise<{ items: PlaybackItem[] }> {
-  const res = await apiRequest<unknown>('GET', '/playback/recent')
+export async function getRecentPlayback(profileId?: number | string): Promise<{ items: PlaybackItem[] }> {
+  const res = await apiRequest<unknown>('GET', '/playback/recent', {
+    query: { profileId },
+  })
   const rawItems = extractItems(res)
 
   return {

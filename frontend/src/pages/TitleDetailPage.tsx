@@ -3,10 +3,12 @@ import { useParams, Link } from 'react-router-dom'
 import type { ContentDetail } from '../types'
 import { CONTENT_TYPE_SERIES, RATING_TYPE_STARS, RATING_TYPE_THUMB } from '../types'
 import { getContentDetail, getRecommendation, rateContent } from '../api/catalog'
+import { saveProgress } from '../api/playback'
 import Navbar from '../components/layout/Navbar'
 import Badge from '../components/ui/Badge'
 import StarRating from '../components/ui/StarRating'
 import Spinner from '../components/ui/Spinner'
+import Modal from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 
 interface Toast { msg: string; type: 'success' | 'error' }
@@ -21,8 +23,10 @@ export default function TitleDetailPage() {
   const [ratingMode, setRatingMode] = useState<'stars' | 'thumb'>('thumb')
   const [ratingValue, setRatingValue] = useState<number | undefined>(undefined)
   const [submittingRating, setSubmittingRating] = useState(false)
+  const [playerOpen, setPlayerOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const { isAuthenticated, activeProfile } = useAuth()
+  const youtubeEmbedUrl = getYoutubeEmbedUrl(content?.trailerUrl)
 
   useEffect(() => {
     if (!contentId) return
@@ -67,6 +71,34 @@ export default function TitleDetailPage() {
       showToast('No se pudo guardar la calificación', 'error')
     } finally {
       setSubmittingRating(false)
+    }
+  }
+
+  const handlePlay = async () => {
+    setPlayerOpen(true)
+
+    if (!content || !isAuthenticated || !activeProfile) {
+      showToast('Selecciona un perfil para guardar historial', 'error')
+      return
+    }
+
+    const profileId = Number(activeProfile.id)
+    if (!Number.isInteger(profileId) || profileId <= 0) {
+      showToast('No se pudo identificar el perfil activo', 'error')
+      return
+    }
+
+    try {
+      await saveProgress({
+        contentId: content.contentId,
+        contentType: content.contentType === CONTENT_TYPE_SERIES ? 'series' : 'movie',
+        minuteStopped: 1,
+        season: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
+        episode: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
+        profileId,
+      })
+    } catch {
+      showToast('No se pudo guardar en historial', 'error')
     }
   }
 
@@ -154,9 +186,9 @@ export default function TitleDetailPage() {
           {/* Actions */}
           <div className="title-actions">
             {content.trailerUrl && (
-              <a href={content.trailerUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
-                <PlayIcon /> Ver tráiler
-              </a>
+              <button type="button" className="btn btn-primary btn-lg" onClick={handlePlay}>
+                <PlayIcon /> Reproducir
+              </button>
             )}
             <Link to="/browse" className="btn btn-secondary btn-lg">
               <BackIcon /> Volver
@@ -241,8 +273,41 @@ export default function TitleDetailPage() {
           {toast.msg}
         </div>
       )}
+
+      <Modal open={playerOpen} onClose={() => setPlayerOpen(false)} title={content.title}>
+        <div className="video-player-wrap">
+          {youtubeEmbedUrl ? (
+            <iframe
+              className="video-player"
+              src={youtubeEmbedUrl}
+              title={content.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : (
+            <video className="video-player" src={content.trailerUrl} controls autoPlay playsInline />
+          )}
+        </div>
+      </Modal>
     </div>
   )
+}
+
+function getYoutubeEmbedUrl(url?: string) {
+  if (!url) return null
+
+  try {
+    const parsed = new URL(url)
+    const isYoutube = parsed.hostname === 'www.youtube.com' || parsed.hostname === 'youtube.com'
+    const isShortYoutube = parsed.hostname === 'youtu.be'
+    const videoId = isShortYoutube ? parsed.pathname.slice(1) : parsed.searchParams.get('v')
+
+    if ((!isYoutube && !isShortYoutube) || !videoId) return null
+
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1`
+  } catch {
+    return null
+  }
 }
 
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg> }

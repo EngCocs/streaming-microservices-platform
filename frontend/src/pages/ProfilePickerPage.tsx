@@ -17,7 +17,7 @@ export default function ProfilePickerPage() {
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
   const [form, setForm] = useState<ProfileForm>({ name: '', avatarUrl: '' })
   const [saving, setSaving] = useState(false)
-  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [deletingId, setDeletingId] = useState<number | string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [maxProfiles, setMaxProfiles] = useState(1)
   const { selectProfile } = useAuth()

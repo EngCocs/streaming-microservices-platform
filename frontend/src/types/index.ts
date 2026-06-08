@@ -8,8 +8,8 @@ export interface Account {
 }
 
 export interface Profile {
-  id: number
-  accountId: number
+  id: number | string
+  accountId: number | string
   name: string
   avatarUrl: string
   isDefault: boolean

@@ -1071,6 +1071,21 @@ h1, h2, h3, h4, h5, h6 {
   margin-top: var(--sp-6);
 }
 
+.video-player-wrap {
+  width: min(76vw, 860px);
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #000;
+}
+
+.video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
 /* ─── Spinner ─────────────────────────────────────────────────────── */
 .spinner {
   display: inline-flex;
