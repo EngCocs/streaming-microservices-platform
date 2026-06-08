@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/ui/Spinner'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 
 export default function RegisterPage() {
   const [name, setName] = useState('')
@@ -41,6 +42,10 @@ export default function RegisterPage() {
 
         <h1 className="auth-title">Crea tu cuenta</h1>
         <p className="auth-subtitle">Empieza a disfrutar el mejor contenido latinoamericano</p>
+
+        <GoogleSignInButton onError={setError} />
+
+        <div className="auth-divider"><span>o crea tu cuenta con correo</span></div>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {error && (

@@ -12,7 +12,8 @@ interface AuthGrpcService {
   login(request: any): Observable<any>;
   logout(request: any): Observable<any>;
   refreshToken(request: any): Observable<any>;
-  oauthLogin(request: any): Observable<any>;
+  oAuthLogin?: (request: any) => Observable<any>;
+  OAuthLogin?: (request: any) => Observable<any>;
 }
 
 interface ProfileGrpcService {
@@ -84,7 +85,12 @@ export class AuthController {
     },
   })
   async oauth(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const result = await callGrpc(this.authService.oauthLogin({
+    const oauthLogin = this.authService.oAuthLogin ?? this.authService.OAuthLogin;
+    if (!oauthLogin) {
+      throw new Error('OAuthLogin gRPC method is not available');
+    }
+
+    const result = await callGrpc<any>(oauthLogin.call(this.authService, {
       ...body,
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',

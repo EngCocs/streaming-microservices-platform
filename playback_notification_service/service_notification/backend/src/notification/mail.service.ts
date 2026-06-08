@@ -10,14 +10,14 @@ export class MailService {
 
   constructor(private readonly config: ConfigService) {
     this.from = config.get<string>('MAIL_FROM') ?? 'noreply@quetxal.tv';
+    const user = config.get<string>('SMTP_USER');
+    const pass = config.get<string>('SMTP_PASS');
+
     this.transporter = nodemailer.createTransport({
       host: config.get<string>('SMTP_HOST'),
       port: config.get<number>('SMTP_PORT'),
       secure: false,
-      auth: {
-        user: config.get<string>('SMTP_USER'),
-        pass: config.get<string>('SMTP_PASS'),
-      },
+      auth: user && pass ? { user, pass } : undefined,
     });
   }
 

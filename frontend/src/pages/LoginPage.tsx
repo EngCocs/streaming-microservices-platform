@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/ui/Spinner'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -37,6 +38,10 @@ export default function LoginPage() {
 
         <h1 className="auth-title">Bienvenido de vuelta</h1>
         <p className="auth-subtitle">Inicia sesión en tu cuenta para continuar</p>
+
+        <GoogleSignInButton onError={setError} />
+
+        <div className="auth-divider"><span>o continúa con correo</span></div>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {error && (

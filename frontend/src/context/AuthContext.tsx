@@ -1,7 +1,8 @@
 import { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import type { Account, Profile } from '../types'
-import { login as apiLogin, register as apiRegister, logout as apiLogout } from '../api/auth'
+import { login as apiLogin, register as apiRegister, logout as apiLogout, oauthLogin as apiOAuthLogin } from '../api/auth'
+import type { OAuthLoginPayload } from '../api/auth'
 import { setActiveProfileId } from '../api/client'
 
 interface AuthState {
@@ -33,6 +34,7 @@ function reducer(state: AuthState, action: Action): AuthState {
 
 interface AuthContextValue extends AuthState {
   login(email: string, password: string): Promise<void>
+  oauthLogin(payload: OAuthLoginPayload): Promise<void>
   register(name: string, email: string, password: string): Promise<void>
   logout(): Promise<void>
   selectProfile(profile: Profile): void
@@ -82,6 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'LOGIN', account: res.account })
   }, [])
 
+  const oauthLogin = useCallback(async (payload: OAuthLoginPayload) => {
+    const res = await apiOAuthLogin(payload)
+    localStorage.setItem(KEYS.token, res.accessToken)
+    localStorage.setItem(KEYS.account, JSON.stringify(res.account))
+    setActiveProfileId(null)
+    dispatch({ type: 'LOGIN', account: res.account })
+  }, [])
+
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await apiRegister(name, email, password)
     localStorage.setItem(KEYS.token, res.accessToken)
@@ -112,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ ...state, login, register, logout, selectProfile, clearProfile }}>
+    <AuthContext.Provider value={{ ...state, login, oauthLogin, register, logout, selectProfile, clearProfile }}>
       {children}
     </AuthContext.Provider>
   )
