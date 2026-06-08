@@ -82,10 +82,12 @@ export class CatalogController {
     },
   })
   rate(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+    const profileId = body.profileId ?? req.headers['x-profile-id'];
+
     return callGrpc(this.catalogService.rateContent({
       ...body,
       contentId,
-      profileId: body.profileId ?? req.headers['x-profile-id'],
+      profileId: profileId != null ? String(profileId) : '',
     }));
   }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 )
 
 type Subscription struct {
@@ -38,11 +39,12 @@ func (r *SubscriptionRepository) GetCurrentByAccount(ctx context.Context, accoun
 			  WHERE account_id = $1`
 
 	var s Subscription
-	var endDate sql.NullString
+	var startDate time.Time
+	var endDate sql.NullTime
 	var videoQuality sql.NullString
 
 	err := r.db.QueryRowContext(ctx, query, accountID).Scan(
-		&s.ID, &s.AccountID, &s.Status, &s.StartDate, &endDate,
+		&s.ID, &s.AccountID, &s.Status, &startDate, &endDate,
 		&s.PlanID, &s.PlanName, &s.PriceUSD, &s.MaxProfiles, &videoQuality,
 	)
 	if err == sql.ErrNoRows {
@@ -52,7 +54,13 @@ func (r *SubscriptionRepository) GetCurrentByAccount(ctx context.Context, accoun
 		return nil, fmt.Errorf("error querying current subscription: %w", err)
 	}
 
-	s.EndDate = endDate.String
+	s.StartDate = startDate.Format(time.RFC3339)
+	if endDate.Valid {
+		s.EndDate = endDate.Time.Format(time.RFC3339)
+	} else {
+		// Existing rows may have NULL end_date because the initial procedure did not set it.
+		s.EndDate = startDate.AddDate(0, 1, 0).Format(time.RFC3339)
+	}
 	s.VideoQuality = videoQuality.String
 	return &s, nil
 }

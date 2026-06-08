@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS content_cast (
 CREATE TABLE IF NOT EXISTS ratings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     content_id UUID NOT NULL REFERENCES contents(id) ON DELETE CASCADE,
-    profile_id UUID NOT NULL,
+    profile_id VARCHAR(100) NOT NULL,
     rating_type VARCHAR(20) NOT NULL CHECK (rating_type IN ('STARS', 'THUMB')),
     stars INT CHECK (stars IS NULL OR stars BETWEEN 1 AND 5),
     recommended BOOLEAN,
@@ -299,7 +299,7 @@ ORDER BY c.title, cc.sort_order, a.full_name;
 
 CREATE OR REPLACE PROCEDURE sp_registrar_o_actualizar_calificacion(
     IN p_content_id UUID,
-    IN p_profile_id UUID,
+    IN p_profile_id VARCHAR,
     IN p_rating_type VARCHAR,
     IN p_stars INT,
     IN p_recommended BOOLEAN
