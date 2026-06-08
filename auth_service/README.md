@@ -4,13 +4,13 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 
 ## CDU de alto nivel - Primera descomposición
 
-![]()
+![primera descomposicion](./docs/img/primera_descomposicion.png)
 
 ## CDU Expandidos
 
 ### CDU Autenticación y sesiones
 
-![]()
+![autenticacion y sesiones](./docs/img/autenticacion_sesiones_cdu.png)
 
 | Atributo | Descripción |
 |---|---|
@@ -25,7 +25,7 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 
 ### CDU Gestión de perfiles
 
-![]()
+![gestion perfiles](./docs/img/perfiles_cdu.png)
 
 | Atributo | Descripción |
 |---|---|
@@ -36,17 +36,6 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 | Flujos Alternativos | No aplica. |
 | Flujos de Excepción | 3a. Límite de perfiles alcanzado: el sistema muestra un mensaje indicando que ya se tienen 5 perfiles y no permite crear uno nuevo.<br>3b. Nombre duplicado al crear: el sistema solicita ingresar un nombre diferente.<br>4a. Nombre duplicado al editar: el sistema solicita ingresar un nombre diferente.<br>5a. Intento de eliminar el único perfil: el sistema no permite la acción e informa que debe existir al menos un perfil. |
 | Postcondiciones | Los perfiles de la cuenta quedan actualizados según la acción realizada por el usuario. |
-
-#### CU's
-
-- CU-01 – Registrarse
-- CU-02 – Iniciar sesión
-- CU-03 – Cerrar sesión
-- CU-04 – Renovar token
-- CU-05 – Crear perfil
-- CU-06 – Listar perfiles
-- CU-07 – Editar perfil
-- CU-08 – Eliminar perfil
 
 ## Requerimientos funcionales (RF)
 
@@ -78,11 +67,17 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 | RNF-07 | El código del servicio debe mantener una cobertura mínima de pruebas unitarias del 80%. |
 
 ## Diagrama de componentes
-![]()
+![diagrama componentes](./docs/img/Diagrama_de_componentes.vpd.png)
 
 ## Diagrama ER
 
 ![Diagrama ER](./docs/img/diagrama_er.png)
+
+## Diagramas de secuencia
+
+### Login
+
+![secuencia login](./docs/img/secuencia_login.png)
 
 ## Base de datos
 
