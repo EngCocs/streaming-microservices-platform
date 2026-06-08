@@ -1,33 +1,88 @@
 # Auth Service
 
-Microservicio gRPC de autenticacion, sesiones y perfiles de Quetxal TV.
+Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 
-## Contrato gRPC
+## CDU de alto nivel - Primera descomposición
 
-El contrato esta en `proto/auth_service.proto` y expone:
+![]()
 
-- `AuthService.Register`
-- `AuthService.Login`
-- `AuthService.Logout`
-- `AuthService.RefreshToken`
-- `AuthService.ValidateToken`
-- `AuthService.OAuthLogin`
-- `ProfileService.CreateProfile`
-- `ProfileService.ListProfiles`
-- `ProfileService.UpdateProfile`
-- `ProfileService.DeleteProfile`
+## CDU Expandidos
 
-## Variables de entorno
+### CDU Autenticación y sesiones
 
-Copiar `.env.example` a `.env` para desarrollo local.
+![]()
 
-Variables principales:
+| Atributo | Descripción |
+|---|---|
+| Nombre | Autenticación y sesiones |
+| Actor Principal | Usuario |
+| Actor Secundario | Proveedor OAuth |
+| Precondiciones | El usuario tiene acceso a internet y un dispositivo con navegador. |
+| Flujo Principal | 1. El usuario accede a la plataforma y selecciona registrarse o iniciar sesión.<br>2. Si es nuevo, ingresa nombre, correo y contraseña. El sistema crea la cuenta con un perfil por defecto.<br>3. Si ya tiene cuenta, ingresa sus credenciales. El sistema las valida e inicia la sesión.<br>4. El sistema mantiene la sesión activa y la renueva automáticamente cuando está próxima a expirar.<br>5. El usuario puede cerrar sesión en cualquier momento. El sistema invalida la sesión y redirige al inicio. |
+| Flujos Alternativos | 1a. OAuth: El usuario selecciona continuar con Google o GitHub en cualquiera de los pasos de registro o inicio de sesión.<br>El proveedor confirma la identidad y el sistema crea o recupera la cuenta automáticamente. |
+| Flujos de Excepción | 2a. Correo ya registrado: el sistema notifica el error y termina el flujo.<br>2b. Contraseña inválida: el sistema solicita corregirla.<br>3a. Credenciales incorrectas: el sistema muestra mensaje genérico de error.<br>4a. Token expirado: el sistema cierra la sesión y redirige al inicio. |
+| Postcondiciones | El usuario queda autenticado con acceso a la plataforma, o su sesión queda invalidada según la acción realizada. |
 
-- `AUTH_SERVICE_PORT`: puerto gRPC, por defecto `50051`.
-- `DATABASE_URL`: conexion PostgreSQL del servicio.
-- `JWT_SECRET`: secreto para firmar access tokens.
-- `JWT_EXPIRES_IN`: expiracion del access token, maximo recomendado `15m`.
-- `REFRESH_TOKEN_EXPIRES_IN`: expiracion del refresh token, recomendado `7d`.
+### CDU Gestión de perfiles
+
+![]()
+
+| Atributo | Descripción |
+|---|---|
+| Nombre | Gestión de perfiles |
+| Actor Principal | Usuario |
+| Precondiciones | El usuario tiene una sesión activa en la plataforma. |
+| Flujo Principal | 1. El usuario accede a la sección de perfiles de su cuenta.<br>2. El sistema muestra la lista de perfiles existentes.<br>3. El usuario puede crear un nuevo perfil ingresando un nombre. El sistema verifica que no se supere el límite de 5 perfiles y que el nombre no esté repetido.<br>4. El usuario puede seleccionar un perfil existente y editarle el nombre. El sistema verifica que el nuevo nombre no esté en uso.<br>5. El usuario puede eliminar un perfil existente. El sistema solicita confirmación antes de proceder. |
+| Flujos Alternativos | No aplica. |
+| Flujos de Excepción | 3a. Límite de perfiles alcanzado: el sistema muestra un mensaje indicando que ya se tienen 5 perfiles y no permite crear uno nuevo.<br>3b. Nombre duplicado al crear: el sistema solicita ingresar un nombre diferente.<br>4a. Nombre duplicado al editar: el sistema solicita ingresar un nombre diferente.<br>5a. Intento de eliminar el único perfil: el sistema no permite la acción e informa que debe existir al menos un perfil. |
+| Postcondiciones | Los perfiles de la cuenta quedan actualizados según la acción realizada por el usuario. |
+
+#### CU's
+
+- CU-01 – Registrarse
+- CU-02 – Iniciar sesión
+- CU-03 – Cerrar sesión
+- CU-04 – Renovar token
+- CU-05 – Crear perfil
+- CU-06 – Listar perfiles
+- CU-07 – Editar perfil
+- CU-08 – Eliminar perfil
+
+## Requerimientos funcionales (RF)
+
+| ID | Descripción | Prioridad |
+|---|---|---|
+| RF-01 | El sistema permite registrar una cuenta ingresando nombre, correo electrónico y contraseña. | Alta |
+| RF-02 | El sistema verifica que el correo no esté registrado previamente antes de crear la cuenta. | Alta |
+| RF-03 | El sistema crea un perfil por defecto automáticamente al registrar una cuenta nueva. | Alta |
+| RF-04 | El sistema permite iniciar sesión con correo electrónico y contraseña. | Alta |
+| RF-05 | El sistema permite iniciar sesión o registrarse mediante OAuth con Google o GitHub. | Alta |
+| RF-06 | El sistema permite cerrar sesión invalidando la sesión activa del usuario. | Alta |
+| RF-07 | El sistema renueva el token de sesión automáticamente cuando está próximo a expirar. | Alta |
+| RF-08 | El sistema permite crear perfiles adicionales dentro de una cuenta con un máximo de 5. | Alta |
+| RF-09 | El sistema verifica que el nombre de cada perfil sea único dentro de la misma cuenta. | Media |
+| RF-10 | El sistema permite listar todos los perfiles asociados a una cuenta. | Alta |
+| RF-11 | El sistema permite editar el nombre de un perfil existente. | Media |
+| RF-12 | El sistema permite eliminar un perfil, siempre que la cuenta tenga al menos uno activo. | Media |
+
+## Requisitos no funcionales (RNF)
+
+| ID | Descripción |
+|---|---|
+| RNF-01 | El servicio de autenticación debe responder en menos de 500ms el 95% de las peticiones bajo carga normal. |
+| RNF-02 | El token JWT debe tener una expiración máxima de 15 minutos. El refresh token debe expirar en 7 días. |
+| RNF-03 | El servicio debe estar disponible el 99.9% del tiempo, equivalente a menos de 9 horas de inactividad al año. |
+| RNF-04 | El sistema debe soportar mínimo 80 solicitudes de autenticación concurrentes sin superar 800ms de tiempo de respuesta. |
+| RNF-05 | El historial de auditoría de credenciales debe registrar el 100% de los cambios de correo o contraseña sin excepción. |
+| RNF-06 | Cada cuenta puede tener un máximo de 5 perfiles activos simultáneamente. |
+| RNF-07 | El código del servicio debe mantener una cobertura mínima de pruebas unitarias del 80%. |
+
+## Diagrama de componentes
+![]()
+
+## Diagrama ER
+
+![Diagrama ER](./docs/img/diagrama_er.png)
 
 ## Base de datos
 
@@ -53,19 +108,7 @@ npm run db:apply:dry-run
 ```
 
 Por defecto usa `DB_CONTAINER=db_server`, `DB_USER=postgres` y `DB_NAME=db_auth`. Tambien puede usar `DATABASE_URL` si tienes `psql` instalado en tu maquina.
-
-## Funcionalidades implementadas
-
-- Registro con password hasheado, perfil default y emision de tokens.
-- Login con credenciales, sesiones persistidas y validacion de cuenta activa.
-- Refresh token aleatorio almacenado como hash y rotacion de sesion.
-- Logout por revocacion de sesion.
-- Validacion de JWT contra firma y sesion activa.
-- OAuth preparado para `google` con datos ya validados por el gateway/proveedor.
-- CRUD de perfiles con maximo 5 perfiles activos por cuenta.
-- Validacion de nombre unico case-insensitive por cuenta.
-- Archivado/borrado logico de perfiles usando `active=false` y `deleted_at`.
-- Reasignacion de perfil default si se archiva el default.
+.
 
 ## Ejecucion
 
