@@ -36,6 +36,23 @@
 | RNF-PO-01 | Portabilidad | El Playback & Notification Service y su base de datos deben contar cada uno con su propio Dockerfile. El servicio debe poder inicializarse en cualquier entorno compatible con Docker sin configuracion manual adicional fuera de las variables de entorno. | `Dockerfile por componente` |
 | RNF-PO-02 | Portabilidad | El servicio debe estar configurado tanto en `docker-compose.local.yml` (entorno de desarrollo local) como en `docker-compose.cloud.yml` (entorno de produccion en GCP), con variables de entorno, volumenes y politicas de reinicio apropiadas para cada entorno. | `2 entornos configurados` |
 
+## 4. Auth Service y Gestión de Perfiles
+
+| ID | Atributo | Requerimiento | Métricas / criterio verificable |
+|---|---|---|---|
+| RNF-AUTH-01 | Rendimiento | La validación de un JWT (`ValidateToken`) debe completarse en menos de 50 ms, ya que se ejecuta en cada solicitud protegida del API Gateway. | `< 50 ms p95` |
+| RNF-AUTH-02 | Rendimiento | El proceso de registro de cuenta (incluyendo creación de perfil principal y encolado de notificación) debe completarse en menos de 500 ms bajo condiciones normales. | `< 500 ms p95` |
+| RNF-AUTH-03 | Seguridad | Las contraseñas de usuario deben almacenarse exclusivamente como hash bcrypt con factor de costo mínimo de 10. Ningún componente del sistema puede almacenar o retornar contraseñas en texto plano. | `0 contraseñas en texto plano en BD o logs` |
+| RNF-AUTH-04 | Seguridad | Los JWT deben firmarse con clave secreta almacenada en variables de entorno. La clave nunca debe estar en el código fuente ni en el repositorio. | `0 claves hardcodeadas en el repo` |
+| RNF-AUTH-05 | Seguridad | Los mensajes de error ante credenciales inválidas no deben revelar si el email existe o no en el sistema, para evitar enumeración de usuarios. | Respuesta genérica ante credenciales incorrectas |
+| RNF-AUTH-06 | Seguridad | Ningún cliente externo puede invocar directamente los métodos gRPC del servicio; toda solicitud debe pasar por el API Gateway. | `0 puertos gRPC expuestos al exterior` |
+| RNF-AUTH-07 | Disponibilidad | El Auth Service debe estar disponible al menos el 99% del tiempo durante el periodo de evaluación del proyecto, dado que todos los servicios dependen de la validación de JWT. | `>= 99% uptime` |
+| RNF-AUTH-08 | Mantenibilidad | El código debe separar responsabilidades: controlador gRPC, servicio de dominio (AuthService, ProfilesService) y acceso a datos en capas independientes. | Arquitectura por capas verificada en PR |
+| RNF-AUTH-09 | Portabilidad | El Auth Service y su base de datos deben contar cada uno con su propio Dockerfile y poder inicializarse con Docker Compose sin configuración manual adicional fuera de las variables de entorno. | `Dockerfile por componente` |
+| RNF-AUTH-10 | Trazabilidad | El intento de inicio de sesión fallido debe registrarse en el log de la aplicación con timestamp y email (sin contraseña), para análisis de seguridad. | `100% de intentos fallidos registrados en log` |
+
+---
+
 ## 3. Catalogo, busqueda, detalle y calificaciones
 
 | ID | Atributo | Requerimiento | Metricas / criterio verificable |

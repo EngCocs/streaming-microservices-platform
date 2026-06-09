@@ -108,6 +108,30 @@
 | RF-CAT-19 | El sistema debe exponer las operaciones de catalogo, busqueda, filtrado y detalle mediante gRPC y Protocol Buffers. | Alta |
 | RF-CAT-20 | El sistema debe permitir que el API Gateway consulte el modulo sin exponer directamente el microservicio al cliente externo. | Alta |
 
+## 4. Auth Service y Gestión de Perfiles
+
+### 4.1 Auth Service
+
+| ID | Requerimiento | Prioridad |
+|---|---|---|
+| RF-AUTH-01 | El sistema debe permitir registrar una nueva cuenta con nombre, correo electrónico y contraseña. Al completarse el registro, debe crearse automáticamente un perfil principal y encolarse el correo de bienvenida en el Notification Service. | Alta |
+| RF-AUTH-02 | El sistema debe permitir iniciar sesión con correo electrónico y contraseña. Ante credenciales válidas debe emitir un JWT firmado con payload `{ accountId, email, jwtId, expiresAt }`. | Alta |
+| RF-AUTH-03 | El sistema debe permitir cerrar sesión invalidando el JWT activo mediante su `jwtId`, de forma que solicitudes posteriores con ese token sean rechazadas por el API Gateway aunque el tiempo de expiración no haya vencido. | Alta |
+| RF-AUTH-04 | El sistema debe permitir renovar el JWT de acceso mediante un refresh token válido, emitiendo un nuevo token con un nuevo `jwtId` y tiempo de expiración renovado sin requerir que el usuario ingrese sus credenciales nuevamente. | Alta |
+| RF-AUTH-05 | El sistema debe exponer el método `ValidateToken` vía gRPC para que el API Gateway pueda verificar la autenticidad y vigencia de cualquier JWT, retornando el payload decodificado en caso de ser válido. | Alta |
+| RF-AUTH-06 | El sistema debe soportar inicio de sesión mediante proveedor OAuth externo. Si el email del proveedor ya existe en el sistema, debe vincularse a la cuenta existente sin crear duplicados. Si no existe, debe crearse una cuenta nueva automáticamente. | Media |
+
+### 4.2 Gestión de Perfiles
+
+| ID | Requerimiento | Prioridad |
+|---|---|---|
+| RF-PROF-01 | El sistema debe permitir a un usuario autenticado crear perfiles adicionales en su cuenta, hasta el límite máximo permitido por su plan de suscripción activo. Cada perfil debe tener nombre obligatorio y avatar opcional. | Alta |
+| RF-PROF-02 | El sistema debe permitir a un usuario autenticado consultar la lista completa de perfiles asociados a su cuenta, incluyendo nombre, avatar y si es el perfil principal. | Alta |
+| RF-PROF-03 | El sistema debe permitir a un usuario autenticado actualizar el nombre y/o avatar de cualquier perfil de su cuenta. | Media |
+| RF-PROF-04 | El sistema debe permitir a un usuario autenticado eliminar perfiles secundarios de su cuenta. El perfil principal (`isDefault = true`) no puede ser eliminado bajo ninguna circunstancia. | Media |
+
+---
+
 ### 3.2 Reseñas y calificaciones
 
 | ID | Requerimiento | Prioridad |

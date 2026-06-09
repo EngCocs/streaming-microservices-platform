@@ -24,6 +24,7 @@
   - [CU-NT-02 — Enviar Recibo de Compra](#cu-nt-02--enviar-recibo-de-compra)
   - [CU-NT-03 — Notificar Nuevo Contenido Publicado](#cu-nt-03--notificar-nuevo-contenido-publicado)
   - [CU-NT-04 — Consultar Log de Notificaciones](#cu-nt-04--consultar-log-de-notificaciones)
+  - [CU-NT-05 — Enviar Correo de Cancelación de Suscripción](#cu-nt-05--enviar-correo-de-cancelación-de-suscripción)
 
 ---
 
@@ -910,6 +911,100 @@ body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; col
   <tr>
     <td class="label-gris">Comentarios</td>
     <td colspan="3">Relacionado con RF-NT-04 y RF-NT-06. Es una operación de solo lectura. Los datos del log son inmutables una vez registrados para garantizar la integridad de la auditoría.</td>
+  </tr>
+</table>
+
+---
+
+## [CU-NT-05] Enviar Correo de Cancelación de Suscripción
+
+<table class="caso-uso-table">
+  <tr>
+    <th class="header-azul" style="width: 20%;">CU-NT-05</th>
+    <th class="header-azul" colspan="3">Enviar Correo de Cancelación de Suscripción</th>
+  </tr>
+  <tr>
+    <td class="label-gris">Descripción</td>
+    <td colspan="3">Envía automáticamente un correo de confirmación al usuario cuando este cancela su suscripción activa en la plataforma. Es iniciado por el Subscription Service (a través del API Gateway) mediante llamada gRPC al método SendCancellationEmail tras confirmar la cancelación exitosamente. El correo informa al usuario que su suscripción fue cancelada e invita a reactivarla en cualquier momento.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Actores</td>
+    <td colspan="3">Sistema — Subscription Service (actor iniciador vía Gateway) · Usuario (destinatario del correo)</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Pre condiciones</td>
+    <td colspan="3">El Subscription Service ha confirmado la cancelación de la suscripción. El Notification Service está activo y conectado al proveedor de correo. El email del usuario es válido y está disponible en el contexto de la sesión JWT.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Post condiciones</td>
+    <td colspan="3">El correo de cancelación es enviado al email del usuario. El evento queda registrado en notification_events (por el trigger) y el resultado del envío en notification_log con estado "sent" o "failed". La cancelación de la suscripción en el Subscription Service no se ve afectada por el resultado del envío del correo.</td>
+  </tr>
+  <tr>
+    <td class="label-gris" rowspan="6" style="vertical-align: top;">Secuencia Normal</td>
+    <th class="header-secuencia celda-numero">#</th>
+    <th class="header-secuencia celda-accion">Acción (actor)</th>
+    <th class="header-secuencia celda-reaccion">Reacción (operación)</th>
+  </tr>
+  <tr>
+    <td class="celda-numero">1</td>
+    <td>El Usuario confirma la cancelación de su suscripción desde la interfaz.</td>
+    <td>El API Gateway recibe la solicitud DELETE /subscriptions, valida el JWT y llama al Subscription Service.</td>
+  </tr>
+  <tr>
+    <td class="celda-numero">2</td>
+    <td>—</td>
+    <td>El Subscription Service cancela la suscripción y retorna resultado exitoso al Gateway.</td>
+  </tr>
+  <tr>
+    <td class="celda-numero">3</td>
+    <td>—</td>
+    <td>El API Gateway llama al método gRPC SendCancellationEmail(user_id, email) del Notification Service de forma fire-and-forget.</td>
+  </tr>
+  <tr>
+    <td class="celda-numero">4</td>
+    <td>—</td>
+    <td>El Notification Service inserta un registro en incoming_events con event_type="cancelacion". El trigger trg_queue_notification lo propaga a notification_events con status="pending".</td>
+  </tr>
+  <tr>
+    <td class="celda-numero">5</td>
+    <td>—</td>
+    <td>El EventProcessorService detecta el evento pendiente, construye el correo de cancelación y lo despacha. Registra el resultado en notification_log.</td>
+  </tr>
+  <tr>
+    <td class="label-gris" rowspan="3" style="vertical-align: top;">Excepciones</td>
+    <th class="header-secuencia celda-numero">#</th>
+    <th class="header-secuencia celda-accion">Acción (actor)</th>
+    <th class="header-secuencia celda-reaccion">Reacción (operación)</th>
+  </tr>
+  <tr>
+    <td class="celda-numero">E1</td>
+    <td>El proveedor de correo retorna error al enviar.</td>
+    <td>El servicio registra el evento como "failed" en notification_log. La cancelación ya está confirmada; el fallo del correo no la revierte ni bloquea la respuesta al usuario.</td>
+  </tr>
+  <tr>
+    <td class="celda-numero">E2</td>
+    <td>La llamada gRPC llega con email vacío o user_id inválido.</td>
+    <td>El servicio rechaza con error gRPC INVALID_ARGUMENT. No se inserta ningún evento en incoming_events.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Rendimiento</td>
+    <td colspan="3">El procesamiento interno del evento y el despacho al proveedor debe completarse en menos de 2 segundos. La llamada es fire-and-forget desde el Gateway, por lo que no bloquea la respuesta al usuario.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Frecuencia</td>
+    <td colspan="3">Baja. Se ejecuta cada vez que un usuario cancela su suscripción activa.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Importancia</td>
+    <td colspan="3">Media — Notifica al usuario sobre el estado de su cuenta y brinda oportunidad de reactivar la suscripción.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Urgencia</td>
+    <td colspan="3">Media.</td>
+  </tr>
+  <tr>
+    <td class="label-gris">Comentarios</td>
+    <td colspan="3">Relacionado con RF-NT-05 (cancelación). El sub-proceso L3-2 fue actualizado para incluir este tipo de notificación. La tabla incoming_events tiene restricción CHECK que incluye "cancelacion" como event_type válido. La llamada gRPC se registra en gateway/src/subscriptions/subscriptions.controller.ts método cancel().</td>
   </tr>
 </table>
 
