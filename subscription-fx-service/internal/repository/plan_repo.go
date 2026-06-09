@@ -13,6 +13,8 @@ type Plan struct {
 	Name         string
 	Description  string
 	PriceUSD     float64
+	PriceLocal   float64
+	CurrencyCode string
 	MaxProfiles  int
 	VideoQuality string
 }

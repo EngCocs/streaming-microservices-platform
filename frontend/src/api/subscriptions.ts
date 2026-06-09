@@ -1,7 +1,11 @@
 import { apiRequest } from './client'
 import type { Plan, CurrentSubscription } from '../types'
 
-export function getPlans(currency = 'USD'): Promise<{ plans: Plan[]; fxAvailable: boolean }> {
+export type SupportedCurrency = 'USD' | 'GTQ' | 'MXN'
+
+export const DEFAULT_CURRENCY: SupportedCurrency = normalizeCurrency(import.meta.env.VITE_DEFAULT_CURRENCY)
+
+export function getPlans(currency: SupportedCurrency = DEFAULT_CURRENCY): Promise<{ plans: Plan[]; fxAvailable: boolean }> {
   return apiRequest('GET', '/plans', { query: { currency } })
 }
 
@@ -78,4 +82,8 @@ function stringValue(value: unknown): string {
 function numberValue(value: unknown): number {
   const num = Number(value ?? 0)
   return Number.isFinite(num) ? num : 0
+}
+
+function normalizeCurrency(value: unknown): SupportedCurrency {
+  return value === 'USD' || value === 'GTQ' || value === 'MXN' ? value : 'GTQ'
 }

@@ -15,6 +15,13 @@ function recColor(pct: number): string {
   return 'var(--clr-error)'
 }
 
+function recommendationLabel(pct: number): string {
+  const rounded = Math.round(pct || 0)
+  return rounded > 0
+    ? `Recomendado por ${rounded}% de la comunidad`
+    : '0% recomendado'
+}
+
 export default function ContentCard({ item, size = 'md', progress }: ContentCardProps) {
   const [imgError, setImgError] = useState(false)
   const letter = item.title.charAt(0).toUpperCase()
@@ -50,15 +57,16 @@ export default function ContentCard({ item, size = 'md', progress }: ContentCard
           {item.contentType === CONTENT_TYPE_SERIES && (
             <span style={{ fontSize: 'var(--text-xs)', color: 'var(--clr-info)' }}>Serie</span>
           )}
-          {item.recommendationPercentage > 0 && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-              <span className="rec-dot" style={{ background: recColor(item.recommendationPercentage) }} />
-              <span style={{ fontSize: 'var(--text-xs)', color: recColor(item.recommendationPercentage) }}>
-                {Math.round(item.recommendationPercentage)}%
-              </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <span className="rec-dot" style={{ background: recColor(item.recommendationPercentage) }} />
+            <span style={{ fontSize: 'var(--text-xs)', color: recColor(item.recommendationPercentage) }}>
+              {Math.round(item.recommendationPercentage || 0)}%
             </span>
-          )}
+          </span>
         </div>
+        <p className="content-card-rec" title={recommendationLabel(item.recommendationPercentage)}>
+          {recommendationLabel(item.recommendationPercentage)}
+        </p>
       </div>
 
       {progress !== undefined && (

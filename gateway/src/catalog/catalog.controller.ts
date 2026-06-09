@@ -77,8 +77,29 @@ export class CatalogController {
   @ApiOperation({ summary: 'Calificar contenido' })
   @ApiParam({ name: 'contentId', example: '1' })
   @ApiBody({
+    description: 'Use ratingType=1 with stars only, or ratingType=2 with recommended only.',
     schema: {
-      example: { profileId: '1', ratingType: 1, stars: 5, recommended: true },
+      type: 'object',
+      properties: {
+        profileId: { type: 'string', example: '1' },
+        ratingType: { type: 'number', enum: [1, 2], description: '1=STARS, 2=THUMB' },
+        stars: { type: 'number', minimum: 1, maximum: 5, example: 5 },
+        recommended: { type: 'boolean', example: true },
+      },
+    },
+    examples: {
+      stars: {
+        summary: 'Stars rating',
+        value: { profileId: '1', ratingType: 1, stars: 5 },
+      },
+      thumbUp: {
+        summary: 'Thumb recommendation',
+        value: { profileId: '1', ratingType: 2, recommended: true },
+      },
+      thumbDown: {
+        summary: 'Thumb down',
+        value: { profileId: '1', ratingType: 2, recommended: false },
+      },
     },
   })
   rate(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {

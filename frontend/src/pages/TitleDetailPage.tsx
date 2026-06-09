@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import type { ContentDetail } from '../types'
 import { CONTENT_TYPE_SERIES, RATING_TYPE_STARS, RATING_TYPE_THUMB } from '../types'
+import type { Recommendation } from '../api/catalog'
 import { getContentDetail, getRecommendation, rateContent } from '../api/catalog'
 import { saveProgress } from '../api/playback'
 import Navbar from '../components/layout/Navbar'
@@ -17,6 +18,7 @@ export default function TitleDetailPage() {
   const { contentId } = useParams<{ contentId: string }>()
   const [content, setContent] = useState<ContentDetail | null>(null)
   const [recPct, setRecPct] = useState<number>(0)
+  const [recStats, setRecStats] = useState<Recommendation | null>(null)
   const [loading, setLoading] = useState(true)
   const [imgError, setImgError] = useState(false)
   const [posterError, setPosterError] = useState(false)
@@ -37,11 +39,13 @@ export default function TitleDetailPage() {
 
     Promise.all([
       getContentDetail(contentId),
-      getRecommendation(contentId).catch(() => ({ recommendationPercentage: 0, totalRatings: 0, positiveRatings: 0 })),
+        getRecommendation(contentId).catch(() => ({ contentId, recommendationPercentage: 0, totalRatings: 0, positiveRatings: 0 })),
     ]).then(([detail, rec]) => {
       if (controller.signal.aborted) return
-      setContent(detail)
-      setRecPct(rec.recommendationPercentage ?? 0)
+      const pct = rec.recommendationPercentage ?? detail.recommendationPercentage ?? 0
+      setContent({ ...detail, recommendationPercentage: pct })
+      setRecPct(pct)
+      setRecStats(rec)
       setLoading(false)
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
 
@@ -55,18 +59,26 @@ export default function TitleDetailPage() {
 
   const handleRate = async (ratingType: typeof RATING_TYPE_STARS | typeof RATING_TYPE_THUMB, value: number) => {
     if (!contentId || !isAuthenticated) return
+    if (!activeProfile?.id) {
+      showToast('Selecciona un perfil para calificar', 'error')
+      return
+    }
     setRatingValue(value)
     setSubmittingRating(true)
     try {
-      await rateContent(contentId, {
-        ratingType,
-        stars: ratingType === RATING_TYPE_STARS ? value : undefined,
-        recommended: ratingType === RATING_TYPE_THUMB ? value === 1 : undefined,
-        profileId: activeProfile?.id,
-      })
+      const payload = ratingType === RATING_TYPE_STARS
+        ? { ratingType, stars: value, profileId: activeProfile.id }
+        : { ratingType, recommended: value === 1, profileId: activeProfile.id }
+
+      const response = await rateContent(contentId, payload)
       showToast('¡Calificación guardada!', 'success')
-      const rec = await getRecommendation(contentId).catch(() => null)
-      if (rec) setRecPct(rec.recommendationPercentage ?? 0)
+      const rec = response.recommendation ?? await getRecommendation(contentId).catch(() => null)
+      if (rec) {
+        const pct = rec.recommendationPercentage ?? 0
+        setRecPct(pct)
+        setRecStats(rec)
+        setContent(prev => prev ? { ...prev, recommendationPercentage: pct } : prev)
+      }
     } catch {
       showToast('No se pudo guardar la calificación', 'error')
     } finally {
@@ -181,6 +193,11 @@ export default function TitleDetailPage() {
             <div className="rec-bar-track">
               <div className="rec-bar-fill" style={{ width: `${recPct}%` }} />
             </div>
+            <p className="rec-bar-subtext">
+              {recStats && recStats.totalRatings > 0
+                ? `${recStats.positiveRatings} de ${recStats.totalRatings} calificaciones recomiendan este contenido`
+                : 'Sin calificaciones de la comunidad todavía'}
+            </p>
           </div>
 
           {/* Actions */}
@@ -198,6 +215,9 @@ export default function TitleDetailPage() {
           {/* Rating */}
           <div className="rating-section">
             <p className="rating-section-title">Califica este contenido</p>
+            <p className="rating-section-note">
+              Usa estrellas del 1 al 5 o recomienda con pulgar arriba/abajo. El porcentaje global se actualiza con las calificaciones de la comunidad.
+            </p>
             {isAuthenticated ? (
               <>
                 <div style={{ display: 'flex', gap: 'var(--sp-2)', marginBottom: 'var(--sp-4)' }}>
