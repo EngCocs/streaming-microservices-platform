@@ -1,6 +1,6 @@
 import { apiRequest } from './client'
 import type { CatalogItem, ContentDetail, PaginatedResponse } from '../types'
-import { SORT_ORDER_RECOMMENDATION_DESC } from '../types'
+import { RATING_TYPE_STARS, RATING_TYPE_THUMB, SORT_ORDER_RECOMMENDATION_DESC } from '../types'
 
 export interface ListCatalogParams {
   page?: number
@@ -44,16 +44,30 @@ export function getContentDetail(contentId: string): Promise<ContentDetail> {
 }
 
 export interface RatingPayload {
-  ratingType: 1 | 2
+  ratingType: typeof RATING_TYPE_STARS | typeof RATING_TYPE_THUMB
   stars?: number
   recommended?: boolean
   profileId?: number | string
 }
 
-export function rateContent(contentId: string, payload: RatingPayload): Promise<void> {
-  return apiRequest<void>('POST', `/catalog/${contentId}/rating`, { body: payload })
+export interface Recommendation {
+  contentId: string
+  recommendationPercentage: number
+  totalRatings: number
+  positiveRatings: number
 }
 
-export function getRecommendation(contentId: string): Promise<{ recommendationPercentage: number; totalRatings: number; positiveRatings: number }> {
+export interface RateContentResponse {
+  success: boolean
+  message: string
+  ratingId: string
+  recommendation?: Recommendation
+}
+
+export function rateContent(contentId: string, payload: RatingPayload): Promise<RateContentResponse> {
+  return apiRequest<RateContentResponse>('POST', `/catalog/${contentId}/rating`, { body: payload })
+}
+
+export function getRecommendation(contentId: string): Promise<Recommendation> {
   return apiRequest('GET', `/catalog/${contentId}/recommendation`)
 }
