@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CatalogItem, Plan } from '../types'
 import { listCatalog } from '../api/catalog'
-import { getPlans } from '../api/subscriptions'
+import { DEFAULT_CURRENCY, getPlans } from '../api/subscriptions'
 import ContentRow from '../components/ui/ContentRow'
 import Footer from '../components/layout/Footer'
 import { CONTENT_TYPE_MOVIE, CONTENT_TYPE_SERIES } from '../types'
@@ -16,7 +16,7 @@ export default function LandingPage() {
     const controller = new AbortController()
     Promise.all([
       listCatalog({ pageSize: 40 }),
-      getPlans('USD'),
+      getPlans(DEFAULT_CURRENCY),
     ]).then(([cat, plansRes]) => {
       if (controller.signal.aborted) return
       setCatalog(cat.items)
@@ -111,9 +111,12 @@ export default function LandingPage() {
                   {i === 1 && <div className="plan-card-popular">Más popular</div>}
                   <div className="plan-name">{plan.name}</div>
                   <div className="plan-price">
-                    <span className="plan-price-amount">${(plan.priceUsd ?? 0).toFixed(2)}</span>
-                    <span className="plan-price-period">USD / mes</span>
+                    <span className="plan-price-amount">{plan.currencyCode || DEFAULT_CURRENCY} {(plan.priceLocal || plan.priceUsd || 0).toFixed(2)}</span>
+                    <span className="plan-price-period">/ mes</span>
                   </div>
+                  {(plan.currencyCode || DEFAULT_CURRENCY) !== 'USD' && (
+                    <p className="text-muted text-sm">USD {(plan.priceUsd ?? 0).toFixed(2)}</p>
+                  )}
                   <div className="plan-features">
                     <div className="plan-feature-item"><CheckIcon /> {plan.maxProfiles} perfil{plan.maxProfiles > 1 ? 'es' : ''}</div>
                     <div className="plan-feature-item"><CheckIcon /> Calidad {plan.videoQuality}</div>

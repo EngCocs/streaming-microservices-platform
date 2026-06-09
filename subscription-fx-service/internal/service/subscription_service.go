@@ -33,17 +33,30 @@ func (s *SubscriptionService) GetPlans(ctx context.Context, currencyCode string)
 		return nil, 0, false, err
 	}
 
-	if currencyCode == "" || currencyCode == "USD" {
+	if currencyCode == "" {
+		currencyCode = "USD"
+	}
+
+	if currencyCode == "USD" {
+		for i := range plans {
+			plans[i].PriceLocal = plans[i].PriceUSD
+			plans[i].CurrencyCode = "USD"
+		}
 		return plans, 1.0, false, nil
 	}
 
 	_, rate, isFallback, err := s.fxSvc.ConvertPrice(ctx, 1.0, currencyCode)
 	if err != nil || rate == 0 {
+		for i := range plans {
+			plans[i].PriceLocal = plans[i].PriceUSD
+			plans[i].CurrencyCode = "USD"
+		}
 		return plans, 1.0, false, nil
 	}
 
 	for i := range plans {
-		plans[i].PriceUSD = round2(plans[i].PriceUSD * rate)
+		plans[i].PriceLocal = round2(plans[i].PriceUSD * rate)
+		plans[i].CurrencyCode = currencyCode
 	}
 
 	return plans, rate, isFallback, nil

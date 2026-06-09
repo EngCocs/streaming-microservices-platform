@@ -158,13 +158,25 @@ func (h *SubscriptionHandler) CancelSubscription(ctx context.Context, req *pb.Ca
 // Helpers de conversión
 
 func repoToPbPlan(p repository.Plan, currencyCode string) *pb.Plan {
+	responseCurrency := p.CurrencyCode
+	if responseCurrency == "" {
+		responseCurrency = currencyCode
+	}
+	if responseCurrency == "" {
+		responseCurrency = "USD"
+	}
+	priceLocal := p.PriceLocal
+	if priceLocal == 0 {
+		priceLocal = p.PriceUSD
+	}
+
 	return &pb.Plan{
 		Id:           int32(p.ID),
 		Name:         p.Name,
 		Description:  p.Description,
 		PriceUsd:     p.PriceUSD,
-		PriceLocal:   p.PriceUSD, // ya viene convertido desde el service
-		CurrencyCode: currencyCode,
+		PriceLocal:   priceLocal,
+		CurrencyCode: responseCurrency,
 		MaxProfiles:  int32(p.MaxProfiles),
 		VideoQuality: p.VideoQuality,
 	}

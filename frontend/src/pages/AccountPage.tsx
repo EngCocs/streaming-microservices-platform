@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
-import type { Profile, CurrentSubscription, NotificationLogEntry } from '../types'
+import type { Profile, CurrentSubscription, NotificationLogEntry, Plan } from '../types'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../api/client'
-import { getCurrentSubscription, cancelSubscription } from '../api/subscriptions'
+import { DEFAULT_CURRENCY, getCurrentSubscription, getPlans, cancelSubscription } from '../api/subscriptions'
 import { getNotificationLog, sendRegistrationEmail, sendReceiptEmail } from '../api/notifications'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
@@ -30,9 +30,13 @@ export default function AccountPage() {
   const [profileError, setProfileError] = useState<string | null>(null)
 
   const [sub, setSub] = useState<CurrentSubscription | null>(null)
+  const [localizedPlans, setLocalizedPlans] = useState<Plan[]>([])
   const [loadingSub, setLoadingSub] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const maxProfiles = Math.max(1, sub?.plan.maxProfiles || 1)
+  const localizedCurrentPlan = localizedPlans.find(plan => plan.id === sub?.plan.id)
+  const currentPlan = localizedCurrentPlan ?? sub?.plan
+  const currentPlanCurrency = subscriptionCurrency(currentPlan, Boolean(localizedCurrentPlan))
+  const maxProfiles = Math.max(1, currentPlan?.maxProfiles || 1)
   const canCreateProfile = profiles.length < maxProfiles
 
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
@@ -59,9 +63,18 @@ export default function AccountPage() {
   useEffect(() => {
     const controller = new AbortController()
     setLoadingSub(true)
-    getCurrentSubscription()
-      .then(res => { if (!controller.signal.aborted) { setSub(res?.hasSubscription ? res.subscription : null); setLoadingSub(false) } })
-      .catch(() => { if (!controller.signal.aborted) { setSub(null); setLoadingSub(false) } })
+    Promise.all([
+      getCurrentSubscription(),
+      getPlans(DEFAULT_CURRENCY).catch(() => ({ plans: [] as Plan[], fxAvailable: false })),
+    ])
+      .then(([res, plansRes]) => {
+        if (!controller.signal.aborted) {
+          setSub(res?.hasSubscription ? res.subscription : null)
+          setLocalizedPlans(plansRes.plans ?? [])
+          setLoadingSub(false)
+        }
+      })
+      .catch(() => { if (!controller.signal.aborted) { setSub(null); setLocalizedPlans([]); setLoadingSub(false) } })
     return () => controller.abort()
   }, [])
 
@@ -220,22 +233,29 @@ export default function AccountPage() {
               <div className="sub-card">
                 <div className="sub-card-header">
                   <div>
-                    <h2 className="sub-plan-name">{sub.plan.name}</h2>
+                    <h2 className="sub-plan-name">{currentPlan?.name ?? sub.plan.name}</h2>
                     <span className={`badge ${sub.status === 'ACTIVE' ? 'badge-rating' : 'badge-error'}`}>{sub.status}</span>
                   </div>
                   <div className="sub-price">
-                    <span className="sub-price-amount">${(sub.plan.priceUsd ?? 0).toFixed(2)}</span>
-                    <span className="sub-price-period">USD / mes</span>
+                    <span className="sub-price-amount">
+                      {currentPlanCurrency} {subscriptionPrice(currentPlan, currentPlanCurrency).toFixed(2)}
+                    </span>
+                    <span className="sub-price-period">/ mes</span>
+                    {currentPlanCurrency !== 'USD' && (
+                      <p className="text-muted text-sm" style={{ marginTop: 'var(--sp-1)' }}>
+                        USD {(currentPlan?.priceUsd ?? sub.plan.priceUsd ?? 0).toFixed(2)}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="sub-details">
                   <div className="sub-detail-item">
                     <span className="sub-detail-label">Calidad</span>
-                    <span className="sub-detail-value">{sub.plan.videoQuality}</span>
+                    <span className="sub-detail-value">{currentPlan?.videoQuality ?? sub.plan.videoQuality}</span>
                   </div>
                   <div className="sub-detail-item">
                     <span className="sub-detail-label">Perfiles</span>
-                    <span className="sub-detail-value">{sub.plan.maxProfiles}</span>
+                    <span className="sub-detail-value">{currentPlan?.maxProfiles ?? sub.plan.maxProfiles}</span>
                   </div>
                   <div className="sub-detail-item">
                     <span className="sub-detail-label">Inicio</span>
@@ -356,4 +376,13 @@ export default function AccountPage() {
       )}
     </div>
   )
+}
+
+function subscriptionCurrency(plan?: Plan, isLocalized = false): string {
+  return plan?.currencyCode || (isLocalized ? DEFAULT_CURRENCY : 'USD')
+}
+
+function subscriptionPrice(plan?: Plan, currency = 'USD'): number {
+  if (!plan) return 0
+  return currency === 'USD' ? plan.priceUsd : (plan.priceLocal || plan.priceUsd || 0)
 }
