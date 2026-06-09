@@ -110,7 +110,9 @@ export class NotificationController {
         email: r.email,
         status: r.status,
         error_detail: r.error_detail ?? '',
-        logged_at: r.logged_at?.toISOString() ?? '',
+        logged_at: r.logged_at instanceof Date
+          ? r.logged_at.toISOString()
+          : (r.logged_at ? String(r.logged_at) : null),
       })),
     };
   }

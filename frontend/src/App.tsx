@@ -1,3 +1,4 @@
+// frontend/src/App.tsx
 import { createBrowserRouter, RouterProvider, Navigate, Link } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -13,6 +14,7 @@ import PlansPage from './pages/PlansPage'
 import AccountPage from './pages/AccountPage'
 import WatchHistoryPage from './pages/WatchHistoryPage'
 import WatchPage from './pages/WatchPage'
+import AdminSimulatorPage from './pages/AdminSimulatorPage'
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -26,12 +28,31 @@ function LandingRedirect() {
   return <LandingPage />
 }
 
+/** Redirige a /login si el usuario no está autenticado */
+function AuthRequired({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
 const router = createBrowserRouter([
   { path: '/', element: <LandingRedirect />, errorElement: <AppErrorPage /> },
   { path: '/login', element: <GuestOnly><LoginPage /></GuestOnly>, errorElement: <AppErrorPage /> },
   { path: '/register', element: <GuestOnly><RegisterPage /></GuestOnly>, errorElement: <AppErrorPage /> },
-  { path: '/title/:contentId', element: <TitleDetailPage />, errorElement: <AppErrorPage /> },
   { path: '/plans', element: <PlansPage />, errorElement: <AppErrorPage /> },
+  // Accesible sin auth pero muestra Hero para invitados
+  { path: '/browse', element: <BrowsePage />, errorElement: <AppErrorPage /> },
+  // Rutas que requieren auth obligatoria
+  {
+    path: '/title/:contentId',
+    element: <AuthRequired><TitleDetailPage /></AuthRequired>,
+    errorElement: <AppErrorPage />,
+  },
+  {
+    path: '/watch/:contentId',
+    element: <AuthRequired><WatchPage /></AuthRequired>,
+    errorElement: <AppErrorPage />,
+  },
   {
     element: <ProtectedRoute />,
     errorElement: <AppErrorPage />,
@@ -40,11 +61,10 @@ const router = createBrowserRouter([
       {
         element: <ProfileGate />,
         children: [
-          { path: '/browse', element: <BrowsePage /> },
           { path: '/browse/search', element: <SearchPage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/account/history', element: <WatchHistoryPage /> },
-          { path: '/watch/:contentId', element: <WatchPage /> },
+          { path: '/admin-sim', element: <AdminSimulatorPage /> },
         ],
       },
     ],

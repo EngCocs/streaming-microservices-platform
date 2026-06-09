@@ -83,8 +83,18 @@ export default function AccountPage() {
     if (logsFetched) return
     setLoadingLogs(true)
     getNotificationLog()
-      .then(res => { setLogs(res.logs ?? []); setLogsFetched(true); setLoadingLogs(false) })
-      .catch(() => { setLoadingLogs(false) })
+      .then(res => {
+        const entries = res.logs ?? []
+        console.log('Notificaciones recibidas:', entries)
+        setLogs(entries)
+        setLogsFetched(true)
+        setLoadingLogs(false)
+      })
+      .catch((err) => {
+        console.error('Error cargando logs de notificaciones:', err)
+        setLogsFetched(true)   // evita reintentos infinitos
+        setLoadingLogs(false)
+      })
   }, [logsFetched])
 
   useEffect(() => { if (tab === 'notifications') loadLogs() }, [tab, loadLogs])

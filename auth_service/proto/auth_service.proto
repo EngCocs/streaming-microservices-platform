@@ -15,6 +15,7 @@ service AuthService {
   rpc OAuthLogin(OAuthLoginRequest) returns (AuthResponse);
   rpc UpdateEmail(UpdateEmailRequest) returns (UpdateCredentialsResponse);
   rpc ChangePassword(ChangePasswordRequest) returns (UpdateCredentialsResponse);
+  rpc GetAllUsers(GetAllUsersRequest) returns (GetAllUsersResponse);
 }
 
 service ProfileService {
@@ -29,6 +30,16 @@ message HelloRequest {}
 
 message HelloResponse {
   string message = 1;
+}
+
+message GetAllUsersRequest {}
+
+message UserEmailDTO {
+  string email = 1;
+}
+
+message GetAllUsersResponse {
+  repeated UserEmailDTO users = 1;
 }
 
 message RegisterRequest {
