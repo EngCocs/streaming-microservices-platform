@@ -10,8 +10,9 @@ import Spinner from '../components/ui/Spinner'
 import ProfileAvatar from '../components/ui/ProfileAvatar'
 import Modal from '../components/ui/Modal'
 import { formatDate } from '../utils/format'
+import AccountSettings from '../components/AccountSettings'
 
-type Tab = 'profiles' | 'subscription' | 'notifications'
+type Tab = 'profiles' | 'subscription' | 'notifications' | 'security'
 
 interface Toast { msg: string; type: 'success' | 'error' }
 interface ProfileForm { name: string; avatarUrl: string }
@@ -180,6 +181,7 @@ export default function AccountPage() {
           <button className={`tab${tab === 'profiles' ? ' active' : ''}`} onClick={() => setTab('profiles')}>Perfiles</button>
           <button className={`tab${tab === 'subscription' ? ' active' : ''}`} onClick={() => setTab('subscription')}>Suscripción</button>
           <button className={`tab${tab === 'notifications' ? ' active' : ''}`} onClick={() => setTab('notifications')}>Notificaciones</button>
+          <button className={`tab${tab === 'security' ? ' active' : ''}`} onClick={() => setTab('security')}>Seguridad</button>
         </div>
 
         {tab === 'profiles' && (
@@ -322,13 +324,22 @@ export default function AccountPage() {
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <p className="log-date">{new Date(log.loggedAt).toLocaleString('es-GT')}</p>
+                      <p className="log-date">
+                        {log.loggedAt && !isNaN(new Date(log.loggedAt).getTime())
+                          ? new Date(log.loggedAt).toLocaleString('es-GT')
+                          : 'N/A'}
+                      </p>
                       {log.errorDetail && <p className="log-error">{log.errorDetail}</p>}
                     </div>
                   </div>
                 ))}
               </div>
             )}
+          </div>
+        )}
+        {tab === 'security' && (
+          <div className="tab-content">
+            <AccountSettings />
           </div>
         )}
       </div>

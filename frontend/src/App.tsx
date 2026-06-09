@@ -12,6 +12,7 @@ import TitleDetailPage from './pages/TitleDetailPage'
 import PlansPage from './pages/PlansPage'
 import AccountPage from './pages/AccountPage'
 import WatchHistoryPage from './pages/WatchHistoryPage'
+import WatchPage from './pages/WatchPage'
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
           { path: '/browse/search', element: <SearchPage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/account/history', element: <WatchHistoryPage /> },
+          { path: '/watch/:contentId', element: <WatchPage /> },
         ],
       },
     ],

@@ -8,6 +8,8 @@ import type {
   RefreshTokenRequest,
   RegisterRequest,
   ValidateTokenRequest,
+  UpdateEmailRequest,
+  ChangePasswordRequest,
 } from './interfaces/auth-grpc.interface';
 
 @Controller()
@@ -42,5 +44,15 @@ export class AuthController {
   @GrpcMethod('AuthService', 'OAuthLogin')
   oauthLogin(request: OAuthLoginRequest) {
     return this.authService.oauthLogin(request);
+  }
+
+  @GrpcMethod('AuthService', 'UpdateEmail')
+  updateEmail(request: UpdateEmailRequest) {
+    return this.authService.updateEmail(request);
+  }
+
+  @GrpcMethod('AuthService', 'ChangePassword')
+  changePassword(request: ChangePasswordRequest) {
+    return this.authService.changePassword(request);
   }
 }

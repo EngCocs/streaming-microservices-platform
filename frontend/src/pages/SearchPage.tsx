@@ -41,7 +41,7 @@ export default function SearchPage() {
     setSearchParams(val ? { q: val } : {})
   }
 
-  const allGenres = [...new Set(results.flatMap(r => Array.isArray(r.genres) ? r.genres : []))].slice(0, 10)
+  const allGenres = [...new Set(results?.flatMap(r => Array.isArray(r.genres) ? r.genres : []) ?? [])].slice(0, 10)
   const filteredResults = results.filter(r => {
     if (activeGenre && !(Array.isArray(r.genres) && r.genres.includes(activeGenre))) return false
     return true

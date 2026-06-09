@@ -13,6 +13,8 @@ service AuthService {
   rpc RefreshToken(RefreshTokenRequest) returns (AuthResponse);
   rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
   rpc OAuthLogin(OAuthLoginRequest) returns (AuthResponse);
+  rpc UpdateEmail(UpdateEmailRequest) returns (UpdateCredentialsResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (UpdateCredentialsResponse);
 }
 
 service ProfileService {
@@ -20,6 +22,7 @@ service ProfileService {
   rpc ListProfiles(ListProfilesRequest) returns (ListProfilesResponse);
   rpc UpdateProfile(UpdateProfileRequest) returns (ProfileResponse);
   rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
+  rpc SelectProfile(SelectProfileRequest) returns (ProfileResponse);
 }
 
 message HelloRequest {}
@@ -121,6 +124,28 @@ message ListProfilesResponse {
 }
 
 message DeleteProfileResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message SelectProfileRequest {
+  string account_id = 1;
+  string profile_id = 2;
+}
+
+message UpdateEmailRequest {
+  string account_id = 1;
+  string new_email = 2;
+  string current_password = 3;
+}
+
+message ChangePasswordRequest {
+  string account_id = 1;
+  string current_password = 2;
+  string new_password = 3;
+}
+
+message UpdateCredentialsResponse {
   bool success = 1;
   string message = 2;
 }

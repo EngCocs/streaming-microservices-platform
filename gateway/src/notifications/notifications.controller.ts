@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Inject, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
 import { NOTIFICATION_CLIENT } from '../grpc/grpc-clients.module';
@@ -9,6 +9,7 @@ import { NOTIFICATION_CLIENT } from '../grpc/grpc-clients.module';
 interface NotificationGrpcService {
   sendRegistrationEmail(request: any): Observable<any>;
   sendReceiptEmail(request: any): Observable<any>;
+  sendCancellationEmail(request: any): Observable<any>;
   notifyNewContent(request: any): Observable<any>;
   getNotificationLog(request: any): Observable<any>;
 }
@@ -77,12 +78,27 @@ export class NotificationsController {
   @ApiQuery({ name: 'email', required: false })
   @ApiQuery({ name: 'eventType', required: false, example: 'registro' })
   @ApiQuery({ name: 'status', required: false, example: 'sent' })
-  getLog(@Query() query: any) {
-    return callGrpc(this.notificationService.getNotificationLog({
-      email: query.email ?? '',
-      eventType: query.eventType ?? query.event_type ?? '',
-      status: query.status ?? '',
-    }));
+  getLog(@Query() query: any, @Req() req: any) {
+    const accountId = this.accountId(req);
+    return callGrpc(
+      this.notificationService.getNotificationLog({
+        email: query.email ?? '',
+        eventType: query.eventType ?? query.event_type ?? '',
+        status: query.status ?? '',
+        accountId,
+      }).pipe(
+        map((res: any) => ({
+          logs: (res.entries ?? []).map((entry: any) => ({
+            id: entry.id,
+            eventType: entry.event_type,
+            email: entry.email,
+            status: (entry.status ?? '').toUpperCase(),
+            errorDetail: entry.error_detail,
+            loggedAt: entry.logged_at,
+          })),
+        })),
+      ),
+    );
   }
 
   private accountId(req: any): number {
