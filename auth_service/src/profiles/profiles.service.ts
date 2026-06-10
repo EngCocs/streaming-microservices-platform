@@ -8,6 +8,7 @@ import type {
   DeleteProfileRequest,
   ListProfilesRequest,
   UpdateProfileRequest,
+  SelectProfileRequest,
 } from './interfaces/profile-grpc.interface';
 import type {
   DeleteProfileResponse,
@@ -100,6 +101,19 @@ export class ProfilesService {
 
     await this.profileRepository.deleteProfile(profile);
     return { success: true, message: 'Perfil eliminado correctamente' };
+  }
+
+  async selectProfile(request: SelectProfileRequest): Promise<ProfileResponse> {
+    const accountId = this.requireAccountId(request.accountId);
+    const profileId = this.requireProfileId(request.profileId);
+    const profile = await this.profileRepository.findActiveByIdAndAccount(
+      profileId,
+      accountId,
+    );
+    if (!profile) {
+      throw this.profileNotFound();
+    }
+    return { profile: this.mapProfile(profile) };
   }
 
   private async ensureNameAvailable(

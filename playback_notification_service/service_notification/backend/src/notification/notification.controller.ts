@@ -48,6 +48,20 @@ export class NotificationController {
     return { success: true, message: 'Evento de compra encolado' };
   }
 
+  @GrpcMethod('NotificationService', 'SendCancellationEmail')
+  async sendCancellationEmail(data: {
+    user_id?: number;
+    userId?: number;
+    email: string;
+  }) {
+    const userId = data.user_id ?? data.userId;
+    if (!data.email || !userId) {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'user_id y email son requeridos' });
+    }
+    await this.notificationService.insertIncomingEvent('cancelacion', userId, data.email, {});
+    return { success: true, message: 'Evento de cancelación encolado' };
+  }
+
   @GrpcMethod('NotificationService', 'NotifyNewContent')
   async notifyNewContent(data: {
     content_id?: string;
@@ -60,7 +74,6 @@ export class NotificationController {
     if (!contentId || !data.title) {
       throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'content_id y title son requeridos' });
     }
-    // Un solo INSERT — el EventProcessorService distribuye a todos los recipients
     await this.notificationService.insertIncomingEvent(
       'nuevo_contenido',
       0,
@@ -81,11 +94,14 @@ export class NotificationController {
     event_type?: string;
     eventType?: string;
     status?: string;
+    account_id?: number;
+    accountId?: number;
   }) {
     const rows = await this.notificationService.getLog({
       email: data.email || undefined,
       eventType: data.event_type || data.eventType || undefined,
       status: data.status || undefined,
+      userId: data.account_id ?? data.accountId ?? undefined,
     });
     return {
       entries: rows.map((r) => ({
@@ -94,7 +110,9 @@ export class NotificationController {
         email: r.email,
         status: r.status,
         error_detail: r.error_detail ?? '',
-        logged_at: r.logged_at?.toISOString() ?? '',
+        logged_at: r.logged_at instanceof Date
+          ? r.logged_at.toISOString()
+          : (r.logged_at ? String(r.logged_at) : null),
       })),
     };
   }

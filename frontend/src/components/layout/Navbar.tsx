@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import ProfileAvatar from '../ui/ProfileAvatar'
 
 export default function Navbar({ solid = false }: { solid?: boolean }) {
-  const { isAuthenticated, activeProfile, logout } = useAuth()
+  const { isAuthenticated, account, activeProfile, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -53,6 +53,11 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
             <NavLink to="/plans" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
               Planes
             </NavLink>
+            {account?.email === 'admin@quetxal.com' && (
+              <NavLink to="/admin-sim" className={({ isActive }) => `navbar-link navbar-link-admin${isActive ? ' active' : ''}`}>
+                Panel Admin
+              </NavLink>
+            )}
           </div>
         )}
 
@@ -94,6 +99,11 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
                     <Link to="/profiles/pick" className="profile-menu-item" onClick={() => setMenuOpen(false)} role="menuitem">
                       <ProfilesIcon /> Cambiar perfil
                     </Link>
+                    {account?.email === 'admin@quetxal.com' && (
+                      <Link to="/admin-sim" className="profile-menu-item profile-menu-admin" onClick={() => setMenuOpen(false)} role="menuitem">
+                        <ShieldIcon /> Panel Admin
+                      </Link>
+                    )}
                     <div className="profile-menu-divider" />
                     <button className="profile-menu-item danger" onClick={handleLogout} role="menuitem">
                       <LogoutIcon /> Cerrar sesión
@@ -147,4 +157,7 @@ function PlansIcon() {
 }
 function LogoutIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+}
+function ShieldIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
 }

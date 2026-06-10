@@ -19,3 +19,8 @@ export interface DeleteProfileRequest {
   accountId: string;
   profileId: string;
 }
+
+export interface SelectProfileRequest {
+  accountId: string;
+  profileId: string;
+}

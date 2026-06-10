@@ -5,7 +5,7 @@ import type { Response } from 'express';
 import { Observable } from 'rxjs';
 import { JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
-import { AUTH_CLIENT } from '../grpc/grpc-clients.module';
+import { AUTH_CLIENT, NOTIFICATION_CLIENT } from '../grpc/grpc-clients.module';
 
 interface AuthGrpcService {
   register(request: any): Observable<any>;
@@ -14,6 +14,8 @@ interface AuthGrpcService {
   refreshToken(request: any): Observable<any>;
   oAuthLogin?: (request: any) => Observable<any>;
   OAuthLogin?: (request: any) => Observable<any>;
+  updateEmail(request: any): Observable<any>;
+  changePassword(request: any): Observable<any>;
 }
 
 interface ProfileGrpcService {
@@ -21,19 +23,30 @@ interface ProfileGrpcService {
   listProfiles(request: any): Observable<any>;
   updateProfile(request: any): Observable<any>;
   deleteProfile(request: any): Observable<any>;
+  selectProfile(request: any): Observable<any>;
+}
+
+interface NotificationGrpcService {
+  sendRegistrationEmail(request: any): Observable<any>;
 }
 
 @Controller()
 @ApiTags('Auth')
+@ApiBearerAuth('bearer')
 export class AuthController {
   private authService: AuthGrpcService;
   private profileService: ProfileGrpcService;
+  private notificationService: NotificationGrpcService;
 
-  constructor(@Inject(AUTH_CLIENT) private readonly authClient: ClientGrpc) {}
+  constructor(
+    @Inject(AUTH_CLIENT) private readonly authClient: ClientGrpc,
+    @Inject(NOTIFICATION_CLIENT) private readonly notificationClient: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.authService = this.authClient.getService<AuthGrpcService>('AuthService');
     this.profileService = this.authClient.getService<ProfileGrpcService>('ProfileService');
+    this.notificationService = this.notificationClient.getService<NotificationGrpcService>('NotificationService');
   }
 
   @Post('auth/register')
@@ -50,6 +63,18 @@ export class AuthController {
       userAgent: req.headers['user-agent'] ?? '',
     }));
     this.setRefreshCookie(res, result.refreshToken);
+
+    // Encolar correo de registro en segundo plano (fire-and-forget)
+    if (result && result.account) {
+      callGrpc(this.notificationService.sendRegistrationEmail({
+        userId: result.account.id,
+        email: body.email,
+        name: body.name ?? body.email,
+      })).catch(err => {
+        console.error('Error triggering registration email on sign up:', err);
+      });
+    }
+
     return result;
   }
 
@@ -169,6 +194,34 @@ export class AuthController {
   @ApiParam({ name: 'profileId', example: '1' })
   deleteProfile(@Param('profileId') profileId: string, @Req() req: any) {
     return callGrpc(this.profileService.deleteProfile({ accountId: req.user.accountId, profileId }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('profiles/:profileId/select')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Seleccionar perfil activo' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  selectProfile(@Param('profileId') profileId: string, @Req() req: any) {
+    return callGrpc(this.profileService.selectProfile({ accountId: req.user.accountId, profileId }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('auth/email')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Actualizar correo electronico' })
+  @ApiBody({ schema: { example: { newEmail: 'nuevo@correo.com', currentPassword: 'mi_password' } } })
+  updateEmail(@Body() body: any, @Req() req: any) {
+    return callGrpc(this.authService.updateEmail({ accountId: req.user.accountId, ...body }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('auth/password')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Cambiar contrasena' })
+  @ApiBody({ schema: { example: { currentPassword: 'old_pass', newPassword: 'new_pass123' } } })
+  changePassword(@Body() body: any, @Req() req: any) {
+    return callGrpc(this.authService.changePassword({ accountId: req.user.accountId, ...body }));
   }
 
   private setRefreshCookie(res: Response, refreshToken?: string) {

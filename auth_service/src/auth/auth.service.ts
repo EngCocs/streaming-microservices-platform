@@ -18,6 +18,9 @@ import type {
   RefreshTokenRequest,
   RegisterRequest,
   ValidateTokenRequest,
+  UpdateEmailRequest,
+  ChangePasswordRequest,
+  UpdateCredentialsResponse,
 } from './interfaces/auth-grpc.interface';
 import { AccountRepository } from './repositories/account.repository';
 import { SessionRepository } from './repositories/session.repository';
@@ -363,5 +366,53 @@ export class AuthService {
       createdAt: profile.createdAt.toISOString(),
       active: profile.active,
     };
+  }
+
+  async updateEmail(request: UpdateEmailRequest): Promise<UpdateCredentialsResponse> {
+    const accountId = request.accountId?.trim();
+    if (!accountId) throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'account_id requerido');
+
+    const account = await this.accountRepository.findById(accountId);
+    if (!account) throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'Cuenta no encontrada', status.NOT_FOUND);
+    this.ensureActiveAccount(account);
+
+    if (!account.passwordHash) {
+      throw rpcError(AUTH_ERRORS.FORBIDDEN, 'Las cuentas OAuth no pueden cambiar el correo aqui');
+    }
+    const passwordMatches = await bcrypt.compare(request.currentPassword, account.passwordHash);
+    if (!passwordMatches) throw this.invalidCredentials();
+
+    const newEmail = this.normalizeEmail(request.newEmail);
+    if (!newEmail || !this.isValidEmail(newEmail)) {
+      throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'Correo electronico invalido');
+    }
+    const existing = await this.accountRepository.findByEmail(newEmail);
+    if (existing && existing.id !== accountId) {
+      throw rpcError(AUTH_ERRORS.EMAIL_ALREADY_REGISTERED, 'El correo ya esta registrado', status.ALREADY_EXISTS);
+    }
+    await this.accountRepository.updateEmail(accountId, newEmail);
+    return { success: true, message: 'Correo actualizado correctamente' };
+  }
+
+  async changePassword(request: ChangePasswordRequest): Promise<UpdateCredentialsResponse> {
+    const accountId = request.accountId?.trim();
+    if (!accountId) throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'account_id requerido');
+
+    const account = await this.accountRepository.findById(accountId);
+    if (!account) throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'Cuenta no encontrada', status.NOT_FOUND);
+    this.ensureActiveAccount(account);
+
+    if (!account.passwordHash) {
+      throw rpcError(AUTH_ERRORS.FORBIDDEN, 'Las cuentas OAuth no pueden cambiar la contrasena aqui');
+    }
+    const passwordMatches = await bcrypt.compare(request.currentPassword, account.passwordHash);
+    if (!passwordMatches) throw this.invalidCredentials();
+
+    if (!request.newPassword || request.newPassword.length < 8) {
+      throw rpcError(AUTH_ERRORS.UNAUTHORIZED, 'La nueva contrasena debe tener al menos 8 caracteres');
+    }
+    const newHash = await bcrypt.hash(request.newPassword, 12);
+    await this.accountRepository.updatePassword(accountId, newHash);
+    return { success: true, message: 'Contrasena actualizada correctamente' };
   }
 }

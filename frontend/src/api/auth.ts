@@ -26,3 +26,11 @@ export function logout(refreshToken?: string): Promise<void> {
     body: refreshToken ? { refreshToken } : {},
   })
 }
+
+export function updateEmail(newEmail: string, currentPassword: string): Promise<{ success: boolean; message: string }> {
+  return apiRequest('PATCH', '/auth/email', { body: { newEmail, currentPassword } })
+}
+
+export function changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+  return apiRequest('PATCH', '/auth/password', { body: { currentPassword, newPassword } })
+}

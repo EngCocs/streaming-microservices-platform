@@ -5,6 +5,7 @@ package notification;
 service NotificationService {
   rpc SendRegistrationEmail (SendRegistrationEmailRequest) returns (NotificationResponse);
   rpc SendReceiptEmail       (SendReceiptEmailRequest)       returns (NotificationResponse);
+  rpc SendCancellationEmail  (SendCancellationEmailRequest)  returns (NotificationResponse);
   rpc NotifyNewContent       (NotifyNewContentRequest)       returns (NotificationResponse);
   rpc GetNotificationLog     (GetNotificationLogRequest)     returns (GetNotificationLogResponse);
 }
@@ -24,6 +25,12 @@ message SendReceiptEmailRequest {
   double amount    = 4;
   string currency  = 5;
   string date      = 6;
+}
+
+// SendCancellationEmail — llamado por el Gateway / Subscription Service
+message SendCancellationEmailRequest {
+  int32  user_id = 1;
+  string email   = 2;
 }
 
 // NotifyNewContent — llamado por Catalog Service
@@ -47,6 +54,7 @@ message GetNotificationLogRequest {
   string email      = 1; // opcional, filtro
   string event_type = 2; // opcional: "registro" | "compra" | "nuevo_contenido"
   string status     = 3; // opcional: "sent" | "failed"
+  int32  account_id = 4; // opcional: filtro por usuario
 }
 
 message NotificationLogEntry {

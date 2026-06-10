@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, Delete, Get, Inject, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
-import { SUBSCRIPTION_CLIENT } from '../grpc/grpc-clients.module';
+import { SUBSCRIPTION_CLIENT, NOTIFICATION_CLIENT } from '../grpc/grpc-clients.module';
 
 interface SubscriptionGrpcService {
   listPlans(request: any): Observable<any>;
@@ -20,17 +20,27 @@ interface FxGrpcService {
   refreshExchangeRateCache(request: any): Observable<any>;
 }
 
+interface NotificationGrpcService {
+  sendReceiptEmail(request: any): Observable<any>;
+  sendCancellationEmail(request: any): Observable<any>;
+}
+
 @Controller()
 @ApiTags('Subscriptions')
 export class SubscriptionsController {
   private subscriptionService: SubscriptionGrpcService;
   private fxService: FxGrpcService;
+  private notificationService: NotificationGrpcService;
 
-  constructor(@Inject(SUBSCRIPTION_CLIENT) private readonly subscriptionClient: ClientGrpc) {}
+  constructor(
+    @Inject(SUBSCRIPTION_CLIENT) private readonly subscriptionClient: ClientGrpc,
+    @Inject(NOTIFICATION_CLIENT) private readonly notificationClient: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.subscriptionService = this.subscriptionClient.getService<SubscriptionGrpcService>('SubscriptionService');
     this.fxService = this.subscriptionClient.getService<FxGrpcService>('FXService');
+    this.notificationService = this.notificationClient.getService<NotificationGrpcService>('NotificationService');
   }
 
   @Get('plans')
@@ -53,12 +63,43 @@ export class SubscriptionsController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Suscribirse a un plan' })
   @ApiBody({ schema: { example: { planId: 1, currencyCode: 'GTQ' } } })
-  subscribe(@Body() body: any, @Req() req: any) {
-    return callGrpc(this.subscriptionService.subscribeToPlan({
+  async subscribe(@Body() body: any, @Req() req: any) {
+    const result = await callGrpc(this.subscriptionService.subscribeToPlan({
       accountId: this.accountId(req),
       planId: Number(body.planId),
       currencyCode: body.currencyCode ?? 'USD',
     }));
+
+    if (result && result.success && result.subscription) {
+      const sub = result.subscription;
+      const plan = sub.plan;
+
+      let localPrice = plan.priceUsd;
+      try {
+        const fxResult = await firstValueFrom(this.fxService.convertPlanPrice({
+          priceUsd: plan.priceUsd,
+          toCurrency: 'GTQ',
+        }));
+        if (fxResult && typeof fxResult.priceLocal === 'number') {
+          localPrice = fxResult.priceLocal;
+        }
+      } catch (err) {
+        console.error('Error converting plan price to GTQ in subscribe:', err);
+      }
+
+      callGrpc(this.notificationService.sendReceiptEmail({
+        userId: this.accountId(req),
+        email: req.user.email,
+        planName: plan.name,
+        amount: Number(localPrice),
+        currency: 'GTQ',
+        date: sub.startDate ?? new Date().toISOString(),
+      })).catch(err => {
+        console.error('Error triggering receipt email on subscribe:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)
@@ -66,11 +107,42 @@ export class SubscriptionsController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Cambiar plan activo' })
   @ApiBody({ schema: { example: { newPlanId: 2 } } })
-  changePlan(@Body() body: any, @Req() req: any) {
-    return callGrpc(this.subscriptionService.changePlan({
+  async changePlan(@Body() body: any, @Req() req: any) {
+    const result = await callGrpc(this.subscriptionService.changePlan({
       accountId: this.accountId(req),
       newPlanId: Number(body.newPlanId ?? body.planId),
     }));
+
+    if (result && result.success && result.subscription) {
+      const sub = result.subscription;
+      const plan = sub.plan;
+
+      let localPrice = plan.priceUsd;
+      try {
+        const fxResult = await firstValueFrom(this.fxService.convertPlanPrice({
+          priceUsd: plan.priceUsd,
+          toCurrency: 'GTQ',
+        }));
+        if (fxResult && typeof fxResult.priceLocal === 'number') {
+          localPrice = fxResult.priceLocal;
+        }
+      } catch (err) {
+        console.error('Error converting plan price to GTQ in changePlan:', err);
+      }
+
+      callGrpc(this.notificationService.sendReceiptEmail({
+        userId: this.accountId(req),
+        email: req.user.email,
+        planName: plan.name,
+        amount: Number(localPrice),
+        currency: 'GTQ',
+        date: sub.startDate ?? new Date().toISOString(),
+      })).catch(err => {
+        console.error('Error triggering receipt email on changePlan:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)
@@ -78,11 +150,22 @@ export class SubscriptionsController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Cancelar suscripcion activa' })
   @ApiBody({ required: false, schema: { example: { reason: 'Cambio de preferencia' } } })
-  cancel(@Body() body: any, @Req() req: any) {
-    return callGrpc(this.subscriptionService.cancelSubscription({
+  async cancel(@Body() body: any, @Req() req: any) {
+    const result = await callGrpc(this.subscriptionService.cancelSubscription({
       accountId: this.accountId(req),
       reason: body?.reason ?? '',
     }));
+
+    if (result && result.success) {
+      callGrpc(this.notificationService.sendCancellationEmail({
+        userId: this.accountId(req),
+        email: req.user.email,
+      })).catch(err => {
+        console.error('Error triggering cancellation email:', err);
+      });
+    }
+
+    return result;
   }
 
   @Get('fx/rate')
