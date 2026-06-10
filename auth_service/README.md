@@ -79,16 +79,10 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 
 ![secuencia login](./docs/img/secuencia_login.png)
 
-## Base de datos
+## Gestión de perfiles
 
-Las migraciones SQL estan en `migrations/`:
+![secuencia perfiles](./docs/img/secuencia_perfil.drawio.png)
 
-- `001_create_auth_tables.sql`
-- `002_create_auth_functions.sql`
-- `003_create_auth_triggers.sql`
-- `004_create_account_profile_summary.sql`
-
-Incluyen tablas, indices, funcion de conteo de perfiles, funcion transaccional para cuenta con perfil default, triggers de auditoria y vista de resumen.
 
 Para aplicar todos los scripts en orden contra el contenedor local `db_server`:
 
