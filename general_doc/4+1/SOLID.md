@@ -1,8 +1,5 @@
 # Principios SOLID — Ejemplos del Proyecto
 
-Cada principio se ilustra con **2 fragmentos de codigo real** extraidos del repositorio,
-con su ruta de archivo y una explicacion de por que aplica.
-
 ---
 
 ## S — Single Responsibility Principle
