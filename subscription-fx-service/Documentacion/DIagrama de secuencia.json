@@ -1,0 +1,722 @@
+{
+    "id": "d40406d4-32b4-48b2-82a8-10dff52458db",
+    "title": "DIagrama de secuencia",
+    "product": "lucidchart",
+    "pages": [
+        {
+            "id": "FDQc8L-t--qg",
+            "title": "Diagrama de secuencia básico",
+            "index": 0,
+            "items": {
+                "shapes": [
+                    {
+                        "id": "XDQcjtyeuWqN",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcs00Tp.s4",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "Frontend"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "~LQcdHvJOBPd",
+                        "class": "DefaultSquareBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": ""
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcpp8En3SD",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQc~Aqf8o_5",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "API Externa Divisas"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcBA5jNbWz",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "~LQcf7GRMwbT",
+                        "class": "DefaultSquareBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "Diagrama de secuencia \n"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcUMvVQr02",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "FX Service (Go)"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Sca3y1IE~toi",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "dda3RzddbIrY",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Qda38Khoxpmg",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "Api Gateway"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Lea3EEe5Q2ua",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "Subscription\nSevice"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Iga32CVW70Az",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "Redis"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": ".pa3.ED6-bfA",
+                        "class": "UMLClassBlock",
+                        "textAreas": [
+                            {
+                                "label": "Title",
+                                "text": "Notificaion Service"
+                            },
+                            {
+                                "label": "Text1",
+                                "text": "+ attribute1:type = defaultValue\n+ attribute2:type\n- attribute3:type"
+                            },
+                            {
+                                "label": "Text2",
+                                "text": "+ operation1(params):returnType\n- operation2(params)\n- operation3()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "leb3Zig1OyIS",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "200 ok + detalle"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "8Mb3jMEKz3KK",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "plans + precios locales"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "WRb3qMu61ZNs",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "subscription confirmed"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "0Tb3~k..o-k0",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "evento: nueva suscripción"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "75b3l7rJ~gp1",
+                        "class": "UMLActivationBlock",
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "P9b3oj9mcDsw",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "[cache hit] rate"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Q-b3yoqWoTD0",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "rate: 7.75"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "r.b3N0gNQHkP",
+                        "class": "AutoGrowTextBlock",
+                        "textAreas": [
+                            {
+                                "label": "Text",
+                                "text": "SET fx:USD:GTQ TTL"
+                            },
+                            {
+                                "label": "Placeholder",
+                                "text": "Escribe algo"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    }
+                ],
+                "lines": [
+                    {
+                        "id": "XDQcYJ.c9iMZ",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcjPRQdM1g",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "sp_register_subscription()"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQckSco0E4r",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQc~Aqf8o_5"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQc9.JA8Har",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcs00Tp.s4"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQcoGZQN3l9",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcUMvVQr02"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "~LQclIJANZt3",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "~LQcf7GRMwbT"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": "~LQcf7GRMwbT"
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "XDQc4I2WIa1T",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcBA5jNbWz"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "prices[] en GTQ"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "bea3eo1-ogVc",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "Qda38Khoxpmg"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Qea318IflNi5",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "Lea3EEe5Q2ua"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "9ha38zPyRnlb",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcpp8En3SD"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": null
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "GET/plans"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Bia37KJtwqcJ",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "Sca3y1IE~toi"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "POST/subscription"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "Zdb3nJVFMBe~",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "Sca3y1IE~toi"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": "XDQcpp8En3SD"
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "tLb315jf2V.g",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "Sca3y1IE~toi"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "gRPC ListPlans(currency)"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "UMb3T2b_zHIO",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": "Sca3y1IE~toi"
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "zOb3uflB4HY3",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": null
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "gRPC Subscriptions(currency)"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": ".Rb3ik5WiJWu",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": "Sca3y1IE~toi"
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": ".Tb3SIF1dlr6",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "e2b3CEgYXiw6",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "dda3RzddbIrY"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "XDQcBA5jNbWz"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "gRPC GetLocalizePlans(currency)"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "v5b3Mgcxxz0m",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "Iga32CVW70Az"
+                        },
+                        "endpoint2": {
+                            "style": "None",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "E7b3VHFpkYj6",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcBA5jNbWz"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "75b3l7rJ~gp1"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "GET fx:USD:GTQ"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "x9b3NBNimKl2",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "75b3l7rJ~gp1"
+                        },
+                        "endpoint2": {
+                            "style": "Hollow Arrow",
+                            "connectedTo": "XDQcBA5jNbWz"
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "j-b3R6DEOWfw",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcjtyeuWqN"
+                        },
+                        "endpoint2": {
+                            "style": "Equilateral Hollow Arrow",
+                            "connectedTo": null
+                        },
+                        "textAreas": [],
+                        "customData": [],
+                        "linkedData": []
+                    },
+                    {
+                        "id": "abc3RBn9tKos",
+                        "endpoint1": {
+                            "style": "None",
+                            "connectedTo": "XDQcBA5jNbWz"
+                        },
+                        "endpoint2": {
+                            "style": "Arrow",
+                            "connectedTo": "XDQcjtyeuWqN"
+                        },
+                        "textAreas": [
+                            {
+                                "label": "Message",
+                                "text": "GET rate USD -> GTQ"
+                            }
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    }
+                ],
+                "groups": [
+                    {
+                        "id": "~LQcENJXq9dp",
+                        "members": [
+                            "~LQcf7GRMwbT",
+                            "~LQcdHvJOBPd",
+                            "~LQclIJANZt3"
+                        ],
+                        "customData": [],
+                        "linkedData": []
+                    }
+                ],
+                "layers": []
+            },
+            "customData": [],
+            "linkedData": []
+        }
+    ],
+    "data": {
+        "collections": []
+    },
+    "accountId": 179591443
+}

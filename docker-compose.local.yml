@@ -1,0 +1,243 @@
+services:
+  db_server:
+    image: postgres:15-alpine
+    container_name: db_server
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_server_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  shared_db_setup:
+    image: postgres:15-alpine
+    container_name: shared_db_setup
+    restart: "no"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./auth_service/migrations:/auth_migrations:ro
+      - ./catalog_rating_service/db:/catalog_db:ro
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/001_create_auth_tables.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+    networks:
+      - quetzal_network
+
+  subscription_db:
+    image: postgres:15-alpine
+    container_name: subscription_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin_sub
+      POSTGRES_PASSWORD: password_sub
+      POSTGRES_DB: subscription_fx_db
+    ports:
+      
+      - "5433:5432" 
+    volumes:
+      - subscription_db_data:/var/lib/postgresql/data
+      - ./subscription-fx-service/internal/db/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_sub -d subscription_fx_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  redis:
+    build:
+      context: ./redis
+      dockerfile: Dockerfile
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  auth_service:
+    build:
+      context: ./auth_service
+    container_name: auth_service
+    restart: unless-stopped
+    env_file:
+      - ./auth_service/.env
+    ports:
+      - "50051:50051"
+    depends_on:
+      shared_db_setup:
+        condition: service_completed_successfully
+    networks:
+      - quetzal_network
+
+  catalog_rating_service:
+    build:
+      context: ./catalog_rating_service
+    container_name: catalog_rating_service
+    restart: unless-stopped
+    env_file:
+      - ./catalog_rating_service/.env
+    ports:
+      - "50052:50052"
+    depends_on:
+      shared_db_setup:
+        condition: service_completed_successfully
+    networks:
+      - quetzal_network
+
+  subscription_service:
+    build:
+      context: ./subscription-fx-service   
+    container_name: subscription_fx_service
+    restart: unless-stopped
+    env_file:
+      - ./subscription-fx-service/.env
+    ports:
+      - "50053:50053"
+    depends_on:
+      subscription_db:
+        condition: service_healthy
+      redis:                              
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+
+  playback_db:
+    image: postgres:15-alpine
+    container_name: playback_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: playback_db
+      POSTGRES_USER: playback_user
+      POSTGRES_PASSWORD: playback_pass
+    volumes:
+      - playback_db_data:/var/lib/postgresql/data
+      - ./playback_notification_service/service_playback/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U playback_user -d playback_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  playback_service:
+    build:
+      context: ./playback_notification_service/service_playback/backend
+    container_name: playback_service
+    restart: unless-stopped
+    env_file:
+      - ./playback_notification_service/service_playback/backend/.env
+    ports:
+      - "50054:50054"
+    depends_on:
+      playback_db:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  notification_db:
+    image: postgres:15-alpine
+    container_name: notification_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_pass
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+      - ./playback_notification_service/service_notification/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quetzal_network
+
+  notification_service:
+    build:
+      context: ./playback_notification_service/service_notification/backend
+    container_name: notification_service
+    restart: unless-stopped
+    env_file:
+      - ./playback_notification_service/service_notification/backend/.env
+    ports:
+      - "50055:50055"
+    depends_on:
+      notification_db:
+        condition: service_healthy
+    networks:
+      - quetzal_network
+
+  gateway:
+    build:
+      context: ./gateway
+    container_name: gateway
+    restart: unless-stopped
+    env_file:
+      - ./gateway/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth_service
+      - catalog_rating_service
+      - subscription_service
+      - playback_service
+      - notification_service
+    networks:
+      - quetzal_network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/.env.local
+    ports:
+      - "5173:5173"
+    depends_on:
+      - gateway
+    networks:
+      - quetzal_network
+
+networks:
+  quetzal_network:
+    driver: bridge
+
+volumes:
+  db_server_data:
+  subscription_db_data:
+  playback_db_data:
+  notification_db_data:
