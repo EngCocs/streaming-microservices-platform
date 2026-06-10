@@ -14,6 +14,11 @@ function recColor(pct: number) {
   return 'var(--clr-error)'
 }
 
+function recommendationText(pct: number) {
+  const rounded = Math.round(pct || 0)
+  return rounded > 0 ? `Recomendado por ${rounded}% de la comunidad` : '0% recomendado'
+}
+
 export default function HeroBanner({ item, isLoading }: HeroBannerProps) {
   const [imgError, setImgError] = useState(false)
 
@@ -57,12 +62,10 @@ export default function HeroBanner({ item, isLoading }: HeroBannerProps) {
               {item.contentType === CONTENT_TYPE_SERIES ? 'Temporadas' : `${item.durationMinutes} min`}
             </span>
           )}
-          {item.recommendationPercentage > 0 && (
-            <span className="hero-rec-pill">
-              <span className="rec-dot" style={{ background: recColor(item.recommendationPercentage) }} />
-              {Math.round(item.recommendationPercentage)}% lo recomienda
-            </span>
-          )}
+          <span className="hero-rec-pill">
+            <span className="rec-dot" style={{ background: recColor(item.recommendationPercentage) }} />
+            {recommendationText(item.recommendationPercentage)}
+          </span>
         </div>
 
         <div className="hero-actions">

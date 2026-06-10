@@ -68,6 +68,10 @@ export class EventProcessorService implements OnApplicationBootstrap, OnApplicat
         );
         break;
 
+      case 'cancelacion':
+        await this.mailService.sendCancellationEmail(event.email);
+        break;
+
       case 'nuevo_contenido': {
         // El payload contiene la lista de destinatarios.
         // Un solo evento de BD → el processor distribuye en background.

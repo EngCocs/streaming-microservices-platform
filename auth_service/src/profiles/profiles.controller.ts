@@ -5,6 +5,7 @@ import type {
   DeleteProfileRequest,
   ListProfilesRequest,
   UpdateProfileRequest,
+  SelectProfileRequest,
 } from './interfaces/profile-grpc.interface';
 import { ProfilesService } from './profiles.service';
 
@@ -30,5 +31,10 @@ export class ProfilesController {
   @GrpcMethod('ProfileService', 'DeleteProfile')
   deleteProfile(request: DeleteProfileRequest) {
     return this.profilesService.deleteProfile(request);
+  }
+
+  @GrpcMethod('ProfileService', 'SelectProfile')
+  selectProfile(request: SelectProfileRequest) {
+    return this.profilesService.selectProfile(request);
   }
 }

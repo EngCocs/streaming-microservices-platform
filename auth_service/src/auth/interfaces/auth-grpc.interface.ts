@@ -37,3 +37,20 @@ export interface OAuthLoginRequest {
   ipAddress?: string;
   userAgent?: string;
 }
+
+export interface UpdateEmailRequest {
+  accountId: string;
+  newEmail: string;
+  currentPassword: string;
+}
+
+export interface ChangePasswordRequest {
+  accountId: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UpdateCredentialsResponse {
+  success: boolean;
+  message: string;
+}

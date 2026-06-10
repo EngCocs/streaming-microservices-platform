@@ -28,7 +28,7 @@ export default function SearchPage() {
         contentType: activeType ?? undefined,
       }).then(res => {
         if (controller.signal.aborted) return
-        setResults(res.items)
+        setResults(Array.isArray(res.items) ? res.items : [])
         setLoading(false)
       }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
     }, 300)
@@ -41,9 +41,9 @@ export default function SearchPage() {
     setSearchParams(val ? { q: val } : {})
   }
 
-  const allGenres = [...new Set(results.flatMap(r => r.genres))].slice(0, 10)
+  const allGenres = [...new Set(results?.flatMap(r => Array.isArray(r.genres) ? r.genres : []) ?? [])].slice(0, 10)
   const filteredResults = results.filter(r => {
-    if (activeGenre && !r.genres.includes(activeGenre)) return false
+    if (activeGenre && !(Array.isArray(r.genres) && r.genres.includes(activeGenre))) return false
     return true
   })
 

@@ -20,6 +20,32 @@ services:
     networks:
       - quetzal_network
 
+  shared_db_setup:
+    image: postgres:15-alpine
+    container_name: shared_db_setup
+    restart: "no"
+    depends_on:
+      db_server:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./auth_service/migrations:/auth_migrations:ro
+      - ./catalog_rating_service/db:/catalog_db:ro
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/001_create_auth_tables.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+    networks:
+      - quetzal_network
+
   subscription_db:
     image: postgres:15-alpine
     container_name: subscription_db
@@ -43,7 +69,9 @@ services:
       - quetzal_network
 
   redis:
-    image: redis:7-alpine
+    build:
+      context: ./redis
+      dockerfile: Dockerfile
     container_name: redis
     restart: unless-stopped
     ports:
@@ -66,8 +94,8 @@ services:
     ports:
       - "50051:50051"
     depends_on:
-      db_server:
-        condition: service_healthy
+      shared_db_setup:
+        condition: service_completed_successfully
     networks:
       - quetzal_network
 
@@ -81,8 +109,8 @@ services:
     ports:
       - "50052:50052"
     depends_on:
-      db_server:
-        condition: service_healthy
+      shared_db_setup:
+        condition: service_completed_successfully
     networks:
       - quetzal_network
 

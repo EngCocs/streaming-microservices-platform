@@ -64,9 +64,18 @@ export class PlaybackController {
   @Get('recent')
   @ApiOperation({ summary: 'Obtener historial reciente del perfil' })
   getRecent(@Body() body: any, @Query() query: any, @Req() req: any) {
-    return callGrpc(this.playbackService.getRecentPlayback({
-      profileId: this.profileId(req, body, query),
-    }));
+    const rawValue =
+      body?.profileId ?? body?.profile_id ??
+      query?.profileId ?? query?.profile_id ??
+      req.headers['x-profile-id'];
+    const profileId = Number(rawValue);
+
+    // Si no se envió profileId válido, devolver lista vacía en lugar de 400
+    if (!Number.isInteger(profileId) || profileId <= 0) {
+      return { items: [] };
+    }
+
+    return callGrpc(this.playbackService.getRecentPlayback({ profileId }));
   }
 
   @Delete(':contentId')

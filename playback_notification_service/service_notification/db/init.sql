@@ -14,7 +14,7 @@
 -- El trigger reacciona a los INSERT de esta tabla.
 CREATE TABLE IF NOT EXISTS incoming_events (
   id           SERIAL        PRIMARY KEY,
-  event_type   VARCHAR(20)   NOT NULL CHECK (event_type IN ('registro', 'compra', 'nuevo_contenido')),
+  event_type   VARCHAR(20)   NOT NULL CHECK (event_type IN ('registro', 'compra', 'nuevo_contenido', 'cancelacion')),
   user_id      INT           NOT NULL,
   email        VARCHAR(255)  NOT NULL,
   payload      JSONB         DEFAULT '{}',

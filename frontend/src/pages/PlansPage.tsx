@@ -1,8 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Plan, CurrentSubscription } from '../types'
-import { getPlans, getCurrentSubscription, subscribe, changePlan, cancelSubscription } from '../api/subscriptions'
-import { convertPrice } from '../api/fx'
+import { DEFAULT_CURRENCY, getPlans, getCurrentSubscription, subscribe, changePlan, cancelSubscription } from '../api/subscriptions'
 import Navbar from '../components/layout/Navbar'
 import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
@@ -16,8 +15,7 @@ interface Toast { msg: string; type: 'success' | 'error' }
 export default function PlansPage() {
   const [plans, setPlans] = useState<Plan[]>([])
   const [sub, setSub] = useState<CurrentSubscription | null>(null)
-  const [currency, setCurrency] = useState<Currency>('USD')
-  const [localPrices, setLocalPrices] = useState<Record<number, number>>({})
+  const [currency, setCurrency] = useState<Currency>(DEFAULT_CURRENCY)
   const [loading, setLoading] = useState(true)
   const [actionId, setActionId] = useState<number | null>(null)
   const [cancelling, setCancelling] = useState(false)
@@ -36,7 +34,7 @@ export default function PlansPage() {
       ? getCurrentSubscription().catch(() => null)
       : Promise.resolve(null)
 
-    Promise.all([getPlans('USD'), subPromise]).then(([res, subRes]) => {
+    Promise.all([getPlans(currency), subPromise]).then(([res, subRes]) => {
       if (controller.signal.aborted) return
       setPlans(res.plans)
       setSub(subRes?.hasSubscription ? subRes.subscription : null)
@@ -44,21 +42,7 @@ export default function PlansPage() {
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
 
     return () => controller.abort()
-  }, [isAuthenticated])
-
-  const convertAll = useCallback(async (toCurrency: Currency) => {
-    if (toCurrency === 'USD') { setLocalPrices({}); return }
-    const results = await Promise.all(
-      plans.map(p =>
-        convertPrice(p.priceUsd, toCurrency)
-          .then(r => [p.id, r.priceLocal] as [number, number])
-          .catch(() => [p.id, p.priceUsd] as [number, number])
-      )
-    )
-    setLocalPrices(Object.fromEntries(results))
-  }, [plans])
-
-  useEffect(() => { if (plans.length > 0) convertAll(currency) }, [currency, plans, convertAll])
+  }, [isAuthenticated, currency])
 
   const handleSubscribe = async (plan: Plan) => {
     if (!isAuthenticated) { navigate('/login', { state: { from: '/plans' } }); return }
@@ -89,7 +73,7 @@ export default function PlansPage() {
   }
 
   const displayPrice = (plan: Plan) => {
-    const price = currency === 'USD' ? plan.priceUsd : (localPrices[plan.id] ?? plan.priceUsd)
+    const price = currency === 'USD' ? plan.priceUsd : (plan.priceLocal || plan.priceUsd)
     return (price ?? 0).toFixed(2)
   }
 
@@ -146,6 +130,11 @@ export default function PlansPage() {
                     <span className="plan-price-amount">{currency} {displayPrice(plan)}</span>
                     <span className="plan-price-period">/ mes</span>
                   </div>
+                  {currency !== 'USD' && (
+                    <p className="text-muted text-sm" style={{ marginTop: 'calc(-1 * var(--sp-2))', marginBottom: 'var(--sp-4)' }}>
+                      USD {(plan.priceUsd ?? 0).toFixed(2)}
+                    </p>
+                  )}
 
                   <div className="plan-features">
                     <div className="plan-feature-item"><CheckIcon /> {plan.maxProfiles} perfil{plan.maxProfiles > 1 ? 'es' : ''}</div>

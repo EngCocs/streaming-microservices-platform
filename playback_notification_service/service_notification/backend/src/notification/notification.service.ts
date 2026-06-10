@@ -51,29 +51,35 @@ export class NotificationService {
     );
   }
 
-  async getLog(filters: { email?: string; eventType?: string; status?: string }) {
+  async getLog(filters: { email?: string; eventType?: string; status?: string; userId?: number }) {
     const conditions: string[] = [];
     const params: unknown[] = [];
     let idx = 1;
 
+    if (filters.userId) {
+      conditions.push(`ne.user_id = $${idx++}`);
+      params.push(filters.userId);
+    }
     if (filters.email) {
-      conditions.push(`email = $${idx++}`);
+      conditions.push(`nl.email = $${idx++}`);
       params.push(filters.email);
     }
     if (filters.eventType) {
-      conditions.push(`event_type = $${idx++}`);
+      conditions.push(`nl.event_type = $${idx++}`);
       params.push(filters.eventType);
     }
     if (filters.status) {
-      conditions.push(`status = $${idx++}`);
+      conditions.push(`nl.status = $${idx++}`);
       params.push(filters.status);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await this.pool.query(
-      `SELECT id, event_type, email, status, error_detail, logged_at
-       FROM notification_log ${where}
-       ORDER BY logged_at DESC
+      `SELECT nl.id, nl.event_type, nl.email, nl.status, nl.error_detail, nl.logged_at
+       FROM notification_log nl
+       INNER JOIN notification_events ne ON nl.event_id = ne.id
+       ${where}
+       ORDER BY nl.logged_at DESC
        LIMIT 200`,
       params,
     );

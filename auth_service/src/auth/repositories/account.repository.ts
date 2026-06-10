@@ -75,4 +75,17 @@ export class AccountRepository {
       order: { createdAt: 'ASC' },
     });
   }
+
+  async updateEmail(accountId: string, newEmail: string): Promise<void> {
+    await this.repository.update({ id: accountId }, { email: newEmail, emailVerified: false });
+  }
+
+  async updatePassword(accountId: string, newPasswordHash: string): Promise<void> {
+    await this.repository.update({ id: accountId }, { passwordHash: newPasswordHash });
+  }
+
+  async findAllEmails(): Promise<string[]> {
+    const accounts = await this.repository.find({ select: ['email'] });
+    return accounts.map((a) => a.email);
+  }
 }
