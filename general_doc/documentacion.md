@@ -1,9 +1,5 @@
 # Documentacion General — SA Proyecto Fase 1
 
-Este archivo funciona como punto de entrada a la documentacion consolidada del repositorio.
-Cada seccion enlaza a los documentos, diagramas y artefactos que se generaron a lo largo
-del proyecto, describiendo que se trabajo y como esta organizado.
-
 ---
 
 ## Indice
@@ -22,8 +18,6 @@ del proyecto, describiendo que se trabajo y como esta organizado.
 
 ## Introduccion
 
-El presente documento consolida la documentacion tecnica del proyecto de la asignatura
-**Sistemas y Arquitectura (SA)**, correspondiente al primer ciclo del año 2026.
 
 El sistema modelado es una plataforma de streaming de video que integra multiples
 microservicios: autenticacion y perfiles de usuario, catalogo y calificaciones,
@@ -33,9 +27,6 @@ funcionales y no funcionales, casos de uso, diagramas de entidad-relacion, diagr
 actividades y diagramas de secuencia, para luego integrarse bajo el modelo arquitectonico
 4+1 vistas.
 
-El objetivo de esta documentacion es servir como referencia completa del proceso de
-analisis y diseno realizado por el equipo, evidenciando las decisiones arquitectonicas y
-los artefactos producidos en cada etapa del proyecto.
 
 ---
 
