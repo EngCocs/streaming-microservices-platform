@@ -77,7 +77,11 @@ Microservicio gRPC de autenticacion, sesiones y perfiles de Quetzal TV.
 
 ### Login
 
-![secuencia login](./docs/img/secuencia_login.png)
+![secuencia login](./docs/img/secuencia_login2.drawio.png)
+
+### Register
+
+![secuencia register](./docs/img/secuencia_register.png)
 
 ## Gestión de perfiles
 
