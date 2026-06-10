@@ -1,226 +1,326 @@
-<mxfile host="65bd71144e">
-    <diagram name="Descomposicion" id="desc_001">
-        <mxGraphModel dx="2929" dy="1126" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1653" math="0" shadow="0">
-            <root>
-                <mxCell id="0"/>
-                <mxCell id="1" parent="0"/>
-                <mxCell id="box1" value="1. Gestionar Cuenta y Perfiles" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="50" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act1" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="140" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc1_1" value="Gestionar Cuenta" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="130" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc1_2" value="Iniciar Sesión" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="220" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc1_3" value="Gestionar Perfiles" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="80" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e1_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act1" target="uc1_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e1_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc1_1" target="uc1_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l1_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e1_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e1_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc1_3" target="uc1_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l1_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e1_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="box2" value="2. Gestionar Suscripción" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="930" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act2" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="1020" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="act2_fx" value="API FX/Pagos" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="420" y="1020" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc2_1" value="Gestionar Suscripción" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="1010" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc2_2" value="Procesar Pago" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="1100" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc2_3" value="Cambiar Plan" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="960" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e2_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act2" target="uc2_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e2_sys" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act2_fx" target="uc2_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e2_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc2_1" target="uc2_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l2_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e2_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e2_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc2_3" target="uc2_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l2_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e2_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="box3" value="3. Consultar Catálogo" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="350" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act3" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="440" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc3_1" value="Consultar Catálogo" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="430" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc3_2" value="Ver Detalles" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="520" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc3_3" value="Filtrar Búsqueda" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="380" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e3_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act3" target="uc3_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e3_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc3_1" target="uc3_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l3_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e3_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e3_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc3_3" target="uc3_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l3_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e3_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="box4" value="4. Reproducir Contenido" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="1230" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act4" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="1320" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc4_1" value="Reproducir Título" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="1310" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc4_2" value="Registrar Historial" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="1400" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc4_3" value="Ajustar Calidad" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="1260" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e4_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act4" target="uc4_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e4_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc4_1" target="uc4_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l4_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e4_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e4_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc4_3" target="uc4_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l4_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e4_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="box5" value="5. Calificar y Reseñar" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="650" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act5" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="740" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc5_1" value="Calificar Título" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="730" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc5_2" value="Validar Autenticación" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="820" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc5_3" value="Escribir Reseña" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="680" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e5_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act5" target="uc5_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e5_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc5_1" target="uc5_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l5_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e5_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e5_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc5_3" target="uc5_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l5_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e5_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="box6" value="6. Sistema Notificaciones" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
-                    <mxGeometry x="80" y="1530" width="320" height="250" as="geometry"/>
-                </mxCell>
-                <mxCell id="act6_1" value="Sistema Interno" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="10" y="1620" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="act6_2" value="Servicio Correo" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="420" y="1620" width="40" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc6_1" value="Generar Alerta" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
-                    <mxGeometry x="120" y="1610" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc6_2" value="Enviar Correo" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="1700" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="uc6_3" value="Adjuntar Sugerencias" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
-                    <mxGeometry x="260" y="1560" width="120" height="50" as="geometry"/>
-                </mxCell>
-                <mxCell id="e6_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act6_1" target="uc6_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e6_sys" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act6_2" target="uc6_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e6_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc6_1" target="uc6_2" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l6_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e6_inc" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="e6_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc6_3" target="uc6_1" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="l6_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e6_ext" vertex="1" connectable="0">
-                    <mxGeometry relative="1" as="geometry">
-                        <mxPoint as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-            </root>
-        </mxGraphModel>
-    </diagram>
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/28.0.6 Chrome/138.0.7204.100 Electron/37.2.3 Safari/537.36" version="28.0.6">
+  <diagram name="Descomposicion" id="desc_001">
+    <mxGraphModel dx="1869" dy="1111" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="1653" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="box1" value="1. Gestionar Cuenta y Perfiles" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="80" y="50" width="870" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-1" value="Cambiar Credenciales" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box1">
+          <mxGeometry x="320" y="150" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1_3" value="Gestionar Perfiles" style="ellipse;whiteSpace=wrap;html=1;" parent="box1" vertex="1">
+          <mxGeometry x="280" y="30" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-4" value="Crear Perfiles" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box1">
+          <mxGeometry x="505" y="140" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-5" value="Eliminar Perfiles" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box1">
+          <mxGeometry x="600" y="30" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-6" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="box1" source="uc1_3" target="LcCpoKhb8UcmfRrwDOTD-4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="270" y="140" as="sourcePoint" />
+            <mxPoint x="447" y="184" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-7" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-6">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-8" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="box1" source="uc1_3" target="LcCpoKhb8UcmfRrwDOTD-5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="510" y="130" as="sourcePoint" />
+            <mxPoint x="618" y="168" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-9" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-8">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-10" value="Crear Perfiles" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box1">
+          <mxGeometry x="720" y="100" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-11" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="box1" source="uc1_3" target="LcCpoKhb8UcmfRrwDOTD-10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="550" y="50" as="sourcePoint" />
+            <mxPoint x="750" y="50" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-12" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-11">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act1" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="10" y="140" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1_1" value="Gestionar Cuenta y Perfiles" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="120" y="130" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1_2" value="Iniciar Sesión" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="260" y="220" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act1" target="uc1_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc1_1" target="uc1_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l1_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e1_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc1_3" target="uc1_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l1_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e1_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box2" value="2. Gestionar Suscripción" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="50" width="610" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_3" value="Cambiar Plan" style="ellipse;whiteSpace=wrap;html=1;" parent="box2" vertex="1">
+          <mxGeometry x="270" y="40" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_2" value="Procesar Pago" style="ellipse;whiteSpace=wrap;html=1;" parent="box2" vertex="1">
+          <mxGeometry x="270" y="150" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-19" value="Cancelar Plan" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box2">
+          <mxGeometry x="450" y="80" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="act2" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1110" y="140" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="act2_fx" value="API FX/Pagos" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1870" y="170" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2_1" value="Gestionar Suscripción" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1200" y="130" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act2" target="uc2_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_sys" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act2_fx" target="uc2_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc2_1" target="uc2_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l2_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e2_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc2_3" target="uc2_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l2_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e2_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box3" value="3. Consultar Catálogo" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="80" y="350" width="480" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3_3" value="Filtrar Búsqueda" style="ellipse;whiteSpace=wrap;html=1;" parent="box3" vertex="1">
+          <mxGeometry x="280" y="40" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3_2" value="Ver Detalles" style="ellipse;whiteSpace=wrap;html=1;" parent="box3" vertex="1">
+          <mxGeometry x="280" y="170" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="act3" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="10" y="440" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3_1" value="Consultar Catálogo" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="120" y="430" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e3_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act3" target="uc3_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc3_1" target="uc3_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l3_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e3_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc3_3" target="uc3_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l3_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e3_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box4" value="4. Reproducir Contenido" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="350" width="690" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4_3" value="Ajustar Calidad" style="ellipse;whiteSpace=wrap;html=1;" parent="box4" vertex="1">
+          <mxGeometry x="300" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4_2" value="Visualizar Historial" style="ellipse;whiteSpace=wrap;html=1;" parent="box4" vertex="1">
+          <mxGeometry x="300" y="170" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-13" value="Reanudar contenido" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box4">
+          <mxGeometry x="510" y="130" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-14" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="box4" source="LcCpoKhb8UcmfRrwDOTD-13" target="uc4_2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414" y="80" as="sourcePoint" />
+            <mxPoint x="270" y="97" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-15" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act4" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1110" y="440" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4_1" value="Reproducir Título" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1220" y="430" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e4_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act4" target="uc4_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc4_1" target="uc4_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l4_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e4_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc4_3" target="uc4_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l4_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e4_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box5" value="5. Calificar y Reseñar" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="80" y="650" width="680" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5_3" value="Escribir Reseña" style="ellipse;whiteSpace=wrap;html=1;" parent="box5" vertex="1">
+          <mxGeometry x="280" y="60" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-16" value="Editar Reseña" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="box5">
+          <mxGeometry x="540" y="60" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-17" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="box5" source="LcCpoKhb8UcmfRrwDOTD-16" target="uc5_3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="372" y="80" as="sourcePoint" />
+            <mxPoint x="250" y="90" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-18" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="act5" value="Usuario" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="10" y="740" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5_1" value="Calificar Título" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="120" y="730" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5_2" value="Validar Autenticación" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="260" y="820" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e5_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act5" target="uc5_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc5_1" target="uc5_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l5_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e5_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc5_3" target="uc5_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l5_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e5_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="box6" value="6. Sistema Notificaciones" style="swimlane;whiteSpace=wrap;html=1;startSize=23;fillColor=#f5f5f5;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="650" width="400" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="act6_1" value="Sistema Interno" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1110" y="740" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="act6_2" value="Servicio Correo" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1630" y="770" width="40" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6_1" value="Generar Alerta" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1220" y="730" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6_2" value="Enviar Correo" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1434.19" y="825" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6_3" value="Adjuntar Sugerencias" style="ellipse;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1434.19" y="685" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e6_base" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act6_1" target="uc6_1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6_sys" style="edgeStyle=none;html=1;endArrow=none;endFill=0;" parent="1" source="act6_2" target="uc6_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6_inc" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc6_1" target="uc6_2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l6_inc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e6_inc" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6_ext" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" parent="1" source="uc6_3" target="uc6_1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1400.0031055529728" y="743.8563342337147" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l6_ext" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="e6_ext" vertex="1" connectable="0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-2" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="uc1_1" target="LcCpoKhb8UcmfRrwDOTD-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="230" y="190" as="sourcePoint" />
+            <mxPoint x="304" y="238" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-3" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-20" style="edgeStyle=none;html=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="LcCpoKhb8UcmfRrwDOTD-19" target="uc2_1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1540" y="130" as="sourcePoint" />
+            <mxPoint x="1420" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="LcCpoKhb8UcmfRrwDOTD-21" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="LcCpoKhb8UcmfRrwDOTD-20">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 </mxfile>
