@@ -36,6 +36,7 @@ import {
 interface DecodedAccessToken {
   sub?: string;
   email?: string;
+  role?: string;
   jti?: string;
   exp?: number;
 }
@@ -175,7 +176,7 @@ export class AuthService {
         { secret: process.env.JWT_SECRET ?? 'change_me' },
       );
 
-      if (!payload.sub || !payload.email || !payload.jti || !payload.exp) {
+      if (!payload.sub || !payload.email || !payload.role || !payload.jti || !payload.exp) {
         return this.invalidTokenResponse();
       }
 
@@ -188,6 +189,7 @@ export class AuthService {
         valid: true,
         accountId: payload.sub,
         email: payload.email,
+        role: payload.role,
         jwtId: payload.jti,
         expiresAt: payload.exp * 1000,
       };
@@ -265,6 +267,7 @@ export class AuthService {
     const accessToken = await this.jwtService.signAsync({
       sub: account.id,
       email: account.email,
+      role: account.role,
       jti: jwtId,
     } satisfies AccessTokenPayload);
     const decoded = this.jwtService.decode(accessToken) as DecodedAccessToken | null;
@@ -343,13 +346,14 @@ export class AuthService {
   }
 
   private invalidTokenResponse(): ValidateTokenResponse {
-    return { valid: false, accountId: '', email: '', jwtId: '', expiresAt: 0 };
+    return { valid: false, accountId: '', email: '', role: '', jwtId: '', expiresAt: 0 };
   }
 
   private mapAccount(account: Account) {
     return {
       id: account.id,
       email: account.email,
+      role: account.role,
       status: account.status,
       emailVerified: account.emailVerified,
       createdAt: account.createdAt.toISOString(),

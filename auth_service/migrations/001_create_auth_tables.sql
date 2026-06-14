@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email varchar(150) NOT NULL,
   password_hash varchar(255),
+  role varchar(30) NOT NULL DEFAULT 'user',
   status varchar(30) NOT NULL DEFAULT 'ACTIVE',
   email_verified boolean NOT NULL DEFAULT false,
   oauth_provider varchar(50),
@@ -10,8 +11,22 @@ CREATE TABLE IF NOT EXISTS accounts (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_accounts_email UNIQUE (email),
   CONSTRAINT ck_accounts_status CHECK (status IN ('ACTIVE', 'SUSPENDED', 'DELETED')),
+  CONSTRAINT ck_accounts_role CHECK (role IN ('user', 'admin')),
   CONSTRAINT ck_accounts_oauth_provider CHECK (oauth_provider IS NULL OR oauth_provider IN ('google'))
 );
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role varchar(30) NOT NULL DEFAULT 'user';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'ck_accounts_role'
+  ) THEN
+    ALTER TABLE accounts ADD CONSTRAINT ck_accounts_role CHECK (role IN ('user', 'admin'));
+  END IF;
+END $$;
+
+UPDATE accounts SET role = 'admin' WHERE lower(email) = 'admin@quetxal.com';
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_accounts_oauth_identity
   ON accounts (oauth_provider, oauth_id)
