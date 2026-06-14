@@ -2,6 +2,7 @@ export interface Account {
   id: number
   email: string
   name: string
+  role?: 'user' | 'admin' | string
   status: string
   emailVerified: boolean
   createdAt: string
@@ -120,3 +121,45 @@ export const RATING_TYPE_STARS = 1 as const
 export const RATING_TYPE_THUMB = 2 as const
 export const SORT_ORDER_TITLE_ASC = 1 as const
 export const SORT_ORDER_RECOMMENDATION_DESC = 4 as const
+
+export const CONTENT_STATUS_DRAFT = 1 as const
+export const CONTENT_STATUS_PUBLISHED = 2 as const
+export const CONTENT_STATUS_UNAVAILABLE = 3 as const
+export const CONTENT_STATUS_ARCHIVED = 4 as const
+
+export type AdminContentStatus =
+  | typeof CONTENT_STATUS_DRAFT
+  | typeof CONTENT_STATUS_PUBLISHED
+  | typeof CONTENT_STATUS_UNAVAILABLE
+  | typeof CONTENT_STATUS_ARCHIVED
+
+export interface AdminContentItem {
+  contentId: string
+  title: string
+  slug: string
+  description: string
+  contentType: typeof CONTENT_TYPE_MOVIE | typeof CONTENT_TYPE_SERIES
+  releaseYear: number
+  durationMinutes: number
+  ageRating: string
+  posterUrl: string
+  videoUrl: string
+  status: AdminContentStatus
+  publishedAt: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminContentPayload {
+  title: string
+  slug?: string
+  description?: string
+  contentType: typeof CONTENT_TYPE_MOVIE | typeof CONTENT_TYPE_SERIES
+  releaseYear?: number
+  durationMinutes?: number
+  ageRating?: string
+  posterUrl?: string
+  videoUrl?: string
+  status?: AdminContentStatus
+  publishedAt?: string
+}

@@ -69,10 +69,6 @@ export default function AccountSettings() {
     }
   }
 
-  const isOAuth = account && !account.email?.includes('@') === false
-    ? false
-    : false // safe fallback; the backend will reject if OAuth
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* ── Update Email ── */}
