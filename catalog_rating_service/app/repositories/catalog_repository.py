@@ -112,6 +112,264 @@ class CatalogRepository:
         item["seasons"] = self.get_seasons_with_episodes(content_id)
         return item
 
+    def list_admin_content(
+        self,
+        page: int,
+        page_size: int,
+        status: str | None,
+        content_type: str | None,
+        query: str | None,
+    ) -> dict[str, Any]:
+        offset = (page - 1) * page_size
+        where_clauses: list[str] = []
+        params: list[Any] = []
+
+        if status:
+            where_clauses.append("status = %s")
+            params.append(status)
+        if content_type:
+            where_clauses.append("content_type = %s")
+            params.append(content_type)
+        if query:
+            where_clauses.append("title ILIKE %s")
+            params.append(f"%{query}%")
+
+        where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+
+        with get_cursor() as cursor:
+            cursor.execute(f"SELECT COUNT(*) AS total_items FROM contents {where_sql}", params)
+            total_items = int(cursor.fetchone()["total_items"])
+
+            cursor.execute(
+                f"""
+                SELECT
+                    id AS content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at,
+                    created_at,
+                    updated_at
+                FROM contents
+                {where_sql}
+                ORDER BY updated_at DESC, title ASC
+                LIMIT %s OFFSET %s
+                """,
+                [*params, page_size, offset],
+            )
+            rows = cursor.fetchall()
+
+        return {
+            "items": [dict(row) for row in rows],
+            "page": page,
+            "page_size": page_size,
+            "total_items": total_items,
+            "total_pages": ceil(total_items / page_size) if total_items else 0,
+        }
+
+    def get_admin_content(self, content_id: str) -> dict[str, Any] | None:
+        with get_cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    id AS content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at,
+                    created_at,
+                    updated_at
+                FROM contents
+                WHERE id = %s
+                """,
+                [content_id],
+            )
+            row = cursor.fetchone()
+
+        return dict(row) if row else None
+
+    def slug_exists(self, slug: str, exclude_content_id: str | None = None) -> bool:
+        params: list[Any] = [slug]
+        exclude_sql = ""
+        if exclude_content_id:
+            exclude_sql = "AND id <> %s"
+            params.append(exclude_content_id)
+
+        with get_cursor() as cursor:
+            cursor.execute(
+                f"SELECT EXISTS (SELECT 1 FROM contents WHERE slug = %s {exclude_sql}) AS exists",
+                params,
+            )
+            return bool(cursor.fetchone()["exists"])
+
+    def create_content(self, data: dict[str, Any], admin_user_id: str) -> dict[str, Any]:
+        with get_cursor(commit=True) as cursor:
+            self._set_admin_context(cursor, admin_user_id)
+            cursor.execute(
+                """
+                INSERT INTO contents (
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING
+                    id AS content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at,
+                    created_at,
+                    updated_at
+                """,
+                [
+                    data["title"],
+                    data["slug"],
+                    data.get("description"),
+                    data["content_type"],
+                    data.get("release_year"),
+                    data.get("duration_minutes"),
+                    data.get("age_rating"),
+                    data.get("poster_url"),
+                    data.get("video_url"),
+                    data["status"],
+                    data.get("published_at"),
+                ],
+            )
+            return dict(cursor.fetchone())
+
+    def update_content(self, content_id: str, data: dict[str, Any], admin_user_id: str) -> dict[str, Any] | None:
+        with get_cursor(commit=True) as cursor:
+            self._set_admin_context(cursor, admin_user_id)
+            cursor.execute(
+                """
+                UPDATE contents
+                SET
+                    title = %s,
+                    slug = %s,
+                    description = %s,
+                    content_type = %s,
+                    release_year = %s,
+                    duration_minutes = %s,
+                    age_rating = %s,
+                    poster_url = %s,
+                    video_url = %s,
+                    status = %s,
+                    published_at = %s
+                WHERE id = %s
+                RETURNING
+                    id AS content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at,
+                    created_at,
+                    updated_at
+                """,
+                [
+                    data["title"],
+                    data["slug"],
+                    data.get("description"),
+                    data["content_type"],
+                    data.get("release_year"),
+                    data.get("duration_minutes"),
+                    data.get("age_rating"),
+                    data.get("poster_url"),
+                    data.get("video_url"),
+                    data["status"],
+                    data.get("published_at"),
+                    content_id,
+                ],
+            )
+            row = cursor.fetchone()
+            return dict(row) if row else None
+
+    def delete_content(self, content_id: str, admin_user_id: str) -> bool:
+        with get_cursor(commit=True) as cursor:
+            self._set_admin_context(cursor, admin_user_id)
+            cursor.execute(
+                """
+                UPDATE contents
+                SET status = 'ARCHIVED'
+                WHERE id = %s
+                  AND status <> 'ARCHIVED'
+                """,
+                [content_id],
+            )
+            return cursor.rowcount > 0
+
+    def schedule_content_release(
+        self,
+        content_id: str,
+        published_at: str,
+        admin_user_id: str,
+    ) -> dict[str, Any] | None:
+        with get_cursor(commit=True) as cursor:
+            self._set_admin_context(cursor, admin_user_id)
+            cursor.execute(
+                """
+                UPDATE contents
+                SET
+                    status = 'PUBLISHED',
+                    published_at = %s
+                WHERE id = %s
+                RETURNING
+                    id AS content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    video_url,
+                    status,
+                    published_at,
+                    created_at,
+                    updated_at
+                """,
+                [published_at, content_id],
+            )
+            row = cursor.fetchone()
+            return dict(row) if row else None
+
     def get_cast(self, content_id: str) -> list[dict[str, Any]]:
         with get_cursor() as cursor:
             cursor.execute(
@@ -262,3 +520,7 @@ class CatalogRepository:
         if not value:
             return []
         return [item.strip() for item in value.split(",") if item.strip()]
+
+    @staticmethod
+    def _set_admin_context(cursor, admin_user_id: str) -> None:
+        cursor.execute("SELECT set_config('app.current_user_id', %s, true)", [admin_user_id])

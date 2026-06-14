@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
-import { JwtAuthGuard } from '../common/auth.guard';
+import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
 import { CATALOG_CLIENT } from '../grpc/grpc-clients.module';
 
@@ -12,6 +12,12 @@ interface CatalogGrpcService {
   getContentDetail(request: any): Observable<any>;
   rateContent(request: any): Observable<any>;
   getRecommendation(request: any): Observable<any>;
+  listAdminContent(request: any): Observable<any>;
+  getAdminContent(request: any): Observable<any>;
+  createContent(request: any): Observable<any>;
+  updateContent(request: any): Observable<any>;
+  deleteContent(request: any): Observable<any>;
+  scheduleContentRelease(request: any): Observable<any>;
 }
 
 @Controller()
@@ -112,10 +118,120 @@ export class CatalogController {
     }));
   }
 
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Get('admin/catalog')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: listar contenido sin filtro de visibilidad publica' })
+  listAdmin(@Query() query: any) {
+    return callGrpc(this.catalogService.listAdminContent({
+      pagination: this.pagination(query),
+      status: this.contentStatus(query.status),
+      contentType: this.contentType(query.contentType ?? query.content_type),
+      query: query.q ?? query.query ?? '',
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Get('admin/catalog/:contentId')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: obtener contenido sin filtro de visibilidad publica' })
+  @ApiParam({ name: 'contentId', example: '1' })
+  getAdmin(@Param('contentId') contentId: string) {
+    return callGrpc(this.catalogService.getAdminContent({ contentId }));
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Post('admin/catalog')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: crear pelicula o serie' })
+  createAdmin(@Body() body: any, @Req() req: any) {
+    return callGrpc(this.catalogService.createContent({
+      ...this.adminContentPayload(body),
+      adminUserId: String(req.user.accountId),
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch('admin/catalog/:contentId')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: editar metadatos de contenido' })
+  @ApiParam({ name: 'contentId', example: '1' })
+  updateAdmin(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+    return callGrpc(this.catalogService.updateContent({
+      contentId,
+      ...this.adminContentPayload(body),
+      adminUserId: String(req.user.accountId),
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete('admin/catalog/:contentId')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: eliminar logicamente contenido' })
+  @ApiParam({ name: 'contentId', example: '1' })
+  deleteAdmin(@Param('contentId') contentId: string, @Req() req: any) {
+    return callGrpc(this.catalogService.deleteContent({
+      contentId,
+      adminUserId: String(req.user.accountId),
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch('admin/catalog/:contentId/schedule')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Admin: programar fecha de visibilidad publica' })
+  @ApiParam({ name: 'contentId', example: '1' })
+  scheduleAdmin(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+    return callGrpc(this.catalogService.scheduleContentRelease({
+      contentId,
+      publishedAt: body.publishedAt ?? body.published_at,
+      adminUserId: String(req.user.accountId),
+    }));
+  }
+
   private pagination(query: any) {
     return {
       page: Number(query.page ?? 1),
       pageSize: Number(query.pageSize ?? query.page_size ?? 20),
     };
+  }
+
+  private adminContentPayload(body: any) {
+    return {
+      title: body.title ?? '',
+      slug: body.slug ?? '',
+      description: body.description ?? '',
+      contentType: this.contentType(body.contentType ?? body.content_type),
+      releaseYear: this.optionalNumber(body.releaseYear ?? body.release_year),
+      durationMinutes: this.optionalNumber(body.durationMinutes ?? body.duration_minutes),
+      ageRating: body.ageRating ?? body.age_rating ?? '',
+      posterUrl: body.posterUrl ?? body.poster_url ?? '',
+      videoUrl: body.videoUrl ?? body.video_url ?? '',
+      status: this.contentStatus(body.status),
+      publishedAt: body.publishedAt ?? body.published_at ?? '',
+    };
+  }
+
+  private contentType(value: any): number {
+    if (typeof value === 'number') return value;
+    const normalized = String(value ?? '').trim().toUpperCase();
+    if (normalized === 'MOVIE' || normalized === 'CONTENT_TYPE_MOVIE') return 1;
+    if (normalized === 'SERIES' || normalized === 'CONTENT_TYPE_SERIES') return 2;
+    return Number(value ?? 0) || 0;
+  }
+
+  private contentStatus(value: any): number {
+    if (typeof value === 'number') return value;
+    const normalized = String(value ?? '').trim().toUpperCase();
+    if (normalized === 'DRAFT' || normalized === 'CONTENT_STATUS_DRAFT') return 1;
+    if (normalized === 'PUBLISHED' || normalized === 'CONTENT_STATUS_PUBLISHED') return 2;
+    if (normalized === 'UNAVAILABLE' || normalized === 'CONTENT_STATUS_UNAVAILABLE') return 3;
+    if (normalized === 'ARCHIVED' || normalized === 'CONTENT_STATUS_ARCHIVED') return 4;
+    return Number(value ?? 0) || 0;
+  }
+
+  private optionalNumber(value: any): number {
+    if (value === undefined || value === null || value === '') return 0;
+    return Number(value);
   }
 }

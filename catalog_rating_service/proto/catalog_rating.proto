@@ -32,6 +32,9 @@ service CatalogRatingService {
   // Admin: listar contenido sin filtrar por visibilidad pública.
   rpc ListAdminContent (ListAdminContentRequest) returns (AdminContentListResponse);
 
+  // Admin: obtener un título sin filtrar por visibilidad pública.
+  rpc GetAdminContent (GetAdminContentRequest) returns (AdminContentResponse);
+
   // Admin: crear película o serie.
   rpc CreateContent (CreateContentRequest) returns (AdminContentResponse);
 
@@ -125,6 +128,10 @@ message ListAdminContentRequest {
   ContentStatus status = 2;
   ContentType content_type = 3;
   string query = 4;
+}
+
+message GetAdminContentRequest {
+  string content_id = 1;
 }
 
 message CreateContentRequest {
