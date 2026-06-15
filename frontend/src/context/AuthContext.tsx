@@ -33,7 +33,7 @@ function reducer(state: AuthState, action: Action): AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  login(email: string, password: string): Promise<void>
+  login(email: string, password: string): Promise<Account>
   oauthLogin(payload: OAuthLoginPayload): Promise<void>
   register(name: string, email: string, password: string): Promise<void>
   logout(): Promise<void>
@@ -82,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(KEYS.account, JSON.stringify(res.account))
     setActiveProfileId(null)
     dispatch({ type: 'LOGIN', account: res.account })
+    return res.account
   }, [])
 
   const oauthLogin = useCallback(async (payload: OAuthLoginPayload) => {

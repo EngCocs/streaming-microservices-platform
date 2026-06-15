@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { Observable } from 'rxjs';
 import { callGrpc } from './grpc';
@@ -9,9 +16,24 @@ interface AuthGrpcService {
     valid: boolean;
     accountId: string;
     email: string;
+    role: string;
     jwtId: string;
     expiresAt: number;
   }>;
+}
+
+@Injectable()
+export class AdminGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const role = request.user?.role;
+
+    if (role !== 'admin') {
+      throw new ForbiddenException('Admin role is required');
+    }
+
+    return true;
+  }
 }
 
 @Injectable()

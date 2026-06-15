@@ -45,6 +45,7 @@ INSERT INTO contents (
     age_rating,
     status,
     poster_url,
+    video_url,
     trailer_url,
     published_at
 )
@@ -60,8 +61,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/sendero-quetzal/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/sendero-quetzal.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444402',
@@ -74,8 +76,9 @@ VALUES
         'PG-13',
         'PUBLISHED',
         'https://picsum.photos/seed/ciudad-niebla/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/ciudad-niebla.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444403',
@@ -88,8 +91,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/risas-mercado/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/risas-mercado.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444404',
@@ -102,8 +106,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/cronicas-lago/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/cronicas-lago.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444405',
@@ -116,8 +121,9 @@ VALUES
         'PG-13',
         'PUBLISHED',
         'https://picsum.photos/seed/barrio-central/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/barrio-central.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     )
 ON CONFLICT (slug) DO UPDATE SET
     title = EXCLUDED.title,
@@ -128,6 +134,7 @@ ON CONFLICT (slug) DO UPDATE SET
     age_rating = EXCLUDED.age_rating,
     status = EXCLUDED.status,
     poster_url = EXCLUDED.poster_url,
+    video_url = EXCLUDED.video_url,
     trailer_url = EXCLUDED.trailer_url,
     published_at = EXCLUDED.published_at,
     updated_at = NOW();

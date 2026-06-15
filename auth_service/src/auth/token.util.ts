@@ -4,6 +4,7 @@ import { REFRESH_TOKEN_BYTES, REFRESH_TOKEN_EXPIRES_IN_DAYS } from './auth.const
 export interface AccessTokenPayload {
   sub: string;
   email: string;
+  role: string;
   jti: string;
 }
 

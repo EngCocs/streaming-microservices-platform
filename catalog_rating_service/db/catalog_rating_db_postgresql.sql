@@ -18,11 +18,14 @@ CREATE TABLE IF NOT EXISTS contents (
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT'
         CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNAVAILABLE', 'ARCHIVED')),
     poster_url TEXT,
+    video_url TEXT,
     trailer_url TEXT,
     published_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE contents ADD COLUMN IF NOT EXISTS video_url TEXT;
 
 CREATE TABLE IF NOT EXISTS seasons (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -250,13 +253,15 @@ SELECT
     c.published_at,
     COALESCE(STRING_AGG(DISTINCT g.name, ', '), '') AS genres,
     COALESCE(STRING_AGG(DISTINCT cat.name, ', '), '') AS categories,
-    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage
+    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage,
+    c.video_url
 FROM contents c
 LEFT JOIN content_genres cg ON cg.content_id = c.id
 LEFT JOIN genres g ON g.id = cg.genre_id AND g.is_active = TRUE
 LEFT JOIN content_categories cc ON cc.content_id = c.id
 LEFT JOIN categories cat ON cat.id = cc.category_id AND cat.is_active = TRUE
 WHERE c.status = 'PUBLISHED'
+  AND (c.published_at IS NULL OR c.published_at <= (NOW() AT TIME ZONE 'America/Guatemala'))
 GROUP BY c.id;
 
 CREATE OR REPLACE VIEW vw_detalle_contenido AS
@@ -274,13 +279,15 @@ SELECT
     c.published_at,
     COALESCE(STRING_AGG(DISTINCT g.name, ', '), '') AS genres,
     COALESCE(STRING_AGG(DISTINCT cat.name, ', '), '') AS categories,
-    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage
+    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage,
+    c.video_url
 FROM contents c
 LEFT JOIN content_genres cg ON cg.content_id = c.id
 LEFT JOIN genres g ON g.id = cg.genre_id AND g.is_active = TRUE
 LEFT JOIN content_categories cc ON cc.content_id = c.id
 LEFT JOIN categories cat ON cat.id = cc.category_id AND cat.is_active = TRUE
 WHERE c.status = 'PUBLISHED'
+  AND (c.published_at IS NULL OR c.published_at <= (NOW() AT TIME ZONE 'America/Guatemala'))
 GROUP BY c.id;
 
 CREATE OR REPLACE VIEW vw_reparto_contenido AS

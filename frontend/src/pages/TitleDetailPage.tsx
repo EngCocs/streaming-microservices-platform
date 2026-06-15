@@ -28,7 +28,8 @@ export default function TitleDetailPage() {
   const [playerOpen, setPlayerOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const { isAuthenticated, activeProfile } = useAuth()
-  const youtubeEmbedUrl = getYoutubeEmbedUrl(content?.trailerUrl)
+  const playbackUrl = content?.videoUrl || content?.trailerUrl || ''
+  const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   useEffect(() => {
     if (!contentId) return
@@ -43,7 +44,14 @@ export default function TitleDetailPage() {
     ]).then(([detail, rec]) => {
       if (controller.signal.aborted) return
       const pct = rec.recommendationPercentage ?? detail.recommendationPercentage ?? 0
-      setContent({ ...detail, recommendationPercentage: pct })
+      setContent({
+        ...detail,
+        categories: detail.categories ?? [],
+        genres: detail.genres ?? [],
+        cast: detail.cast ?? [],
+        seasons: detail.seasons ?? [],
+        recommendationPercentage: pct,
+      })
       setRecPct(pct)
       setRecStats(rec)
       setLoading(false)
@@ -176,8 +184,8 @@ export default function TitleDetailPage() {
 
           <div className="title-badges">
             <Badge label={content.contentType === CONTENT_TYPE_SERIES ? 'Serie' : 'Película'} variant="type" />
-            {content.categories.map(c => <Badge key={c} label={c} variant="category" />)}
-            {content.genres.map(g => <Badge key={g} label={g} variant="genre" />)}
+            {(content.categories ?? []).map(c => <Badge key={c} label={c} variant="category" />)}
+            {(content.genres ?? []).map(g => <Badge key={g} label={g} variant="genre" />)}
           </div>
 
           <p className="title-description">{content.description}</p>
@@ -202,7 +210,7 @@ export default function TitleDetailPage() {
 
           {/* Actions */}
           <div className="title-actions">
-            {content.trailerUrl && (
+            {playbackUrl && (
               <button type="button" className="btn btn-primary btn-lg" onClick={handlePlay}>
                 <PlayIcon /> Reproducir
               </button>
@@ -305,7 +313,7 @@ export default function TitleDetailPage() {
               allowFullScreen
             />
           ) : (
-            <video className="video-player" src={content.trailerUrl} controls autoPlay playsInline />
+            <video className="video-player" src={playbackUrl} controls autoPlay playsInline />
           )}
         </div>
       </Modal>

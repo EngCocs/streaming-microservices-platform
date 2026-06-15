@@ -17,6 +17,11 @@ export enum AccountStatus {
   DELETED = 'DELETED',
 }
 
+export enum AccountRole {
+  USER = 'user',
+  ADMIN = 'admin',
+}
+
 @Entity({ name: 'accounts' })
 @Index('idx_accounts_oauth_identity', ['oauthProvider', 'oauthId'], {
   unique: true,
@@ -32,6 +37,9 @@ export class Account {
 
   @Column({ name: 'password_hash', type: 'varchar', length: 255, nullable: true })
   passwordHash: string | null;
+
+  @Column({ type: 'varchar', length: 30, default: AccountRole.USER })
+  role: AccountRole;
 
   @Column({ type: 'varchar', length: 30, default: AccountStatus.ACTIVE })
   status: AccountStatus;
