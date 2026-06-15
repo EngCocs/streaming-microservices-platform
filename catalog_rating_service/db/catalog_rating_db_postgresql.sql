@@ -250,18 +250,18 @@ SELECT
     c.duration_minutes,
     c.age_rating,
     c.poster_url,
-    c.video_url,
     c.published_at,
     COALESCE(STRING_AGG(DISTINCT g.name, ', '), '') AS genres,
     COALESCE(STRING_AGG(DISTINCT cat.name, ', '), '') AS categories,
-    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage
+    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage,
+    c.video_url
 FROM contents c
 LEFT JOIN content_genres cg ON cg.content_id = c.id
 LEFT JOIN genres g ON g.id = cg.genre_id AND g.is_active = TRUE
 LEFT JOIN content_categories cc ON cc.content_id = c.id
 LEFT JOIN categories cat ON cat.id = cc.category_id AND cat.is_active = TRUE
 WHERE c.status = 'PUBLISHED'
-  AND (c.published_at IS NULL OR c.published_at <= NOW())
+  AND (c.published_at IS NULL OR c.published_at <= (NOW() AT TIME ZONE 'America/Guatemala'))
 GROUP BY c.id;
 
 CREATE OR REPLACE VIEW vw_detalle_contenido AS
@@ -275,19 +275,19 @@ SELECT
     c.duration_minutes,
     c.age_rating,
     c.poster_url,
-    c.video_url,
     c.trailer_url,
     c.published_at,
     COALESCE(STRING_AGG(DISTINCT g.name, ', '), '') AS genres,
     COALESCE(STRING_AGG(DISTINCT cat.name, ', '), '') AS categories,
-    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage
+    fn_porcentaje_recomendacion(c.id) AS recommendation_percentage,
+    c.video_url
 FROM contents c
 LEFT JOIN content_genres cg ON cg.content_id = c.id
 LEFT JOIN genres g ON g.id = cg.genre_id AND g.is_active = TRUE
 LEFT JOIN content_categories cc ON cc.content_id = c.id
 LEFT JOIN categories cat ON cat.id = cc.category_id AND cat.is_active = TRUE
 WHERE c.status = 'PUBLISHED'
-  AND (c.published_at IS NULL OR c.published_at <= NOW())
+  AND (c.published_at IS NULL OR c.published_at <= (NOW() AT TIME ZONE 'America/Guatemala'))
 GROUP BY c.id;
 
 CREATE OR REPLACE VIEW vw_reparto_contenido AS

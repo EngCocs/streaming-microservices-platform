@@ -43,17 +43,21 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
           <span className="logo-q">Q</span>uetzal TV
         </Link>
 
-        {isAuthenticated && activeProfile && (
+        {isAuthenticated && (activeProfile || isAdmin) && (
           <div className="navbar-links">
-            <NavLink to="/browse" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Inicio
-            </NavLink>
-            <NavLink to="/browse/search" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Explorar
-            </NavLink>
-            <NavLink to="/plans" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Planes
-            </NavLink>
+            {activeProfile && (
+              <>
+                <NavLink to="/browse" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Inicio
+                </NavLink>
+                <NavLink to="/browse/search" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Explorar
+                </NavLink>
+                <NavLink to="/plans" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Planes
+                </NavLink>
+              </>
+            )}
             {isAdmin && (
               <NavLink to="/admin" className={({ isActive }) => `navbar-link navbar-link-admin${isActive ? ' active' : ''}`}>
                 Panel Admin
@@ -114,7 +118,11 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
               </div>
             </>
           ) : isAuthenticated ? (
-            <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Salir</button>
+            <>
+              <Link to="/profiles/pick" className="btn btn-ghost btn-sm">Seleccionar perfil</Link>
+              {isAdmin && <Link to="/admin" className="btn btn-secondary btn-sm">Panel Admin</Link>}
+              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Salir</button>
+            </>
           ) : (
             <>
               <Link to="/login" className="btn btn-ghost btn-sm">Iniciar sesión</Link>

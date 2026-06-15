@@ -63,7 +63,7 @@ VALUES
         'https://picsum.photos/seed/sendero-quetzal/600/900',
         'https://storage.googleapis.com/quetxal-tv-placeholder/videos/sendero-quetzal.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444402',
@@ -78,7 +78,7 @@ VALUES
         'https://picsum.photos/seed/ciudad-niebla/600/900',
         'https://storage.googleapis.com/quetxal-tv-placeholder/videos/ciudad-niebla.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444403',
@@ -93,7 +93,7 @@ VALUES
         'https://picsum.photos/seed/risas-mercado/600/900',
         'https://storage.googleapis.com/quetxal-tv-placeholder/videos/risas-mercado.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444404',
@@ -108,7 +108,7 @@ VALUES
         'https://picsum.photos/seed/cronicas-lago/600/900',
         'https://storage.googleapis.com/quetxal-tv-placeholder/videos/cronicas-lago.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444405',
@@ -123,7 +123,7 @@ VALUES
         'https://picsum.photos/seed/barrio-central/600/900',
         'https://storage.googleapis.com/quetxal-tv-placeholder/videos/barrio-central.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     )
 ON CONFLICT (slug) DO UPDATE SET
     title = EXCLUDED.title,

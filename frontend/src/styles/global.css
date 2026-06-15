@@ -1623,6 +1623,71 @@ h1, h2, h3, h4, h5, h6 {
   color: #fecaca;
 }
 
+.admin-nested-editor {
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-5);
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.admin-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.admin-editor-header h3 {
+  font-size: var(--text-lg);
+  margin-bottom: 2px;
+}
+
+.admin-editor-header p {
+  color: var(--clr-text-muted);
+  font-size: var(--text-sm);
+}
+
+.admin-cast-row,
+.admin-season-row,
+.admin-episode-row {
+  display: grid;
+  gap: var(--sp-3);
+  align-items: center;
+}
+
+.admin-cast-row {
+  grid-template-columns: minmax(160px, 1.1fr) minmax(160px, 1fr) 90px auto;
+}
+
+.admin-season-card {
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4);
+  background: rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.admin-season-row {
+  grid-template-columns: 100px minmax(180px, 1fr) 120px auto;
+}
+
+.admin-episode-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-left: var(--sp-4);
+  border-left: 2px solid var(--clr-border);
+}
+
+.admin-episode-row {
+  grid-template-columns: 90px minmax(180px, 1fr) 110px auto;
+}
+
 .plan-card {
   background: var(--clr-surface);
   border: 1px solid var(--clr-border-2);
@@ -2494,6 +2559,11 @@ h1, h2, h3, h4, h5, h6 {
   .admin-toolbar { grid-template-columns: 1fr; }
   .admin-form-grid { grid-template-columns: 1fr; }
   .admin-form-actions { flex-direction: column-reverse; }
+  .admin-editor-header { flex-direction: column; }
+  .admin-cast-row,
+  .admin-season-row,
+  .admin-episode-row { grid-template-columns: 1fr; }
+  .admin-episode-list { padding-left: 0; border-left: 0; }
   .admin-schedule-layout { grid-template-columns: 1fr; }
   .admin-schedule-preview { grid-template-columns: 110px minmax(0, 1fr); }
   .admin-preview-poster { width: 110px; }

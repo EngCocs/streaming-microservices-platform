@@ -176,6 +176,10 @@ class CatalogService:
             "video_url": (data.get("video_url") or "").strip() or None,
             "status": status,
             "published_at": published_at,
+            "categories": self._normalize_string_list(data.get("categories", [])),
+            "genres": self._normalize_string_list(data.get("genres", [])),
+            "cast": self._normalize_cast(data.get("cast", [])),
+            "seasons": self._normalize_seasons(data.get("seasons", []), content_type),
         }
 
     def _ensure_slug_available(self, slug: str, exclude_content_id: str | None = None) -> None:
@@ -243,3 +247,75 @@ class CatalogService:
         normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
         normalized = re.sub(r"[^a-zA-Z0-9]+", "-", normalized.lower()).strip("-")
         return normalized[:220]
+
+    @staticmethod
+    def _normalize_string_list(values: list | None) -> list[str]:
+        if not values:
+            return []
+        normalized: list[str] = []
+        for value in values:
+            text = str(value or "").strip()
+            if text and text.lower() not in {item.lower() for item in normalized}:
+                normalized.append(text)
+        return normalized
+
+    @staticmethod
+    def _normalize_cast(values: list | None) -> list[dict]:
+        if not values:
+            return []
+        normalized: list[dict] = []
+        for index, value in enumerate(values):
+            actor_name = str(value.get("actor_name") or value.get("actorName") or "").strip()
+            if not actor_name:
+                continue
+            normalized.append(
+                {
+                    "actor_name": actor_name,
+                    "character_name": str(value.get("character_name") or value.get("characterName") or "").strip(),
+                    "sort_order": int(value.get("sort_order") or value.get("sortOrder") or index + 1),
+                }
+            )
+        return normalized
+
+    def _normalize_seasons(self, values: list | None, content_type: str) -> list[dict]:
+        if content_type != "SERIES" or not values:
+            return []
+        normalized: list[dict] = []
+        for season_index, value in enumerate(values):
+            season_number = self._optional_positive_int(
+                value.get("season_number") or value.get("seasonNumber") or season_index + 1,
+                "season_number",
+            )
+            if season_number is None:
+                continue
+            episodes: list[dict] = []
+            for episode_index, episode in enumerate(value.get("episodes") or []):
+                title = str(episode.get("title") or "").strip()
+                if not title:
+                    continue
+                episode_number = self._optional_positive_int(
+                    episode.get("episode_number") or episode.get("episodeNumber") or episode_index + 1,
+                    "episode_number",
+                )
+                duration_minutes = self._optional_positive_int(
+                    episode.get("duration_minutes") or episode.get("durationMinutes"),
+                    "episode_duration_minutes",
+                )
+                episodes.append(
+                    {
+                        "episode_number": episode_number,
+                        "title": title,
+                        "description": str(episode.get("description") or "").strip(),
+                        "duration_minutes": duration_minutes,
+                    }
+                )
+            normalized.append(
+                {
+                    "season_number": season_number,
+                    "title": str(value.get("title") or "").strip(),
+                    "description": str(value.get("description") or "").strip(),
+                    "release_year": self._optional_positive_int(value.get("release_year") or value.get("releaseYear"), "season_release_year"),
+                    "episodes": episodes,
+                }
+            )
+        return normalized

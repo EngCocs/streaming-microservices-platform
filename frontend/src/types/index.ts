@@ -57,6 +57,7 @@ export interface CatalogItem {
 
 export interface ContentDetail extends CatalogItem {
   trailerUrl: string
+  videoUrl: string
   cast: CastMember[]
   seasons: Season[]
 }
@@ -148,6 +149,31 @@ export interface AdminContentItem {
   publishedAt: string
   createdAt: string
   updatedAt: string
+  categories: string[]
+  genres: string[]
+  cast: CastMember[]
+  seasons: Season[]
+}
+
+export interface AdminCastPayload {
+  actorName: string
+  characterName?: string
+  sortOrder?: number
+}
+
+export interface AdminEpisodePayload {
+  episodeNumber: number
+  title: string
+  description?: string
+  durationMinutes?: number
+}
+
+export interface AdminSeasonPayload {
+  seasonNumber: number
+  title?: string
+  description?: string
+  releaseYear?: number
+  episodes?: AdminEpisodePayload[]
 }
 
 export interface AdminContentPayload {
@@ -162,4 +188,8 @@ export interface AdminContentPayload {
   videoUrl?: string
   status?: AdminContentStatus
   publishedAt?: string
+  categories?: string[]
+  genres?: string[]
+  cast?: AdminCastPayload[]
+  seasons?: AdminSeasonPayload[]
 }

@@ -291,6 +291,10 @@ def _admin_content_item(item: dict) -> pb2.AdminContentItem:
         published_at=_datetime_to_string(item.get("published_at")),
         created_at=_datetime_to_string(item.get("created_at")),
         updated_at=_datetime_to_string(item.get("updated_at")),
+        categories=item.get("categories") or [],
+        genres=item.get("genres") or [],
+        cast=[_cast_member(member) for member in item.get("cast", [])],
+        seasons=[_season(season) for season in item.get("seasons", [])],
     )
 
 
@@ -307,6 +311,10 @@ def _content_payload_from_request(request) -> dict:
         "video_url": request.video_url,
         "status": _content_status_from_request(request.status) or "DRAFT",
         "published_at": request.published_at,
+        "categories": list(request.categories),
+        "genres": list(request.genres),
+        "cast": [_cast_payload(member) for member in request.cast],
+        "seasons": [_season_payload(season) for season in request.seasons],
     }
 
 
@@ -331,7 +339,35 @@ def _content_detail_response(detail: dict) -> pb2.ContentDetailResponse:
         cast=[_cast_member(member) for member in detail.get("cast", [])],
         seasons=[_season(season) for season in detail.get("seasons", [])],
         recommendation_percentage=float(detail.get("recommendation_percentage") or 0),
+        video_url=detail.get("video_url") or "",
     )
+
+
+def _cast_payload(member) -> dict:
+    return {
+        "actor_name": member.actor_name,
+        "character_name": member.character_name,
+        "sort_order": member.sort_order,
+    }
+
+
+def _season_payload(season) -> dict:
+    return {
+        "season_number": season.season_number,
+        "title": season.title,
+        "description": season.description,
+        "release_year": season.release_year,
+        "episodes": [_episode_payload(episode) for episode in season.episodes],
+    }
+
+
+def _episode_payload(episode) -> dict:
+    return {
+        "episode_number": episode.episode_number,
+        "title": episode.title,
+        "description": episode.description,
+        "duration_minutes": episode.duration_minutes,
+    }
 
 
 def _cast_member(member: dict) -> pb2.CastMember:

@@ -20,8 +20,9 @@ export default function LoginPage() {
     setError(null)
     setLoading(true)
     try {
-      await login(email, password)
-      navigate(from, { replace: true })
+      const account = await login(email, password)
+      const target = from === '/profiles/pick' && account.role === 'admin' ? '/admin' : from
+      navigate(target, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
     } finally {

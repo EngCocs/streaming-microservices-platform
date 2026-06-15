@@ -209,6 +209,10 @@ export class CatalogController {
       videoUrl: body.videoUrl ?? body.video_url ?? '',
       status: this.contentStatus(body.status),
       publishedAt: body.publishedAt ?? body.published_at ?? '',
+      categories: this.stringList(body.categories),
+      genres: this.stringList(body.genres),
+      cast: this.castList(body.cast),
+      seasons: this.seasonList(body.seasons),
     };
   }
 
@@ -233,5 +237,36 @@ export class CatalogController {
   private optionalNumber(value: any): number {
     if (value === undefined || value === null || value === '') return 0;
     return Number(value);
+  }
+
+  private stringList(value: any): string[] {
+    if (Array.isArray(value)) return value.map((item) => String(item ?? '').trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((item) => item.trim()).filter(Boolean);
+    return [];
+  }
+
+  private castList(value: any): any[] {
+    if (!Array.isArray(value)) return [];
+    return value.map((item, index) => ({
+      actorName: item.actorName ?? item.actor_name ?? '',
+      characterName: item.characterName ?? item.character_name ?? '',
+      sortOrder: this.optionalNumber(item.sortOrder ?? item.sort_order) || index + 1,
+    })).filter((item) => item.actorName);
+  }
+
+  private seasonList(value: any): any[] {
+    if (!Array.isArray(value)) return [];
+    return value.map((season, seasonIndex) => ({
+      seasonNumber: this.optionalNumber(season.seasonNumber ?? season.season_number) || seasonIndex + 1,
+      title: season.title ?? '',
+      description: season.description ?? '',
+      releaseYear: this.optionalNumber(season.releaseYear ?? season.release_year),
+      episodes: Array.isArray(season.episodes) ? season.episodes.map((episode, episodeIndex) => ({
+        episodeNumber: this.optionalNumber(episode.episodeNumber ?? episode.episode_number) || episodeIndex + 1,
+        title: episode.title ?? '',
+        description: episode.description ?? '',
+        durationMinutes: this.optionalNumber(episode.durationMinutes ?? episode.duration_minutes),
+      })).filter((episode) => episode.title) : [],
+    }));
   }
 }

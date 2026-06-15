@@ -12,6 +12,7 @@ import {
   updateAdminContent,
 } from '../api/adminCatalog'
 import type { AdminContentItem, AdminContentPayload, AdminContentStatus } from '../types'
+import type { AdminCastPayload, AdminSeasonPayload } from '../types'
 import {
   CONTENT_STATUS_ARCHIVED,
   CONTENT_STATUS_DRAFT,
@@ -36,6 +37,10 @@ interface FormState {
   videoUrl: string
   status: string
   publishedAt: string
+  categoriesText: string
+  genresText: string
+  cast: AdminCastPayload[]
+  seasons: AdminSeasonPayload[]
 }
 
 const emptyForm: FormState = {
@@ -50,6 +55,10 @@ const emptyForm: FormState = {
   videoUrl: '',
   status: String(CONTENT_STATUS_DRAFT),
   publishedAt: '',
+  categoriesText: '',
+  genresText: '',
+  cast: [],
+  seasons: [],
 }
 
 export default function AdminCatalogPage({ mode }: { mode: Mode }) {
@@ -82,7 +91,7 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
         status: filters.status ? normalizeStatus(filters.status) : '',
         contentType: filters.contentType ? Number(filters.contentType) : '',
       })
-      setItems(res.items)
+      setItems(res.items ?? [])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el catálogo administrativo.')
     } finally {
@@ -99,8 +108,9 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
       setError('')
       try {
         const list = await listAdminContent({ pageSize: 100 })
-        setItems(list.items)
-        const targetId = contentId || scheduleContentId || list.items[0]?.contentId || ''
+        const listItems = list.items ?? []
+        setItems(listItems)
+        const targetId = contentId || scheduleContentId || listItems[0]?.contentId || ''
         if (targetId) {
           const res = await getAdminContent(targetId)
           setSelected(res.content)
@@ -126,6 +136,60 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
   const handleFormChange = (field: keyof FormState, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }))
   }
+
+  const addCastMember = () => setForm(prev => ({
+    ...prev,
+    cast: [...prev.cast, { actorName: '', characterName: '', sortOrder: prev.cast.length + 1 }],
+  }))
+
+  const updateCastMember = (index: number, field: keyof AdminCastPayload, value: string) => setForm(prev => ({
+    ...prev,
+    cast: prev.cast.map((member, i) => i === index ? { ...member, [field]: field === 'sortOrder' ? Number(value) || i + 1 : value } : member),
+  }))
+
+  const removeCastMember = (index: number) => setForm(prev => ({
+    ...prev,
+    cast: prev.cast.filter((_, i) => i !== index).map((member, i) => ({ ...member, sortOrder: i + 1 })),
+  }))
+
+  const addSeason = () => setForm(prev => ({
+    ...prev,
+    seasons: [...prev.seasons, { seasonNumber: prev.seasons.length + 1, title: '', episodes: [] }],
+  }))
+
+  const updateSeason = (seasonIndex: number, field: keyof AdminSeasonPayload, value: string) => setForm(prev => ({
+    ...prev,
+    seasons: prev.seasons.map((season, i) => i === seasonIndex ? { ...season, [field]: field === 'seasonNumber' || field === 'releaseYear' ? Number(value) || undefined : value } : season),
+  }))
+
+  const removeSeason = (seasonIndex: number) => setForm(prev => ({
+    ...prev,
+    seasons: prev.seasons.filter((_, i) => i !== seasonIndex).map((season, i) => ({ ...season, seasonNumber: i + 1 })),
+  }))
+
+  const addEpisode = (seasonIndex: number) => setForm(prev => ({
+    ...prev,
+    seasons: prev.seasons.map((season, i) => i === seasonIndex ? {
+      ...season,
+      episodes: [...(season.episodes ?? []), { episodeNumber: (season.episodes?.length ?? 0) + 1, title: '', durationMinutes: undefined }],
+    } : season),
+  }))
+
+  const updateEpisode = (seasonIndex: number, episodeIndex: number, field: 'episodeNumber' | 'title' | 'durationMinutes', value: string) => setForm(prev => ({
+    ...prev,
+    seasons: prev.seasons.map((season, i) => i === seasonIndex ? {
+      ...season,
+      episodes: (season.episodes ?? []).map((episode, j) => j === episodeIndex ? { ...episode, [field]: field === 'title' ? value : Number(value) || undefined } : episode),
+    } : season),
+  }))
+
+  const removeEpisode = (seasonIndex: number, episodeIndex: number) => setForm(prev => ({
+    ...prev,
+    seasons: prev.seasons.map((season, i) => i === seasonIndex ? {
+      ...season,
+      episodes: (season.episodes ?? []).filter((_, j) => j !== episodeIndex).map((episode, j) => ({ ...episode, episodeNumber: j + 1 })),
+    } : season),
+  }))
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -323,6 +387,12 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
         <AdminField label="Fecha visible"><input className="form-input" type="datetime-local" value={form.publishedAt} onChange={e => handleFormChange('publishedAt', e.target.value)} /></AdminField>
         <AdminField label="poster_url"><input className="form-input" value={form.posterUrl} onChange={e => handleFormChange('posterUrl', e.target.value)} placeholder="https://..." /></AdminField>
         <AdminField label="video_url"><input className="form-input" value={form.videoUrl} onChange={e => handleFormChange('videoUrl', e.target.value)} placeholder="https://..." /></AdminField>
+        <AdminField label="Categorías"><input className="form-input" value={form.categoriesText} onChange={e => handleFormChange('categoriesText', e.target.value)} placeholder="Destacados, Familia" /></AdminField>
+        <AdminField label="Géneros"><input className="form-input" value={form.genresText} onChange={e => handleFormChange('genresText', e.target.value)} placeholder="Drama, Aventura" /></AdminField>
+        <div className="admin-form-full">{renderCastEditor()}</div>
+        {Number(form.contentType) === CONTENT_TYPE_SERIES && (
+          <div className="admin-form-full">{renderSeasonEditor()}</div>
+        )}
         <div className="admin-form-full"><AdminField label="Descripción"><textarea className="form-input admin-textarea" value={form.description} onChange={e => handleFormChange('description', e.target.value)} rows={5} /></AdminField></div>
         <div className="admin-form-actions">
           <Link className="btn btn-ghost" to="/admin/catalog">Cancelar</Link>
@@ -363,6 +433,57 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
       </section>
     )
   }
+
+  function renderCastEditor() {
+    return (
+      <section className="admin-nested-editor">
+        <div className="admin-editor-header">
+          <div><h3>Reparto</h3><p>Agrega actores y el personaje que interpretan.</p></div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={addCastMember}>+ Agregar actor</button>
+        </div>
+        {form.cast.length === 0 ? <p className="text-muted text-sm">Sin reparto registrado.</p> : form.cast.map((member, index) => (
+          <div className="admin-cast-row" key={index}>
+            <input className="form-input" value={member.actorName} onChange={e => updateCastMember(index, 'actorName', e.target.value)} placeholder="Actor" />
+            <input className="form-input" value={member.characterName ?? ''} onChange={e => updateCastMember(index, 'characterName', e.target.value)} placeholder="Personaje" />
+            <input className="form-input" type="number" min="1" value={member.sortOrder ?? index + 1} onChange={e => updateCastMember(index, 'sortOrder', e.target.value)} aria-label="Orden" />
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => removeCastMember(index)}>Eliminar</button>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
+  function renderSeasonEditor() {
+    return (
+      <section className="admin-nested-editor">
+        <div className="admin-editor-header">
+          <div><h3>Temporadas y episodios</h3><p>Solo se enviarán cuando el contenido sea serie.</p></div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={addSeason}>+ Agregar temporada</button>
+        </div>
+        {form.seasons.length === 0 ? <p className="text-muted text-sm">Sin temporadas registradas.</p> : form.seasons.map((season, seasonIndex) => (
+          <div className="admin-season-card" key={seasonIndex}>
+            <div className="admin-season-row">
+              <input className="form-input" type="number" min="1" value={season.seasonNumber} onChange={e => updateSeason(seasonIndex, 'seasonNumber', e.target.value)} aria-label="Número de temporada" />
+              <input className="form-input" value={season.title ?? ''} onChange={e => updateSeason(seasonIndex, 'title', e.target.value)} placeholder="Título de temporada" />
+              <input className="form-input" type="number" min="1888" value={season.releaseYear ?? ''} onChange={e => updateSeason(seasonIndex, 'releaseYear', e.target.value)} placeholder="Año" />
+              <button type="button" className="btn btn-danger btn-sm" onClick={() => removeSeason(seasonIndex)}>Eliminar</button>
+            </div>
+            <div className="admin-episode-list">
+              {(season.episodes ?? []).map((episode, episodeIndex) => (
+                <div className="admin-episode-row" key={episodeIndex}>
+                  <input className="form-input" type="number" min="1" value={episode.episodeNumber} onChange={e => updateEpisode(seasonIndex, episodeIndex, 'episodeNumber', e.target.value)} aria-label="Número de episodio" />
+                  <input className="form-input" value={episode.title} onChange={e => updateEpisode(seasonIndex, episodeIndex, 'title', e.target.value)} placeholder="Título del episodio" />
+                  <input className="form-input" type="number" min="1" value={episode.durationMinutes ?? ''} onChange={e => updateEpisode(seasonIndex, episodeIndex, 'durationMinutes', e.target.value)} placeholder="Min" />
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeEpisode(seasonIndex, episodeIndex)}>Quitar</button>
+                </div>
+              ))}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => addEpisode(seasonIndex)}>+ Agregar episodio</button>
+            </div>
+          </div>
+        ))}
+      </section>
+    )
+  }
 }
 
 function AdminField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
@@ -397,6 +518,14 @@ function toForm(item: AdminContentItem): FormState {
     videoUrl: item.videoUrl ?? '',
     status: String(normalizeStatus(item.status)),
     publishedAt: toDateTimeLocal(item.publishedAt),
+    categoriesText: (item.categories ?? []).join(', '),
+    genresText: (item.genres ?? []).join(', '),
+    cast: (item.cast ?? []).map((member, index) => ({ actorName: member.actorName, characterName: member.characterName, sortOrder: member.sortOrder || index + 1 })),
+    seasons: (item.seasons ?? []).map(season => ({
+      seasonNumber: season.seasonNumber,
+      title: season.title,
+      episodes: (season.episodes ?? []).map(ep => ({ episodeNumber: ep.episodeNumber, title: ep.title, durationMinutes: ep.durationMinutes || undefined })),
+    })),
   }
 }
 
@@ -413,8 +542,22 @@ function toPayload(form: FormState): AdminContentPayload {
     videoUrl: form.videoUrl.trim() || undefined,
     status: normalizeStatus(form.status),
     publishedAt: form.publishedAt || undefined,
+    categories: parseCsv(form.categoriesText),
+    genres: parseCsv(form.genresText),
+    cast: form.cast.filter(member => member.actorName.trim()).map((member, index) => ({ ...member, actorName: member.actorName.trim(), characterName: member.characterName?.trim(), sortOrder: member.sortOrder || index + 1 })),
+    seasons: Number(form.contentType) === CONTENT_TYPE_SERIES ? form.seasons.map((season, index) => ({
+      ...season,
+      seasonNumber: season.seasonNumber || index + 1,
+      title: season.title?.trim(),
+      episodes: (season.episodes ?? []).filter(ep => ep.title.trim()).map((ep, epIndex) => ({ ...ep, episodeNumber: ep.episodeNumber || epIndex + 1, title: ep.title.trim() })),
+    })) : [],
   }
 }
+
+function parseCsv(value: string): string[] {
+  return value.split(',').map(item => item.trim()).filter(Boolean)
+}
+
 
 function normalizeStatus(value: unknown): AdminContentStatus {
   if (typeof value === 'number') return value as AdminContentStatus

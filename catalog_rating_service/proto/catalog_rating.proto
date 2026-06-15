@@ -147,6 +147,10 @@ message CreateContentRequest {
   ContentStatus status = 10;
   string published_at = 11;
   string admin_user_id = 12;
+  repeated string categories = 13;
+  repeated string genres = 14;
+  repeated AdminCastMemberInput cast = 15;
+  repeated AdminSeasonInput seasons = 16;
 }
 
 message UpdateContentRequest {
@@ -163,6 +167,31 @@ message UpdateContentRequest {
   ContentStatus status = 11;
   string published_at = 12;
   string admin_user_id = 13;
+  repeated string categories = 14;
+  repeated string genres = 15;
+  repeated AdminCastMemberInput cast = 16;
+  repeated AdminSeasonInput seasons = 17;
+}
+
+message AdminCastMemberInput {
+  string actor_name = 1;
+  string character_name = 2;
+  int32 sort_order = 3;
+}
+
+message AdminEpisodeInput {
+  int32 episode_number = 1;
+  string title = 2;
+  string description = 3;
+  int32 duration_minutes = 4;
+}
+
+message AdminSeasonInput {
+  int32 season_number = 1;
+  string title = 2;
+  string description = 3;
+  int32 release_year = 4;
+  repeated AdminEpisodeInput episodes = 5;
 }
 
 message DeleteContentRequest {
@@ -219,6 +248,7 @@ message ContentDetailResponse {
   repeated CastMember cast = 13;
   repeated Season seasons = 14;
   double recommendation_percentage = 15;
+  string video_url = 16;
 }
 
 message CastMember {
@@ -271,6 +301,10 @@ message AdminContentItem {
   string published_at = 12;
   string created_at = 13;
   string updated_at = 14;
+  repeated string categories = 15;
+  repeated string genres = 16;
+  repeated CastMember cast = 17;
+  repeated Season seasons = 18;
 }
 
 message AdminContentResponse {
