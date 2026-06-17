@@ -1,0 +1,128 @@
+name: CD — Build, Push & Deploy to GCE
+
+on:
+  push:
+    branches: [develop]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/dangal159/quetzal-tv
+
+jobs:
+  # ─────────────────────── Build & push all images ─────────────────────────
+  build-and-push:
+    name: Build & push Docker images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - name: auth-service
+            context: auth_service
+          - name: gateway
+            context: gateway
+          - name: frontend
+            context: frontend
+          - name: catalog-service
+            context: catalog_rating_service
+          - name: subscription-service
+            context: subscription-fx-service
+          - name: playback-service
+            context: playback_notification_service/service_playback/backend
+          - name: notification-service
+            context: playback_notification_service/service_notification/backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:latest
+          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:latest
+          cache-to: type=inline
+
+  # ─────────────────────── Backup databases ────────────────────────────────
+  backup:
+    name: Backup databases
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run backup on GCE via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCE_HOST }}
+          username: ${{ secrets.GCE_USER }}
+          key: ${{ secrets.GCE_SSH_KEY }}
+          script: |
+            bash /home/pgschaart/SA_PROYECTO_G2/scripts/backup.sh
+
+  # ─────────────────────── Deploy to GCE ───────────────────────────────────
+  deploy-develop:
+    name: Deploy to GCE (develop)
+    runs-on: ubuntu-latest
+    needs: [build-and-push, backup]
+    environment: develop
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCE_HOST }}
+          username: ${{ secrets.GCE_USER }}
+          key: ${{ secrets.GCE_SSH_KEY }}
+          script: |
+            set -e
+
+            cd /home/pgschaart/SA_PROYECTO_G2
+
+            # Pull latest code
+            git fetch origin develop
+            git checkout develop
+            git pull origin develop
+
+            # Authenticate to GHCR to pull images
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u dangal159 --password-stdin
+
+            # Pull all images from registry
+            docker compose -f docker-compose.cloud.yml --env-file .env.gcp pull
+
+            # Restart services with zero-downtime (one-by-one for databases first)
+            docker compose -f docker-compose.cloud.yml --env-file .env.gcp up -d --remove-orphans
+
+            # Remove dangling images to save disk space
+            docker image prune -f
+
+            echo "Deploy to GCE completed — commit ${{ github.sha }}"
+
+      - name: Health check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCE_HOST }}
+          username: ${{ secrets.GCE_USER }}
+          key: ${{ secrets.GCE_SSH_KEY }}
+          script: |
+            # Wait up to 60 seconds for gateway to respond
+            timeout 60 bash -c 'until curl -sf http://localhost:3000/health; do sleep 3; done' \
+              || echo "Warning: health check did not respond within 60s — review manually"

@@ -78,8 +78,7 @@ services:
       - quetzal_network
 
   auth_service:
-    build:
-      context: ./auth_service
+    image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
     container_name: auth_service
     restart: unless-stopped
     env_file:
@@ -91,8 +90,7 @@ services:
       - quetzal_network
 
   catalog_rating_service:
-    build:
-      context: ./catalog_rating_service
+    image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
     container_name: catalog_rating_service
     restart: unless-stopped
     env_file:
@@ -104,8 +102,7 @@ services:
       - quetzal_network
 
   subscription_service:
-    build:
-      context: ./subscription-fx-service
+    image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
     container_name: subscription_fx_service
     restart: unless-stopped
     env_file:
@@ -138,8 +135,7 @@ services:
       - quetzal_network
 
   playback_service:
-    build:
-      context: ./playback_notification_service/service_playback/backend
+    image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
     container_name: playback_service
     restart: unless-stopped
     env_file:
@@ -170,8 +166,7 @@ services:
       - quetzal_network
 
   notification_service:
-    build:
-      context: ./playback_notification_service/service_notification/backend
+    image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
     container_name: notification_service
     restart: unless-stopped
     env_file:
@@ -183,8 +178,7 @@ services:
       - quetzal_network
 
   gateway:
-    build:
-      context: ./gateway
+    image: ghcr.io/dangal159/quetzal-tv/gateway:latest
     container_name: gateway
     restart: unless-stopped
     env_file:
@@ -203,8 +197,7 @@ services:
       - quetzal_network
 
   frontend:
-    build:
-      context: ./frontend
+    image: ghcr.io/dangal159/quetzal-tv/frontend:latest
     container_name: frontend
     restart: unless-stopped
     env_file:
