@@ -20,6 +20,7 @@ import type { Request, Response } from 'express';
 import { Parser } from 'json2csv';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { AuditService, type AuditRow } from './audit.service';
+import { generateAuditPdf } from './audit-pdf.generator';
 
 /** Columnas que se exportan al CSV */
 const CSV_FIELDS: Array<{ label: string; value: keyof AuditRow }> = [
@@ -93,10 +94,20 @@ export class AuditController {
 
     // ── PDF ───────────────────────────────────────────────────────────
     if (format === 'pdf') {
-      return res.status(HttpStatus.OK).json({
-        message: 'PDF generation pending — integrar PDFKit o Puppeteer',
-        total: rows.length,
-      });
+      try {
+        const filename = `auditoria_${new Date().toISOString().slice(0, 10)}.pdf`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.setHeader('X-Total-Records', rows.length.toString());
+        generateAuditPdf(res, rows);
+        return;
+      } catch (err) {
+        this.logger.error('Error generating PDF', err);
+        throw new HttpException(
+          'Error generando el archivo PDF',
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
     }
 
     // ── CSV ───────────────────────────────────────────────────────────
