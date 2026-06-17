@@ -22,6 +22,7 @@ jobs:
           username: ${{ secrets.GCE_USER }}
           key: ${{ secrets.GCE_SSH_KEY }}
           script: |
+            git -C /home/pgschaart/SA_PROYECTO_G2 pull origin develop --ff-only
             bash /home/pgschaart/SA_PROYECTO_G2/scripts/backup.sh
 
       - name: Notify backup result
