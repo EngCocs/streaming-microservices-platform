@@ -72,6 +72,39 @@ Cada clase tiene su propia razon para cambiar.
 
 ---
 
+### Ejemplo 3 — `AdminRoute` solo protege rutas administrativas
+
+**Donde se aplico:** `frontend/src/components/AdminRoute.tsx`, componente `AdminRoute`.
+
+```tsx
+export default function AdminRoute() {
+  const { isAuthenticated, account } = useAuth()
+  const location = useLocation()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
+
+  if (account?.role !== 'admin') {
+    return <Navigate to="/browse" replace />
+  }
+
+  return <Outlet />
+}
+```
+
+**Como se aplico:**
+La validacion de acceso al panel se dejo en un componente dedicado. Este componente solo
+revisa si existe sesion activa y si la cuenta tiene rol `admin`; si la condicion no se
+cumple, redirige al usuario antes de cargar las rutas internas.
+
+**Por que se aplico:**
+Se evita mezclar control de acceso con la pantalla del catalogo. Esto mejora la cohesion
+del frontend: si cambia la regla de autorizacion, se modifica `AdminRoute`; si cambia el
+formulario o el listado, se modifica `AdminCatalogPage`.
+
+---
+
 ## O — Open/Closed Principle
 > *El software debe estar abierto para extension, pero cerrado para modificacion.*
 
@@ -152,6 +185,45 @@ agregar un nuevo metodo de busqueda (por ejemplo `findByPhoneNumber`), se extien
 
 ---
 
+### Ejemplo 3 — Payload admin acepta nuevas relaciones sin cambiar endpoints
+
+**Donde se aplico:** `gateway/src/catalog/catalog.controller.ts`, metodo privado
+`adminContentPayload` de `CatalogController`.
+
+```typescript
+private adminContentPayload(body: any) {
+  return {
+    title: body.title ?? '',
+    slug: body.slug ?? '',
+    description: body.description ?? '',
+    contentType: this.contentType(body.contentType ?? body.content_type),
+    releaseYear: this.optionalNumber(body.releaseYear ?? body.release_year),
+    durationMinutes: this.optionalNumber(body.durationMinutes ?? body.duration_minutes),
+    ageRating: body.ageRating ?? body.age_rating ?? '',
+    posterUrl: body.posterUrl ?? body.poster_url ?? '',
+    videoUrl: body.videoUrl ?? body.video_url ?? '',
+    status: this.contentStatus(body.status),
+    publishedAt: body.publishedAt ?? body.published_at ?? '',
+    categories: this.stringList(body.categories),
+    genres: this.stringList(body.genres),
+    cast: this.castList(body.cast),
+    seasons: this.seasonList(body.seasons),
+  };
+}
+```
+
+**Como se aplico:**
+La conversion del body HTTP al contrato gRPC administrativo se centralizo en
+`adminContentPayload`. Los endpoints de crear y editar reutilizan ese metodo en lugar de
+duplicar la preparacion del payload.
+
+**Por que se aplico:**
+Cuando se agregan campos nuevos al contenido, como `cast`, `seasons`, `posterUrl` o
+`videoUrl`, el cambio se concentra en una sola funcion. Esto reduce duplicacion y baja el
+riesgo de que crear y editar terminen enviando contratos distintos.
+
+---
+
 ## L — Liskov Substitution Principle
 > *Los subtipos deben poder sustituir a su tipo base sin alterar el comportamiento.*
 
@@ -211,6 +283,47 @@ La funcion `_abort` recibe cualquier subtipo de `ServiceError` y accede a `.mess
 sin importar cual sea el tipo concreto. Cada subtipo puede sustituir a `ServiceError`
 de forma transparente; el llamador no necesita conocer la subclase especifica para
 extraer el mensaje y abortar la llamada gRPC correctamente.
+
+---
+
+### Ejemplo 3 — Los guards de NestJS son sustituibles como `CanActivate`
+
+**Donde se aplico:** `gateway/src/common/auth.guard.ts`, clases `AdminGuard` y
+`JwtAuthGuard`.
+
+```typescript
+@Injectable()
+export class AdminGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const role = request.user?.role;
+
+    if (role !== 'admin') {
+      throw new ForbiddenException('Admin role is required');
+    }
+
+    return true;
+  }
+}
+
+@Injectable()
+export class JwtAuthGuard implements CanActivate {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    // valida JWT y llena request.user
+    return true;
+  }
+}
+```
+
+**Como se aplico:**
+Ambos guards implementan el contrato `CanActivate`. `JwtAuthGuard` valida autenticacion y
+llena `request.user`; `AdminGuard` valida el rol, pero los dos son consumidos por NestJS
+de la misma forma mediante `@UseGuards(...)`.
+
+**Por que se aplico:**
+El controlador no necesita conocer los detalles internos de cada guard. Mientras cumplan
+el contrato de `CanActivate`, pueden combinarse o reemplazarse sin cambiar la estructura
+de los endpoints protegidos.
 
 ---
 
@@ -325,6 +438,42 @@ que le corresponde, nada mas.
 
 ---
 
+### Ejemplo 3 — Tipos admin separados para listar, enviar payload y eliminar
+
+**Donde se aplico:** `frontend/src/api/adminCatalog.ts`, interfaces
+`ListAdminContentParams`, `AdminContentResponse` y `DeleteContentResponse`.
+
+```typescript
+export interface ListAdminContentParams {
+  page?: number
+  pageSize?: number
+  q?: string
+  status?: AdminContentStatus | ''
+  contentType?: number | ''
+}
+
+export interface AdminContentResponse {
+  content: AdminContentItem
+}
+
+export interface DeleteContentResponse {
+  success: boolean
+  message: string
+}
+```
+
+**Como se aplico:**
+Se definieron interfaces diferentes segun la operacion. El listado usa una interfaz de
+filtros, las operaciones que devuelven contenido usan `AdminContentResponse` y la
+eliminacion usa una respuesta reducida con `success` y `message`.
+
+**Por que se aplico:**
+Cada funcion del cliente HTTP trabaja solo con los datos que necesita. Esto mantiene los
+tipos mas claros y evita depender de una interfaz grande con campos opcionales que no
+aplican para todas las operaciones.
+
+---
+
 ## D — Dependency Inversion Principle
 > *Los modulos de alto nivel no deben depender de los de bajo nivel; ambos deben
 > depender de abstracciones.*
@@ -425,12 +574,41 @@ de correo, solo cambia `MailService`; el procesador de eventos no se toca.
 
 ---
 
+### Ejemplo 3 — `CatalogService` recibe el repositorio por constructor
+
+**Donde se aplico:** `catalog_rating_service/app/domain/catalog_service.py`, clase
+`CatalogService`.
+
+```python
+class CatalogService:
+    def __init__(self, catalog_repository: CatalogRepository | None = None):
+        self.catalog_repository = catalog_repository or CatalogRepository()
+
+    def create_content(self, data: dict, admin_user_id: str) -> dict:
+        normalized = self._validate_content_payload(data)
+        self._validate_admin_user(admin_user_id)
+        self._ensure_slug_available(normalized["slug"])
+        return self.catalog_repository.create_content(normalized, admin_user_id)
+```
+
+**Como se aplico:**
+`CatalogService` recibe el repositorio en el constructor. Si no se envia uno, utiliza
+`CatalogRepository` como implementacion por defecto. La validacion del dominio queda en
+el servicio y las consultas SQL quedan en el repositorio.
+
+**Por que se aplico:**
+La logica de negocio no queda amarrada directamente a la base de datos. Esto mejora el
+desacoplamiento y facilita pruebas o cambios futuros en la capa de persistencia sin
+reescribir las validaciones del catalogo.
+
+---
+
 ## Resumen
 
-| Principio | Archivo 1 | Archivo 2 |
-|-----------|-----------|-----------|
-| **SRP** | `auth_service/.../auth.service.ts` | `service_notification/.../notification.service.ts` |
-| **OCP** | `catalog_rating_service/.../catalog_repository.py` | `auth_service/.../account.repository.ts` |
-| **LSP** | `catalog_rating_service/app/utils/errors.py` | `catalog_rating_service/app/grpc_server.py` |
-| **ISP** | `auth_service/.../auth-grpc.interface.ts` | `auth_service/.../auth-response.interface.ts` |
-| **DIP** | `subscription-fx-service/.../subscription_service.go` | `service_notification/.../event-processor.service.ts` |
+| Principio | Archivo 1 | Archivo 2 | Archivo admin |
+|-----------|-----------|-----------|---------------|
+| **SRP** | `auth_service/.../auth.service.ts` | `service_notification/.../notification.service.ts` | `frontend/src/components/AdminRoute.tsx` |
+| **OCP** | `catalog_rating_service/.../catalog_repository.py` | `auth_service/.../account.repository.ts` | `gateway/src/catalog/catalog.controller.ts` |
+| **LSP** | `catalog_rating_service/app/utils/errors.py` | `catalog_rating_service/app/grpc_server.py` | `gateway/src/common/auth.guard.ts` |
+| **ISP** | `auth_service/.../auth-grpc.interface.ts` | `auth_service/.../auth-response.interface.ts` | `frontend/src/api/adminCatalog.ts` |
+| **DIP** | `subscription-fx-service/.../subscription_service.go` | `service_notification/.../event-processor.service.ts` | `catalog_rating_service/app/domain/catalog_service.py` |
