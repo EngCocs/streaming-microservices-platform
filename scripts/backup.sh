@@ -5,7 +5,7 @@
 set -euo pipefail
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-BACKUP_DIR="/backups/quetzal-tv/${TIMESTAMP}"
+BACKUP_DIR="${HOME:-/home/pgschaart}/backups/quetzal-tv/${TIMESTAMP}"
 RETENTION_DAYS=7
 
 mkdir -p "${BACKUP_DIR}"
@@ -34,6 +34,6 @@ done
 
 # ─── Remove old backups ────────────────────────────────────────────────────
 echo "[backup] Removing backups older than ${RETENTION_DAYS} days..."
-find /backups/quetzal-tv -maxdepth 1 -type d -mtime "+${RETENTION_DAYS}" -exec rm -rf {} + 2>/dev/null || true
+find "${HOME:-/home/pgschaart}/backups/quetzal-tv" -maxdepth 1 -type d -mtime "+${RETENTION_DAYS}" -exec rm -rf {} + 2>/dev/null || true
 
 echo "[backup] Done — all files in ${BACKUP_DIR}"

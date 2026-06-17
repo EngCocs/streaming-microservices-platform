@@ -75,6 +75,7 @@ jobs:
           key: ${{ secrets.GCE_SSH_KEY }}
           script: |
             git -C /home/pgschaart/SA_PROYECTO_G2 pull origin develop --ff-only
+            mkdir -p /home/pgschaart/backups/quetzal-tv
             bash /home/pgschaart/SA_PROYECTO_G2/scripts/backup.sh
 
   # ─────────────────────── Deploy to GCE ───────────────────────────────────
