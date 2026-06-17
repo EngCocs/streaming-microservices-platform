@@ -66,24 +66,21 @@ describe('EventProcessorService', () => {
   describe('processPending (via timer)', () => {
     it('calls getPendingEvents when the interval fires', async () => {
       service.onApplicationBootstrap();
-      jest.advanceTimersByTime(5000);
-      await Promise.resolve();
+      await jest.advanceTimersByTimeAsync(5000);
       expect(notificationService.getPendingEvents).toHaveBeenCalled();
     });
 
     it('does not call markSent when there are no pending events', async () => {
       notificationService.getPendingEvents.mockResolvedValue([]);
       service.onApplicationBootstrap();
-      jest.advanceTimersByTime(5000);
-      await Promise.resolve();
+      await jest.advanceTimersByTimeAsync(5000);
       expect(notificationService.markSent).not.toHaveBeenCalled();
     });
 
     it('handles errors from getPendingEvents gracefully', async () => {
       notificationService.getPendingEvents.mockRejectedValue(new Error('DB down'));
       service.onApplicationBootstrap();
-      jest.advanceTimersByTime(5000);
-      await Promise.resolve();
+      await jest.advanceTimersByTimeAsync(5000);
       expect(notificationService.markSent).not.toHaveBeenCalled();
     });
   });
@@ -94,11 +91,7 @@ describe('EventProcessorService', () => {
     async function runWithEvent(event: Record<string, unknown>) {
       notificationService.getPendingEvents.mockResolvedValue([event]);
       service.onApplicationBootstrap();
-      jest.advanceTimersByTime(5000);
-      // Flush all microtasks
-      await new Promise((r) => setTimeout(r, 0));
-      jest.runAllTimers();
-      await new Promise((r) => setTimeout(r, 0));
+      await jest.advanceTimersByTimeAsync(5000);
     }
 
     it('sends registration email for "registro" event type', async () => {
