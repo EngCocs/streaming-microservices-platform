@@ -1,0 +1,315 @@
+# -----------------------------
+# Redis
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        livenessProbe:
+          exec:
+            command: ["redis-cli", "ping"]
+          initialDelaySeconds: 10
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: redis
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+
+# -----------------------------
+# DB Server (Auth & Catalog)
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-server
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db-server
+  template:
+    metadata:
+      labels:
+        app: db-server
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_USER
+          value: "postgres"
+        - name: POSTGRES_PASSWORD
+          value: "postgres"
+        - name: POSTGRES_DB
+          value: "postgres"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: db-data
+          mountPath: /var/lib/postgresql/data
+        # Requiere crear un ConfigMap llamado 'db-init-scripts' con el contenido de init.sql
+        #- name: init-scripts
+        #  mountPath: /docker-entrypoint-initdb.d/init.sql
+        #  subPath: init.sql
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres"]
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+      volumes:
+      - name: db-data
+        persistentVolumeClaim:
+          claimName: db-server-pvc
+      #- name: init-scripts
+      #  configMap:
+      #    name: db-init-scripts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-server
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: db-server
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+
+# -----------------------------
+# Subscription DB
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: subscription-db
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: subscription-db
+  template:
+    metadata:
+      labels:
+        app: subscription-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_USER
+          value: "admin_sub"
+        - name: POSTGRES_PASSWORD
+          value: "password_sub"
+        - name: POSTGRES_DB
+          value: "subscription_fx_db"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "admin_sub", "-d", "subscription_fx_db"]
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: subscription-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: subscription-db
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: subscription-db
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+
+# -----------------------------
+# Playback DB
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: playback-db
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: playback-db
+  template:
+    metadata:
+      labels:
+        app: playback-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_USER
+          value: "playback_user"
+        - name: POSTGRES_PASSWORD
+          value: "playback_pass"
+        - name: POSTGRES_DB
+          value: "playback_db"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "playback_user", "-d", "playback_db"]
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: playback-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: playback-db
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: playback-db
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+
+# -----------------------------
+# Notification DB
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-db
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: notification-db
+  template:
+    metadata:
+      labels:
+        app: notification-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_USER
+          value: "notification_user"
+        - name: POSTGRES_PASSWORD
+          value: "notification_pass"
+        - name: POSTGRES_DB
+          value: "notification_db"
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "notification_user", "-d", "notification_db"]
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: notification-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-db
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: notification-db
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432

@@ -1,0 +1,107 @@
+# -----------------------------
+# API Gateway
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+      - name: gateway
+        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/gateway:v2.0.0
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "150m"
+            memory: "256Mi"
+          limits:
+            cpu: "300m"
+            memory: "512Mi"
+        readinessProbe:
+          httpGet:
+            path: /docs
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: gateway
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
+
+# -----------------------------
+# Frontend
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/frontend:v2.0.0
+        ports:
+        - containerPort: 5173
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5173
+          initialDelaySeconds: 10
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: frontend
+  ports:
+    - protocol: TCP
+      port: 5173
+      targetPort: 5173

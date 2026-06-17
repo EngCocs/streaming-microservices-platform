@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quetxal-ingress
+  namespace: quetxal-tv-prod
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+spec:
+  rules:
+  - http:
+      paths:
+      # Enruta todas las peticiones con prefijo /api (y /docs para swagger) hacia el API Gateway
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: gateway
+            port:
+              number: 3000
+      - path: /docs
+        pathType: Prefix
+        backend:
+          service:
+            name: gateway
+            port:
+              number: 3000
+      # Enruta el resto del trafico al Frontend
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 5173
