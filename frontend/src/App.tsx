@@ -16,6 +16,7 @@ import AccountPage from './pages/AccountPage'
 import WatchHistoryPage from './pages/WatchHistoryPage'
 import WatchPage from './pages/WatchPage'
 import AdminCatalogPage from './pages/AdminCatalogPage'
+import AdminReportsPage from './pages/AdminReportsPage'
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
           { path: '/admin/catalog', element: <AdminCatalogPage mode="list" /> },
           { path: '/admin/catalog/new', element: <AdminCatalogPage mode="create" /> },
           { path: '/admin/catalog/schedule', element: <AdminCatalogPage mode="schedule" /> },
+          { path: '/admin/reports', element: <AdminReportsPage /> },
           { path: '/admin/catalog/:contentId/edit', element: <AdminCatalogPage mode="edit" /> },
           { path: '/admin/catalog/:contentId/schedule', element: <AdminCatalogPage mode="schedule" /> },
         ],

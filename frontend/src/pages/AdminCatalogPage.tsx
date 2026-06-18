@@ -273,6 +273,7 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
           </div>
           <div className="admin-hero-actions">
             <Link className="btn btn-ghost" to="/admin/catalog">Listado</Link>
+            <Link className="btn btn-ghost" to="/admin/reports">Reportes</Link>
             <Link className="btn btn-secondary" to="/admin/catalog/schedule">Calendarizar</Link>
             <Link className="btn btn-primary" to="/admin/catalog/new">Crear contenido</Link>
           </div>

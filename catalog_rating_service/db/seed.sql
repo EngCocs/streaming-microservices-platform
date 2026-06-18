@@ -170,12 +170,15 @@ ON CONFLICT (content_id, season_number) DO UPDATE SET
     updated_at = NOW();
 
 INSERT INTO episodes (id, season_id, episode_number, title, description, duration_minutes)
-VALUES
-    ('66666666-6666-6666-6666-666666666601', '55555555-5555-5555-5555-555555555501', 1, 'La orilla', 'Una comunidad presenta sus memorias.', 42),
-    ('66666666-6666-6666-6666-666666666602', '55555555-5555-5555-5555-555555555501', 2, 'El viaje', 'Historias de familias viajeras.', 45),
-    ('66666666-6666-6666-6666-666666666603', '55555555-5555-5555-5555-555555555502', 1, 'Llegadas', 'Nuevos vecinos llegan al barrio.', 38),
-    ('66666666-6666-6666-6666-666666666604', '55555555-5555-5555-5555-555555555502', 2, 'La reunion', 'La comunidad toma una decision dificil.', 40),
-    ('66666666-6666-6666-6666-666666666605', '55555555-5555-5555-5555-555555555503', 1, 'Cambios', 'El barrio se prepara para una nueva etapa.', 41)
+SELECT seed.id, seasons.id, seed.episode_number, seed.title, seed.description, seed.duration_minutes
+FROM (VALUES
+    ('66666666-6666-6666-6666-666666666601'::UUID, '44444444-4444-4444-4444-444444444404'::UUID, 1, 1, 'La orilla', 'Una comunidad presenta sus memorias.', 42),
+    ('66666666-6666-6666-6666-666666666602'::UUID, '44444444-4444-4444-4444-444444444404'::UUID, 1, 2, 'El viaje', 'Historias de familias viajeras.', 45),
+    ('66666666-6666-6666-6666-666666666603'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 1, 1, 'Llegadas', 'Nuevos vecinos llegan al barrio.', 38),
+    ('66666666-6666-6666-6666-666666666604'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 1, 2, 'La reunion', 'La comunidad toma una decision dificil.', 40),
+    ('66666666-6666-6666-6666-666666666605'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 2, 1, 'Cambios', 'El barrio se prepara para una nueva etapa.', 41)
+) AS seed(id, content_id, season_number, episode_number, title, description, duration_minutes)
+JOIN seasons ON seasons.content_id = seed.content_id AND seasons.season_number = seed.season_number
 ON CONFLICT (season_id, episode_number) DO UPDATE SET
     title = EXCLUDED.title,
     description = EXCLUDED.description,
