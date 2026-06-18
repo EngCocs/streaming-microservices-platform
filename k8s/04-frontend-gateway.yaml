@@ -23,6 +23,19 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/gateway:latest
         ports:
         - containerPort: 3000
+        env:
+        - name: PORT
+          value: "3000"
+        - name: AUTH_GRPC_URL
+          value: "auth-service:50051"
+        - name: CATALOG_GRPC_URL
+          value: "catalog-rating-service:50052"
+        - name: SUBSCRIPTION_GRPC_URL
+          value: "subscription-service:50053"
+        - name: PLAYBACK_GRPC_URL
+          value: "playback-service:50054"
+        - name: NOTIFICATION_GRPC_URL
+          value: "notification-service:50055"
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -54,6 +67,7 @@ spec:
     - protocol: TCP
       port: 3000
       targetPort: 3000
+---
 
 # -----------------------------
 # Frontend
@@ -79,7 +93,7 @@ spec:
       - name: frontend
         image: ghcr.io/dangal159/quetzal-tv/frontend:latest
         ports:
-        - containerPort: 5173
+        - containerPort: 80
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -93,7 +107,7 @@ spec:
         readinessProbe:
           httpGet:
             path: /
-            port: 5173
+            port: 80
           initialDelaySeconds: 10
           periodSeconds: 10
 ---
@@ -107,5 +121,5 @@ spec:
     app: frontend
   ports:
     - protocol: TCP
-      port: 5173
-      targetPort: 5173
+      port: 80
+      targetPort: 80

@@ -46,6 +46,7 @@ spec:
     - protocol: TCP
       port: 6379
       targetPort: 6379
+---
 
 # -----------------------------
 # DB Server (Auth & Catalog)
@@ -113,6 +114,7 @@ spec:
     - protocol: TCP
       port: 5432
       targetPort: 5432
+---
 
 # -----------------------------
 # Subscription DB
@@ -151,6 +153,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: subscription-db-init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
         readinessProbe:
           exec:
             command: ["pg_isready", "-U", "admin_sub", "-d", "subscription_fx_db"]
@@ -167,6 +172,9 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: subscription-db-pvc
+      - name: subscription-db-init
+        configMap:
+          name: subscription-db-init
 ---
 apiVersion: v1
 kind: Service
@@ -180,6 +188,7 @@ spec:
     - protocol: TCP
       port: 5432
       targetPort: 5432
+---
 
 # -----------------------------
 # Playback DB
@@ -218,6 +227,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: playback-db-init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
         readinessProbe:
           exec:
             command: ["pg_isready", "-U", "playback_user", "-d", "playback_db"]
@@ -234,6 +246,9 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: playback-db-pvc
+      - name: playback-db-init
+        configMap:
+          name: playback-db-init
 ---
 apiVersion: v1
 kind: Service
@@ -247,6 +262,7 @@ spec:
     - protocol: TCP
       port: 5432
       targetPort: 5432
+---
 
 # -----------------------------
 # Notification DB
@@ -285,6 +301,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: notification-db-init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
         readinessProbe:
           exec:
             command: ["pg_isready", "-U", "notification_user", "-d", "notification_db"]
@@ -301,6 +320,9 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: notification-db-pvc
+      - name: notification-db-init
+        configMap:
+          name: notification-db-init
 ---
 apiVersion: v1
 kind: Service

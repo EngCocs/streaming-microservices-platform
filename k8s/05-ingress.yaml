@@ -9,14 +9,14 @@ spec:
   rules:
   - http:
       paths:
-      # Enruta todas las peticiones con prefijo /api (y /docs para swagger) hacia el API Gateway
+      # El frontend nginx sirve la SPA y proxy-strip /api hacia gateway:3000.
       - path: /api
         pathType: Prefix
         backend:
           service:
-            name: gateway
+            name: frontend
             port:
-              number: 3000
+              number: 80
       - path: /docs
         pathType: Prefix
         backend:
@@ -31,4 +31,4 @@ spec:
           service:
             name: frontend
             port:
-              number: 5173
+              number: 80

@@ -16,22 +16,56 @@ spec:
         - sh
         - -c
         - |
+          set -e
           echo "Esperando a que db-server este listo..."
-          sleep 15
-          psql -h db-server -U postgres -c "CREATE DATABASE db_auth;" || true
-          psql -h db-server -U postgres -c "CREATE DATABASE db_catalog;" || true
-          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/001_create_auth_tables.sql
-          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
-          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
-          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
-          psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
-          psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+          until PGPASSWORD=postgres pg_isready -h db-server -U postgres -d postgres; do
+            sleep 2
+          done
+          echo "Esperando a que subscription-db este listo..."
+          until PGPASSWORD=password_sub pg_isready -h subscription-db -U admin_sub -d postgres; do
+            sleep 2
+          done
+          echo "Esperando a que playback-db este listo..."
+          until PGPASSWORD=playback_pass pg_isready -h playback-db -U playback_user -d postgres; do
+            sleep 2
+          done
+          echo "Esperando a que notification-db este listo..."
+          until PGPASSWORD=notification_pass pg_isready -h notification-db -U notification_user -d postgres; do
+            sleep 2
+          done
+
+          PGPASSWORD=postgres psql -h db-server -U postgres -d postgres -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname = 'db_auth'" | grep -q 1 \
+            || PGPASSWORD=postgres psql -h db-server -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE db_auth;"
+          PGPASSWORD=postgres psql -h db-server -U postgres -d postgres -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname = 'db_catalog'" | grep -q 1 \
+            || PGPASSWORD=postgres psql -h db-server -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE db_catalog;"
+          PGPASSWORD=password_sub psql -h subscription-db -U admin_sub -d postgres -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname = 'subscription_fx_db'" | grep -q 1 \
+            || PGPASSWORD=password_sub psql -h subscription-db -U admin_sub -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE subscription_fx_db;"
+          PGPASSWORD=playback_pass psql -h playback-db -U playback_user -d postgres -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname = 'playback_db'" | grep -q 1 \
+            || PGPASSWORD=playback_pass psql -h playback-db -U playback_user -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE playback_db;"
+          PGPASSWORD=notification_pass psql -h notification-db -U notification_user -d postgres -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname = 'notification_db'" | grep -q 1 \
+            || PGPASSWORD=notification_pass psql -h notification-db -U notification_user -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE notification_db;"
+
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/001_create_auth_tables.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+          PGPASSWORD=password_sub psql -h subscription-db -U admin_sub -d subscription_fx_db -v ON_ERROR_STOP=1 -f /subscription_db/001_init.sql
+          PGPASSWORD=playback_pass psql -h playback-db -U playback_user -d playback_db -v ON_ERROR_STOP=1 -f /playback_db/init.sql
+          PGPASSWORD=notification_pass psql -h notification-db -U notification_user -d notification_db -v ON_ERROR_STOP=1 -f /notification_db/init.sql
           echo "Setup completado exitosamente."
         volumeMounts:
         - name: auth-migrations
           mountPath: /auth_migrations
         - name: catalog-seed
           mountPath: /catalog_db
+        - name: subscription-db-init
+          mountPath: /subscription_db
+        - name: playback-db-init
+          mountPath: /playback_db
+        - name: notification-db-init
+          mountPath: /notification_db
       restartPolicy: Never
       volumes:
       - name: auth-migrations
@@ -40,3 +74,12 @@ spec:
       - name: catalog-seed
         configMap:
           name: db-catalog-seed
+      - name: subscription-db-init
+        configMap:
+          name: subscription-db-init
+      - name: playback-db-init
+        configMap:
+          name: playback-db-init
+      - name: notification-db-init
+        configMap:
+          name: notification-db-init

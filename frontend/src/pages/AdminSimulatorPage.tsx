@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
 
-const GATEWAY_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+const GATEWAY_BASE = import.meta.env.VITE_API_URL ?? '/api'
 
 function generateUUID(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

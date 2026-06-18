@@ -23,6 +23,11 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
         ports:
         - containerPort: 50051
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://postgres:postgres@db-server:5432/db_auth"
+        - name: AUTH_SERVICE_PORT
+          value: "50051"
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -53,6 +58,7 @@ spec:
     - protocol: TCP
       port: 50051
       targetPort: 50051
+---
 
 # -----------------------------
 # Catalog Rating Service
@@ -79,6 +85,21 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
         ports:
         - containerPort: 50052
+        env:
+        - name: GRPC_HOST
+          value: "0.0.0.0"
+        - name: GRPC_PORT
+          value: "50052"
+        - name: DB_HOST
+          value: "db-server"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "db_catalog"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD
+          value: "postgres"
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -109,6 +130,7 @@ spec:
     - protocol: TCP
       port: 50052
       targetPort: 50052
+---
 
 # -----------------------------
 # Subscription FX Service
@@ -135,6 +157,25 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
         ports:
         - containerPort: 50053
+        env:
+        - name: GRPC_PORT
+          value: "50053"
+        - name: DB_HOST
+          value: "subscription-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "subscription_fx_db"
+        - name: DB_USER
+          value: "admin_sub"
+        - name: DB_PASSWORD
+          value: "password_sub"
+        - name: REDIS_HOST
+          value: "redis"
+        - name: REDIS_PORT
+          value: "6379"
+        - name: REDIS_DB
+          value: "0"
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -165,6 +206,7 @@ spec:
     - protocol: TCP
       port: 50053
       targetPort: 50053
+---
 
 # -----------------------------
 # Playback Service
@@ -191,6 +233,19 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
         ports:
         - containerPort: 50054
+        env:
+        - name: GRPC_PORT
+          value: "50054"
+        - name: DB_HOST
+          value: "playback-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "playback_db"
+        - name: DB_USER
+          value: "playback_user"
+        - name: DB_PASSWORD
+          value: "playback_pass"
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -221,6 +276,7 @@ spec:
     - protocol: TCP
       port: 50054
       targetPort: 50054
+---
 
 # -----------------------------
 # Notification Service
@@ -247,6 +303,19 @@ spec:
         image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
         ports:
         - containerPort: 50055
+        env:
+        - name: GRPC_PORT
+          value: "50055"
+        - name: DB_HOST
+          value: "notification-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "notification_db"
+        - name: DB_USER
+          value: "notification_user"
+        - name: DB_PASSWORD
+          value: "notification_pass"
         envFrom:
         - configMapRef:
             name: quetxal-config
