@@ -45,9 +45,10 @@ export async function createAdminContent(payload: AdminContentPayload, posterFil
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  return apiRequest<AdminContentResponse>('POST', '/admin/catalog', {
-    body: formData as any, // Cast a 'any' para evitar que TS exija JSON estricto
-  });
+  // Usamos 'client' (Axios) directamente SIN forzar los headers.
+  // El navegador inyectará automáticamente 'multipart/form-data; boundary=---...'
+  const res = await client.post('/admin/catalog', formData);
+  return res.data;
 }
 
 export async function updateAdminContent(contentId: string, payload: AdminContentPayload, posterFile?: File | null, videoFile?: File | null): Promise<AdminContentResponse> {
@@ -56,9 +57,9 @@ export async function updateAdminContent(contentId: string, payload: AdminConten
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  return apiRequest<AdminContentResponse>('PATCH', `/admin/catalog/${contentId}`, {
-    body: formData as any,
-  });
+  // Igual aquí, delegamos el empaquetado al navegador
+  const res = await client.patch(`/admin/catalog/${contentId}`, formData);
+  return res.data;
 }
 
 export function deleteAdminContent(contentId: string): Promise<DeleteContentResponse> {
