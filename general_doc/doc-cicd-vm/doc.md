@@ -445,3 +445,597 @@ auth_service:
 auth_service:
   image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
 ```
+# 10. Arquitectura del Clúster
+
+## 10.1 Distribución física del clúster
+
+El despliegue de **Quetxal TV** se ejecuta sobre un clúster de **Google Kubernetes Engine (GKE)** denominado `quetxal-tv-release`, ubicado en la zona `us-central1-f`. El clúster funciona como la infraestructura de orquestación para los servicios backend, frontend, bases de datos, Redis y componentes de entrada HTTP.
+
+La arquitectura física está compuesta por nodos de Kubernetes administrados por GKE. Cada nodo actúa como una máquina de trabajo donde Kubernetes programa los Pods de la aplicación. En la configuración actual se utilizan nodos dentro del pool por defecto del clúster, distribuyendo los Pods entre ellos para evitar concentrar todos los servicios en una sola instancia.
+
+A nivel operativo, Kubernetes decide en qué nodo colocar cada Pod según la disponibilidad de CPU, memoria y las restricciones definidas en los manifiestos. Esto permite que los microservicios puedan reiniciarse o moverse entre nodos sin cambiar la forma en que se comunican, ya que el descubrimiento interno se realiza mediante objetos `Service`.
+
+## 10.2 Distribución lógica del clúster
+
+La aplicación se despliega dentro del namespace:
+
+```text
+quetxal-tv-prod
+```
+
+Este namespace permite aislar los objetos de producción del resto de recursos del clúster. Dentro de este espacio se agrupan los siguientes componentes:
+
+* Frontend React servido con Nginx.
+* API Gateway desarrollado en TypeScript/NestJS.
+* Microservicio de autenticación.
+* Microservicio de catálogo y calificaciones.
+* Microservicio de suscripciones y tipo de cambio.
+* Microservicio de reproducción.
+* Microservicio de notificaciones.
+* Bases de datos PostgreSQL.
+* Redis.
+* Job de inicialización de base de datos.
+* Ingress para exposición externa HTTP.
+
+La distribución lógica sigue una arquitectura de microservicios, donde el usuario externo no accede directamente a los microservicios internos. El tráfico entra por el `Ingress`, llega al frontend y al API Gateway, y desde allí se enruta hacia los servicios internos mediante comunicación HTTP o gRPC.
+
+## 10.3 Asignación de recursos de CPU y memoria por Pod
+
+Los Pods de aplicación utilizan asignación explícita de recursos mediante `requests` y `limits`. Esto permite que Kubernetes pueda programar los Pods de forma predecible y evitar que un servicio consuma todos los recursos del nodo.
+
+La estructura general aplicada a los Pods de aplicación es:
+
+```yaml
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+```
+
+En esta configuración:
+
+* `requests.cpu: 100m` indica que el Pod solicita al menos 0.1 CPU.
+* `requests.memory: 128Mi` indica que el Pod necesita al menos 128 MiB de memoria.
+* `limits.cpu: 250m` limita el uso máximo a 0.25 CPU.
+* `limits.memory: 256Mi` limita el uso máximo de memoria a 256 MiB.
+
+Esta política evita sobreconsumo de recursos y permite mantener estabilidad durante escenarios de carga moderada, reinicios o despliegues progresivos.
+
+## 10.4 Mapeo de microservicios por Pod
+
+La solución se divide en Pods especializados según responsabilidad funcional.
+
+| Componente               | Tecnología principal | Tipo de Pod                     | Responsabilidad                                                    |
+| ------------------------ | -------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| `frontend`               | React + Nginx        | Deployment                      | Servir la aplicación web y enrutar `/api` hacia el gateway         |
+| `gateway`                | TypeScript / NestJS  | Deployment                      | Exponer API HTTP pública y comunicarse con microservicios internos |
+| `auth-service`           | TypeScript / NestJS  | Deployment                      | Registro, login, perfiles y validación de usuarios                 |
+| `catalog-rating-service` | Python               | Deployment                      | Catálogo, búsqueda, detalle de contenido y calificaciones          |
+| `subscription-service`   | Go                   | Deployment                      | Planes, suscripciones, conversión de moneda y cache Redis          |
+| `playback-service`       | TypeScript           | Deployment                      | Progreso de reproducción y contenido reciente                      |
+| `notification-service`   | TypeScript           | Deployment                      | Notificaciones por registro, recibos, contenido y correo           |
+| `db-server`              | PostgreSQL           | Deployment/Pod de base de datos | Base de datos principal para auth y catálogo                       |
+| `subscription-db`        | PostgreSQL           | Deployment/Pod de base de datos | Base de datos de suscripciones                                     |
+| `playback-db`            | PostgreSQL           | Deployment/Pod de base de datos | Base de datos de reproducción                                      |
+| `notification-db`        | PostgreSQL           | Deployment/Pod de base de datos | Base de datos de notificaciones                                    |
+| `redis`                  | Redis                | Deployment/Pod                  | Cache de tipo de cambio y datos temporales                         |
+
+## 7.5 Interacción con herramientas perimetrales
+
+La interacción externa inicia en el `Ingress`, que recibe el tráfico HTTP público. El Ingress enruta las solicitudes de la siguiente manera:
+
+```text
+Usuario externo
+    ↓
+Ingress
+    ↓
+Frontend Nginx
+    ↓
+/api/* → API Gateway
+    ↓
+Microservicios internos por ClusterIP/gRPC
+```
+
+El frontend sirve la SPA de React y usa Nginx como proxy para las rutas `/api`. El API Gateway concentra las rutas públicas y protege las operaciones mediante autenticación y validación de roles. Los microservicios internos no se exponen directamente al exterior.
+
+El API Gateway se comunica con los microservicios mediante nombres DNS internos de Kubernetes. Por ejemplo:
+
+```text
+auth-service:50051
+catalog-rating-service:50052
+subscription-service:50053
+playback-service:50054
+notification-service:50055
+```
+
+Este diseño evita exponer puertos internos y centraliza la seguridad en el API Gateway.
+
+---
+
+# 11. Manifiestos y Configuraciones de Objetos de Kubernetes
+
+## 11.1 Deployments
+
+Los `Deployments` se utilizan para administrar el ciclo de vida de los Pods de aplicación. Su función principal es mantener el número deseado de réplicas, aplicar actualizaciones progresivas y permitir rollback en caso de errores.
+
+En Quetxal TV, los microservicios principales se definen como `Deployment` para asegurar disponibilidad y reinicio automático ante fallos.
+
+Estructura base:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: ghcr.io/organizacion/quetzal-tv/gateway:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+```
+
+La estrategia con `replicas: 2` permite que exista más de una instancia del servicio. Esto reduce el riesgo de indisponibilidad cuando un Pod se reinicia o se actualiza.
+
+## 11.2 Services: ClusterIP vs NodePort vs LoadBalancer
+
+Los `Services` permiten que los Pods se comuniquen usando nombres estables, aunque las IPs internas de los Pods cambien. En esta arquitectura se utiliza principalmente `ClusterIP`.
+
+### ClusterIP
+
+`ClusterIP` expone el servicio únicamente dentro del clúster. Es la opción usada para microservicios internos, bases de datos y Redis.
+
+Ejemplo:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-rating-service
+  namespace: quetxal-tv-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: catalog-rating-service
+  ports:
+    - name: grpc
+      port: 50052
+      targetPort: 50052
+```
+
+Se utiliza `ClusterIP` porque los microservicios no deben ser accedidos directamente desde internet. El único punto de entrada externo es el Ingress.
+
+### NodePort
+
+`NodePort` abre un puerto en cada nodo del clúster. No se utiliza como mecanismo principal porque expone servicios de forma menos controlada y dificulta la administración centralizada del tráfico.
+
+### LoadBalancer
+
+`LoadBalancer` crea un balanceador externo para un Service. No se utiliza por cada microservicio porque aumentaría superficie de exposición, costo y complejidad. En su lugar, se centraliza el acceso externo mediante `Ingress`.
+
+### Ingress
+
+El `Ingress` expone rutas HTTP públicas y dirige tráfico hacia Services internos.
+
+Ejemplo base:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quetxal-ingress
+  namespace: quetxal-tv-prod
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+          - path: /docs
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+```
+
+El frontend Nginx recibe `/api` y lo redirige internamente al API Gateway.
+
+## 11.3 ConfigMaps
+
+Los `ConfigMaps` se utilizan para manejar configuración no sensible. En este proyecto se emplean para variables como nombres de host internos, puertos, modo de ejecución y nombres de buckets.
+
+Ejemplo:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: quetxal-config
+  namespace: quetxal-tv-prod
+data:
+  NODE_ENV: "production"
+  CORS_ORIGIN: "http://8.232.127.115"
+  GCS_MEDIA_BUCKET: "quetxal-tv-media-project-id"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+```
+
+Estas variables no contienen contraseñas ni tokens. Su objetivo es desacoplar la configuración del código fuente.
+
+## 8.4 Secrets
+
+Los `Secrets` se utilizan para información sensible, como contraseñas, tokens, claves JWT, credenciales SMTP o strings de conexión con password.
+
+Estructura base sin credenciales explícitas:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: quetxal-secrets
+  namespace: quetxal-tv-prod
+type: Opaque
+stringData:
+  JWT_SECRET: "REEMPLAZAR_EN_CLUSTER"
+  AUTH_DATABASE_URL: "REEMPLAZAR_EN_CLUSTER"
+```
+
+Los Secrets no deben escribirse con valores reales en repositorios públicos. En un ambiente real, se crean mediante comandos seguros o mediante el pipeline de CI/CD usando secretos del proveedor.
+
+Ejemplo de consumo dentro de un Deployment:
+
+```yaml
+envFrom:
+  - configMapRef:
+      name: quetxal-config
+  - secretRef:
+      name: quetxal-secrets
+```
+
+De esta forma, el contenedor recibe las variables en tiempo de ejecución sin que el código tenga credenciales hardcodeadas.
+
+---
+
+# 12. Estrategia Operativa de Despliegue Zero-Downtime
+
+## 12.1 Rollout estándar
+
+Kubernetes administra actualizaciones de Deployments mediante rollouts. Un rollout crea progresivamente nuevos Pods con la versión actualizada de la imagen o configuración y elimina los Pods antiguos cuando los nuevos están listos.
+
+El objetivo es evitar interrupciones mientras se despliegan nuevas versiones de los servicios.
+
+La estrategia utilizada es:
+
+```yaml
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+```
+
+## 12.2 Estrategia RollingUpdate
+
+La estrategia `RollingUpdate` actualiza los Pods de forma progresiva. En lugar de apagar todos los Pods y luego iniciar los nuevos, Kubernetes crea Pods nuevos gradualmente y espera que estén listos antes de retirar los antiguos.
+
+Esto es especialmente importante en Quetxal TV porque los usuarios deben seguir navegando el catálogo, consultando planes y consumiendo contenido durante una actualización.
+
+## 12.3 Parámetro maxSurge
+
+`maxSurge` define cuántos Pods adicionales se pueden crear por encima del número deseado de réplicas durante una actualización.
+
+Con:
+
+```yaml
+replicas: 2
+maxSurge: 1
+```
+
+Kubernetes puede tener temporalmente:
+
+```text
+2 Pods deseados + 1 Pod adicional = 3 Pods durante el rollout
+```
+
+Esto permite iniciar una nueva versión sin apagar inmediatamente la versión anterior.
+
+Ejemplo conceptual:
+
+```text
+Estado inicial:
+Pod A v1    Ready
+Pod B v1    Ready
+
+Durante rollout:
+Pod A v1    Ready
+Pod B v1    Ready
+Pod C v2    Creating/Ready
+
+Cuando Pod C v2 está Ready:
+Pod A v1 se elimina
+Pod D v2 se crea
+```
+
+## 12.4 Parámetro maxUnavailable
+
+`maxUnavailable` define cuántos Pods pueden estar no disponibles durante el proceso de actualización.
+
+Con:
+
+```yaml
+maxUnavailable: 0
+```
+
+Kubernetes no debe dejar fuera de servicio ningún Pod requerido mientras actualiza. Esto garantiza que siempre exista al menos el número deseado de Pods disponibles antes de retirar instancias antiguas.
+
+Matemáticamente, con `replicas = 2`:
+
+```text
+Pods mínimos disponibles = replicas - maxUnavailable
+Pods mínimos disponibles = 2 - 0
+Pods mínimos disponibles = 2
+```
+
+Por lo tanto, durante el despliegue, Kubernetes debe mantener al menos dos Pods disponibles.
+
+## 12.5 Beneficio para contenido multimedia
+
+Esta estrategia reduce interrupciones porque los servicios críticos no son reemplazados todos al mismo tiempo. Mientras un Pod nuevo se inicializa, los Pods antiguos continúan atendiendo tráfico.
+
+Esto es útil para:
+
+* Mantener disponible el catálogo.
+* Evitar cortes en consultas de suscripción.
+* Mantener operativas rutas de reproducción.
+* Evitar fallos visibles durante despliegues del gateway o frontend.
+* Permitir rollback si la nueva versión falla.
+
+## 12.6 Rollback automatizado
+
+El rollback permite volver a una versión anterior cuando un despliegue falla. Kubernetes guarda historial de revisiones del Deployment mediante:
+
+```yaml
+revisionHistoryLimit: 5
+```
+
+Esto permite conservar versiones anteriores para reversión.
+
+El flujo esperado en el pipeline de CD es:
+
+```text
+1. Se aplica nueva versión con kubectl apply -k k8s.
+2. Kubernetes inicia rollout.
+3. El pipeline ejecuta kubectl rollout status.
+4. Si los Pods quedan en CrashLoopBackOff o no pasan readinessProbe, el rollout falla.
+5. El pipeline ejecuta kubectl rollout undo.
+6. Kubernetes restaura la última versión estable.
+```
+
+Ejemplo de comando de verificación:
+
+```bash
+kubectl rollout status deployment/gateway -n quetxal-tv-prod --timeout=300s
+```
+
+Ejemplo de rollback:
+
+```bash
+kubectl rollout undo deployment/gateway -n quetxal-tv-prod
+```
+
+En un pipeline de GitHub Actions, el flujo puede representarse así:
+
+```yaml
+- name: Apply Kubernetes manifests
+  run: kubectl apply -k k8s
+
+- name: Verify gateway rollout
+  run: kubectl rollout status deployment/gateway -n quetxal-tv-prod --timeout=300s
+
+- name: Rollback gateway on failure
+  if: failure()
+  run: kubectl rollout undo deployment/gateway -n quetxal-tv-prod
+```
+
+Este proceso permite que si una nueva imagen del gateway, frontend o microservicio falla al iniciar, el sistema pueda regresar automáticamente a la versión anterior.
+
+---
+
+# 13. Monitoreo de Salud de la Aplicación
+
+## 13.1 Health Checks en Kubernetes
+
+Kubernetes utiliza sondas para conocer el estado real de los contenedores. Estas sondas permiten reiniciar servicios defectuosos o retirar temporalmente Pods que todavía no están listos para recibir tráfico.
+
+Las dos sondas principales utilizadas son:
+
+* `livenessProbe`
+* `readinessProbe`
+
+## 13.2 Liveness Probe
+
+La `livenessProbe` determina si un contenedor sigue vivo. Si esta sonda falla repetidamente, Kubernetes considera que el contenedor está en un estado defectuoso y lo reinicia.
+
+Esto es útil cuando un proceso queda colgado, deja de responder o entra en un estado inválido.
+
+Ejemplo para un servicio HTTP:
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /docs
+    port: 3000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+```
+
+Interpretación:
+
+* `initialDelaySeconds: 30`: espera 30 segundos antes de empezar a revisar.
+* `periodSeconds: 10`: revisa cada 10 segundos.
+* `timeoutSeconds: 2`: espera hasta 2 segundos por respuesta.
+* `failureThreshold: 3`: si falla 3 veces, reinicia el contenedor.
+
+## 13.3 Readiness Probe
+
+La `readinessProbe` determina si un Pod está listo para recibir tráfico. Si falla, Kubernetes no destruye el Pod inmediatamente, pero lo retira de los endpoints del Service para que no reciba tráfico real.
+
+Ejemplo:
+
+```yaml
+readinessProbe:
+  httpGet:
+    path: /docs
+    port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+```
+
+Esta sonda es clave para despliegues zero-downtime porque Kubernetes solo envía tráfico a Pods que ya están listos.
+
+## 13.4 Health Checks del frontend
+
+El frontend se sirve mediante Nginx en el puerto 80. Su health check consulta la raíz `/`.
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /
+    port: 80
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 80
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+```
+
+Con esto Kubernetes valida que Nginx esté sirviendo la SPA antes de enviar tráfico al frontend.
+
+## 13.5 Health Checks del API Gateway
+
+El API Gateway expone rutas HTTP. Para validar su disponibilidad se utiliza una ruta HTTP como `/docs`.
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /docs
+    port: 3000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /docs
+    port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+```
+
+Esto permite comprobar que la aplicación NestJS inició correctamente y que el servidor HTTP está respondiendo.
+
+## 13.6 Health Checks de microservicios gRPC
+
+Los microservicios internos trabajan principalmente por gRPC. Para ellos se pueden utilizar sondas TCP sobre el puerto del servicio.
+
+Ejemplo:
+
+```yaml
+livenessProbe:
+  tcpSocket:
+    port: 50052
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+readinessProbe:
+  tcpSocket:
+    port: 50052
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+```
+
+Este tipo de sonda valida que el puerto gRPC esté abierto y que el proceso esté escuchando conexiones.
+
+## 13.7 Diferencia práctica entre Liveness y Readiness
+
+| Sonda           | Pregunta que responde                  | Acción de Kubernetes               |
+| --------------- | -------------------------------------- | ---------------------------------- |
+| Liveness Probe  | ¿El contenedor sigue vivo?             | Reinicia el contenedor si falla    |
+| Readiness Probe | ¿El contenedor puede recibir tráfico?  | Retira el Pod del Service si falla |
+| Startup Probe   | ¿La aplicación ya terminó de arrancar? | Protege apps con arranque lento    |
+
+En Quetxal TV, las sondas `livenessProbe` y `readinessProbe` permiten que Kubernetes detecte errores automáticamente y evite enviar tráfico a Pods que aún no están listos.
+
+## 13.8 Impacto operativo
+
+La configuración de health checks mejora la operación del sistema porque:
+
+* Reduce fallos visibles para el usuario.
+* Permite reinicio automático de Pods colgados.
+* Evita que el Ingress enrute tráfico hacia Pods no listos.
+* Hace más seguro el RollingUpdate.
+* Permite que el rollback automático tenga una señal clara para detectar fallos.
+* Mejora la confiabilidad del consumo de contenido multimedia y consultas del catálogo.
+
+En conjunto, los Deployments, Services, ConfigMaps, Secrets, RollingUpdate, rollback y health checks forman una estrategia de despliegue robusta para operar Quetxal TV en Kubernetes.
