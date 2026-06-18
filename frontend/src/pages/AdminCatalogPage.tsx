@@ -77,6 +77,10 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [scheduleContentId, setScheduleContentId] = useState(contentId ?? '')
   const [scheduleDate, setScheduleDate] = useState('')
+  
+  // Nuevos estados para capturar los archivos físicos
+  const [posterFile, setPosterFile] = useState<File | null>(null)
+  const [videoFile, setVideoFile] = useState<File | null>(null)
 
   const showToast = (msg: string, type: Toast['type']) => {
     setToast({ msg, type })
@@ -102,7 +106,13 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
   }
 
   useEffect(() => {
-    if (mode === 'create') { setForm(emptyForm); setLoading(false); return }
+    if (mode === 'create') { 
+      setForm(emptyForm)
+      setPosterFile(null)
+      setVideoFile(null)
+      setLoading(false)
+      return 
+    }
     if (mode === 'list') { void loadList(); return }
 
     const load = async () => {
@@ -119,6 +129,8 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
           setScheduleContentId(targetId)
           setForm(toForm(res.content))
           setScheduleDate(toDateTimeLocal(res.content.publishedAt))
+          setPosterFile(null)
+          setVideoFile(null)
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'No se pudo cargar el contenido.')
@@ -199,11 +211,12 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
     setError('')
     try {
       const payload = toPayload(form)
+      // Se envian los archivos fisicos a la nueva funcion
       if (mode === 'edit' && contentId) {
-        await updateAdminContent(contentId, payload)
+        await updateAdminContent(contentId, payload, posterFile, videoFile)
         showToast('Contenido actualizado correctamente.', 'success')
       } else {
-        const res = await createAdminContent(payload)
+        const res = await createAdminContent(payload, posterFile, videoFile)
         showToast('Contenido creado correctamente.', 'success')
         navigate(`/admin/catalog/${res.content.contentId}/edit`, { replace: true })
       }
@@ -409,8 +422,17 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
         <AdminField label="Duración en minutos"><input className="form-input" type="number" min="1" value={form.durationMinutes} onChange={e => handleFormChange('durationMinutes', e.target.value)} /></AdminField>
         <AdminField label="Clasificación"><input className="form-input" value={form.ageRating} onChange={e => handleFormChange('ageRating', e.target.value)} placeholder="PG-13" /></AdminField>
         <AdminField label="Fecha visible"><input className="form-input" type="datetime-local" value={form.publishedAt} onChange={e => handleFormChange('publishedAt', e.target.value)} /></AdminField>
-        <AdminField label="poster_url"><input className="form-input" value={form.posterUrl} onChange={e => handleFormChange('posterUrl', e.target.value)} placeholder="https://..." /></AdminField>
-        <AdminField label="video_url"><input className="form-input" value={form.videoUrl} onChange={e => handleFormChange('videoUrl', e.target.value)} placeholder="https://..." /></AdminField>
+        
+        {/* Nuevos campos para archivos */}
+        <AdminField label="Portada (Imagen)">
+          <input className="form-input" type="file" accept="image/*" onChange={e => setPosterFile(e.target.files?.[0] || null)} />
+          {form.posterUrl && <p className="text-sm text-muted" style={{ marginTop: '0.5rem' }}>Actual: <a href={form.posterUrl} target="_blank" rel="noreferrer">Ver imagen</a></p>}
+        </AdminField>
+        <AdminField label="Video (MP4, WebM)">
+          <input className="form-input" type="file" accept="video/mp4,video/webm" onChange={e => setVideoFile(e.target.files?.[0] || null)} />
+          {form.videoUrl && <p className="text-sm text-muted" style={{ marginTop: '0.5rem' }}>Actual: <a href={form.videoUrl} target="_blank" rel="noreferrer">Ver video</a></p>}
+        </AdminField>
+
         <AdminField label="Categorías"><input className="form-input" value={form.categoriesText} onChange={e => handleFormChange('categoriesText', e.target.value)} placeholder="Destacados, Familia" /></AdminField>
         <AdminField label="Géneros"><input className="form-input" value={form.genresText} onChange={e => handleFormChange('genresText', e.target.value)} placeholder="Drama, Aventura" /></AdminField>
         <div className="admin-form-full">{renderCastEditor()}</div>
@@ -591,7 +613,6 @@ function toPayload(form: FormState): AdminContentPayload {
 function parseCsv(value: string): string[] {
   return value.split(',').map(item => item.trim()).filter(Boolean)
 }
-
 
 function normalizeStatus(value: unknown): AdminContentStatus {
   if (typeof value === 'number') return value as AdminContentStatus
