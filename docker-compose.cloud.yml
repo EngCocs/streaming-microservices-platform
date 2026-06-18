@@ -206,7 +206,7 @@ services:
       VITE_API_URL: ${VITE_API_URL}
       VITE_DEFAULT_CURRENCY: ${VITE_DEFAULT_CURRENCY:-GTQ}
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - gateway
     networks:
