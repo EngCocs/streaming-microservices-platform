@@ -1,0 +1,314 @@
+name: Release - Kubernetes GKE
+
+on:
+  push:
+    branches:
+      - "release/v*.*.*"
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release version without v prefix, for example 1.0.0"
+        required: false
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/dangal159/quetzal-tv
+  PROJECT_ID: project-4b24b3bf-1e2c-41b8-b73
+  GKE_CLUSTER: quetxal-tv-release
+  GKE_ZONE: us-central1-f
+  K8S_NAMESPACE: quetxal-tv-prod
+  PUBLIC_BASE_URL: http://8.232.127.115
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  prepare-release:
+    name: Prepare release version
+    runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.release.outputs.release_version }}
+
+    steps:
+      - name: Resolve and validate release version
+        id: release
+        run: |
+          set -euo pipefail
+
+          raw_version="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_version }}" ]; then
+            raw_version="${{ inputs.release_version }}"
+          fi
+
+          case "${raw_version}" in
+            release/v*) release_version="${raw_version#release/v}" ;;
+            v*) release_version="${raw_version#v}" ;;
+            *) release_version="${raw_version}" ;;
+          esac
+
+          if ! echo "${release_version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Release version must match X.Y.Z. Current value: ${release_version}"
+            exit 1
+          fi
+
+          echo "RELEASE_VERSION=${release_version}"
+          echo "release_version=${release_version}" >> "${GITHUB_OUTPUT}"
+
+  build-and-push:
+    name: Build and push release images
+    runs-on: ubuntu-latest
+    needs: prepare-release
+    env:
+      RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: frontend
+            context: frontend
+          - image: gateway
+            context: gateway
+          - image: auth-service
+            context: auth_service
+          - image: catalog-rating-service
+            context: catalog_rating_service
+          - image: subscription-service
+            context: subscription-fx-service
+          - image: playback-service
+            context: playback_notification_service/service_playback/backend
+          - image: notification-service
+            context: playback_notification_service/service_notification/backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show image tags
+        run: |
+          echo "Release version: ${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/${{ matrix.image }}:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/${{ matrix.image }}:latest"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.RELEASE_VERSION }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:latest
+          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:latest
+          cache-to: type=inline
+
+  deploy-gke:
+    name: Deploy release to GKE
+    runs-on: ubuntu-latest
+    needs:
+      - prepare-release
+      - build-and-push
+    environment: release
+    env:
+      RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show release context
+        run: |
+          echo "Release version: ${RELEASE_VERSION}"
+          echo "GitHub SHA: ${GITHUB_SHA}"
+          echo "Namespace: ${K8S_NAMESPACE}"
+          echo "Public base URL: ${PUBLIC_BASE_URL}"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Get GKE credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_ZONE }}
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Apply Kubernetes manifests
+        run: |
+          set -euo pipefail
+          kubectl apply -k k8s
+
+      - name: Pin deployments to release version and force rollout template change
+        run: |
+          set -euo pipefail
+
+          declare -A images=(
+            [frontend]="${IMAGE_PREFIX}/frontend:${RELEASE_VERSION}"
+            [gateway]="${IMAGE_PREFIX}/gateway:${RELEASE_VERSION}"
+            [auth-service]="${IMAGE_PREFIX}/auth-service:${RELEASE_VERSION}"
+            [catalog-rating-service]="${IMAGE_PREFIX}/catalog-rating-service:${RELEASE_VERSION}"
+            [subscription-service]="${IMAGE_PREFIX}/subscription-service:${RELEASE_VERSION}"
+            [playback-service]="${IMAGE_PREFIX}/playback-service:${RELEASE_VERSION}"
+            [notification-service]="${IMAGE_PREFIX}/notification-service:${RELEASE_VERSION}"
+          )
+
+          deployments=(
+            frontend
+            gateway
+            auth-service
+            catalog-rating-service
+            subscription-service
+            playback-service
+            notification-service
+          )
+
+          for deployment in "${deployments[@]}"; do
+            image="${images[$deployment]}"
+            echo "Setting deployment/${deployment} to ${image}"
+            kubectl set image "deployment/${deployment}" "${deployment}=${image}" -n "${K8S_NAMESPACE}"
+            kubectl patch "deployment/${deployment}" -n "${K8S_NAMESPACE}" --type merge \
+              -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"release-version\":\"${RELEASE_VERSION}\",\"github-sha\":\"${GITHUB_SHA}\"}}}}}"
+          done
+
+      - name: Validate rollout and image version
+        run: |
+          set -euo pipefail
+
+          deployments=(
+            frontend
+            gateway
+            auth-service
+            catalog-rating-service
+            subscription-service
+            playback-service
+            notification-service
+          )
+
+          failed=()
+
+          # rollout status verifies the rolling update reaches Ready state.
+          for deployment in "${deployments[@]}"; do
+            echo "Checking rollout for ${deployment}..."
+            if ! kubectl rollout status "deployment/${deployment}" -n "${K8S_NAMESPACE}" --timeout=300s; then
+              failed+=("${deployment}")
+            fi
+          done
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Rollout failed for: ${failed[*]}"
+            for deployment in "${failed[@]}"; do
+              echo "Rolling back ${deployment}..."
+              kubectl rollout undo "deployment/${deployment}" -n "${K8S_NAMESPACE}"
+              kubectl rollout status "deployment/${deployment}" -n "${K8S_NAMESPACE}" --timeout=180s
+            done
+            echo "::error::Automatic rollback completed. Failing workflow to preserve release evidence."
+            exit 1
+          fi
+
+          # Do not trust rollout status alone; verify the Pod template uses the immutable release version.
+          for deployment in "${deployments[@]}"; do
+            images="$(kubectl get "deployment/${deployment}" -n "${K8S_NAMESPACE}" -o jsonpath='{.spec.template.spec.containers[*].image}')"
+            echo "deployment/${deployment} images: ${images}"
+            if echo "${images}" | grep -q ':latest'; then
+              echo "::error::deployment/${deployment} still references :latest"
+              kubectl rollout undo "deployment/${deployment}" -n "${K8S_NAMESPACE}"
+              kubectl rollout status "deployment/${deployment}" -n "${K8S_NAMESPACE}" --timeout=180s
+              exit 1
+            fi
+            if [[ " ${images} " != *":${RELEASE_VERSION} "* ]]; then
+              echo "::error::deployment/${deployment} is not pinned to :${RELEASE_VERSION}"
+              kubectl rollout undo "deployment/${deployment}" -n "${K8S_NAMESPACE}"
+              kubectl rollout status "deployment/${deployment}" -n "${K8S_NAMESPACE}" --timeout=180s
+              exit 1
+            fi
+          done
+
+      - name: Smoke tests and targeted rollback
+        run: |
+          set -euo pipefail
+
+          rollback_deployments() {
+            local reason="$1"
+            shift
+            echo "::error::${reason}"
+            for deployment in "$@"; do
+              echo "Rolling back ${deployment}..."
+              kubectl rollout undo "deployment/${deployment}" -n "${K8S_NAMESPACE}"
+              kubectl rollout status "deployment/${deployment}" -n "${K8S_NAMESPACE}" --timeout=180s
+            done
+            exit 1
+          }
+
+          echo "Smoke test: frontend /"
+          curl --fail --silent --show-error --max-time 20 "${PUBLIC_BASE_URL}/" > /tmp/frontend.html \
+            || rollback_deployments "Frontend smoke test failed" frontend
+
+          echo "Smoke test: gateway /docs"
+          curl --fail --silent --show-error --max-time 20 "${PUBLIC_BASE_URL}/docs" > /tmp/docs.json \
+            || rollback_deployments "Gateway docs smoke test failed" gateway
+
+          echo "Smoke test: /api/catalog"
+          curl --fail --silent --show-error --max-time 20 "${PUBLIC_BASE_URL}/api/catalog" > /tmp/catalog.json \
+            || rollback_deployments "Catalog smoke test failed" frontend gateway catalog-rating-service
+
+          first_id="$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path('/tmp/catalog.json').read_text(encoding='utf-8'))
+          candidates = []
+
+          def visit(value):
+              if isinstance(value, list):
+                  candidates.extend(item for item in value if isinstance(item, dict))
+              elif isinstance(value, dict):
+                  for key in ('items', 'data', 'contents', 'catalog', 'results'):
+                      if key in value:
+                          visit(value[key])
+
+          visit(data)
+          for item in candidates:
+              content_id = item.get('contentId') or item.get('content_id') or item.get('id')
+              if content_id:
+                  print(content_id)
+                  raise SystemExit(0)
+          raise SystemExit(1)
+          PY
+          )" || rollback_deployments "Catalog is empty or does not expose a content id" frontend gateway catalog-rating-service
+
+          echo "Smoke test: /api/catalog/${first_id}"
+          curl --fail --silent --show-error --max-time 20 "${PUBLIC_BASE_URL}/api/catalog/${first_id}" > /tmp/catalog-detail.json \
+            || rollback_deployments "Catalog detail smoke test failed for ${first_id}" frontend gateway catalog-rating-service
+
+          echo "Smoke test: /api/plans?currency=GTQ"
+          curl --fail --silent --show-error --max-time 20 "${PUBLIC_BASE_URL}/api/plans?currency=GTQ" > /tmp/plans.json \
+            || rollback_deployments "Plans smoke test failed" gateway subscription-service
+
+          echo "Smoke tests completed successfully."
+
+      - name: Show release image references
+        if: always()
+        run: |
+          echo "Release version: ${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/frontend:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/gateway:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/auth-service:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/catalog-rating-service:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/subscription-service:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/playback-service:${RELEASE_VERSION}"
+          echo "${IMAGE_PREFIX}/notification-service:${RELEASE_VERSION}"
