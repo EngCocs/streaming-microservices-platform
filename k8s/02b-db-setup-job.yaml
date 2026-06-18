@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shared-db-setup
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+      - name: setup
+        image: postgres:15-alpine
+        env:
+        - name: PGPASSWORD
+          value: "postgres"
+        command:
+        - sh
+        - -c
+        - |
+          echo "Esperando a que db-server este listo..."
+          sleep 15
+          psql -h db-server -U postgres -c "CREATE DATABASE db_auth;" || true
+          psql -h db-server -U postgres -c "CREATE DATABASE db_catalog;" || true
+          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/001_create_auth_tables.sql
+          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
+          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
+          psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+          psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
+          psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+          echo "Setup completado exitosamente."
+        volumeMounts:
+        - name: auth-migrations
+          mountPath: /auth_migrations
+        - name: catalog-seed
+          mountPath: /catalog_db
+      restartPolicy: Never
+      volumes:
+      - name: auth-migrations
+        configMap:
+          name: db-auth-migrations
+      - name: catalog-seed
+        configMap:
+          name: db-catalog-seed

@@ -77,15 +77,13 @@ spec:
           value: "postgres"
         - name: POSTGRES_DB
           value: "postgres"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
         ports:
         - containerPort: 5432
         volumeMounts:
         - name: db-data
           mountPath: /var/lib/postgresql/data
-        # Requiere crear un ConfigMap llamado 'db-init-scripts' con el contenido de init.sql
-        #- name: init-scripts
-        #  mountPath: /docker-entrypoint-initdb.d/init.sql
-        #  subPath: init.sql
         readinessProbe:
           exec:
             command: ["pg_isready", "-U", "postgres"]
@@ -102,9 +100,6 @@ spec:
       - name: db-data
         persistentVolumeClaim:
           claimName: db-server-pvc
-      #- name: init-scripts
-      #  configMap:
-      #    name: db-init-scripts
 ---
 apiVersion: v1
 kind: Service
@@ -149,6 +144,8 @@ spec:
           value: "password_sub"
         - name: POSTGRES_DB
           value: "subscription_fx_db"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
         ports:
         - containerPort: 5432
         volumeMounts:
@@ -214,6 +211,8 @@ spec:
           value: "playback_pass"
         - name: POSTGRES_DB
           value: "playback_db"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
         ports:
         - containerPort: 5432
         volumeMounts:
@@ -279,6 +278,8 @@ spec:
           value: "notification_pass"
         - name: POSTGRES_DB
           value: "notification_db"
+        - name: PGDATA
+          value: "/var/lib/postgresql/data/pgdata"
         ports:
         - containerPort: 5432
         volumeMounts:

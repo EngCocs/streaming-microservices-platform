@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
       - name: auth-service
-        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/auth-service:v2.0.0
+        image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
         ports:
         - containerPort: 50051
         envFrom:
@@ -72,7 +72,7 @@ spec:
     spec:
       containers:
       - name: catalog-rating-service
-        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/catalog-service:v2.0.0
+        image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
         ports:
         - containerPort: 50052
         envFrom:
@@ -126,7 +126,7 @@ spec:
     spec:
       containers:
       - name: subscription-service
-        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/subscription-service:v2.0.0
+        image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
         ports:
         - containerPort: 50053
         envFrom:
@@ -180,7 +180,7 @@ spec:
     spec:
       containers:
       - name: playback-service
-        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/playback-service:v2.0.0
+        image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
         ports:
         - containerPort: 50054
         envFrom:
@@ -234,7 +234,7 @@ spec:
     spec:
       containers:
       - name: notification-service
-        image: us-central1-docker.pkg.dev/project-4b24b3bf-1e2c-41b8-b73/quetxal-tv/notification-service:v2.0.0
+        image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
         ports:
         - containerPort: 50055
         envFrom:
