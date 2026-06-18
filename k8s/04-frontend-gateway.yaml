@@ -16,6 +16,8 @@ spec:
       labels:
         app: gateway
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: gateway
         image: ghcr.io/dangal159/quetzal-tv/gateway:latest
@@ -71,6 +73,8 @@ spec:
       labels:
         app: frontend
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: frontend
         image: ghcr.io/dangal159/quetzal-tv/frontend:latest

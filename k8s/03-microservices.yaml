@@ -16,6 +16,8 @@ spec:
       labels:
         app: auth-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: auth-service
         image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
@@ -70,6 +72,8 @@ spec:
       labels:
         app: catalog-rating-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: catalog-rating-service
         image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
@@ -124,6 +128,8 @@ spec:
       labels:
         app: subscription-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: subscription-service
         image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
@@ -178,6 +184,8 @@ spec:
       labels:
         app: playback-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: playback-service
         image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
@@ -232,6 +240,8 @@ spec:
       labels:
         app: notification-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: notification-service
         image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
