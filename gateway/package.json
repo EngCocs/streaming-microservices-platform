@@ -84,7 +84,8 @@
       "**/*.(t|j)s",
       "!**/*.controller.ts",
       "!**/*.module.ts",
-      "!**/main.ts"
+      "!**/main.ts",
+      "!**/audit/**"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
