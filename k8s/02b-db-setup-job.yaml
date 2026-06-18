@@ -49,7 +49,10 @@ spec:
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/005_create_audit.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit_fix.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
           PGPASSWORD=password_sub psql -h subscription-db -U admin_sub -d subscription_fx_db -v ON_ERROR_STOP=1 -f /subscription_db/001_init.sql
           PGPASSWORD=playback_pass psql -h playback-db -U playback_user -d playback_db -v ON_ERROR_STOP=1 -f /playback_db/init.sql
