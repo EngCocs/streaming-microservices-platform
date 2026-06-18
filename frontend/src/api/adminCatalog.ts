@@ -45,10 +45,22 @@ export async function createAdminContent(payload: AdminContentPayload, posterFil
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  // Usamos 'client' (Axios) directamente SIN forzar los headers.
-  // El navegador inyectará automáticamente 'multipart/form-data; boundary=---...'
-  const res = await client.post('/admin/catalog', formData);
-  return res.data;
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token'); 
+
+  // Usamos fetch nativo para que el navegador maneje el archivo binario a la perfeccion
+  const res = await fetch('/api/admin/catalog', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    body: formData
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`Error ${res.status}: ${errorText}`);
+  }
+  return res.json();
 }
 
 export async function updateAdminContent(contentId: string, payload: AdminContentPayload, posterFile?: File | null, videoFile?: File | null): Promise<AdminContentResponse> {
@@ -57,9 +69,21 @@ export async function updateAdminContent(contentId: string, payload: AdminConten
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  // Igual aquí, delegamos el empaquetado al navegador
-  const res = await client.patch(`/admin/catalog/${contentId}`, formData);
-  return res.data;
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+
+  const res = await fetch(`/api/admin/catalog/${contentId}`, {
+    method: 'PATCH',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    body: formData
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`Error ${res.status}: ${errorText}`);
+  }
+  return res.json();
 }
 
 export function deleteAdminContent(contentId: string): Promise<DeleteContentResponse> {
@@ -68,6 +92,6 @@ export function deleteAdminContent(contentId: string): Promise<DeleteContentResp
 
 export function scheduleContentRelease(contentId: string, publishedAt: string): Promise<AdminContentResponse> {
   return apiRequest<AdminContentResponse>('PATCH', `/admin/catalog/${contentId}/schedule`, {
-    body: { publishedAt },
+    body: { publishedAt } as any,
   });
 }
