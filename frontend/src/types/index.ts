@@ -108,6 +108,34 @@ export interface NotificationLogEntry {
   loggedAt: string
 }
 
+export interface AuditReportRow {
+  id: string
+  user_id: string
+  action: string
+  table_name: string
+  occurred_at: string
+  record_id: string | null
+  changed_fields: string | null
+  old_data: Record<string, unknown> | null
+  new_data: Record<string, unknown> | null
+  diff_new_values: Record<string, unknown> | null
+}
+
+export interface AuditReportFilters {
+  table_name?: string
+  action?: string
+  user_id?: string
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface AuditReportResponse {
+  total: number
+  data: AuditReportRow[]
+}
+
 export interface AuthResponse {
   account: Account
   defaultProfile: Profile
