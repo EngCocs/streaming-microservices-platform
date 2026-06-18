@@ -1,5 +1,3 @@
-Aquí tienes el documento completo con el índice añadido y el formato Markdown corregido. Se han limpiado los saltos de línea excesivos (`<br>`) dentro de las tablas para que el contenido sea más legible y no rompa la estructura visual al renderizarse.
-
 # Casos de Uso - Módulo de Administración (Quetxal TV)
 
 ## Índice
@@ -8,8 +6,6 @@ Aquí tienes el documento completo con el índice añadido y el formato Markdown
 3. [[UC-ADM-03] Gestionar Títulos](#uc-adm-03-gestionar-titulos)
 4. [[UC-ADM-04] Programar y Calendarizar Estrenos](#uc-adm-04-programar-y-calendarizar-estrenos)
 5. [[UC-ADM-05] Generar Reportes](#uc-adm-05-generar-reportes)
-6. [Tareas Pendientes](#tareas-pendientes)
-
 ---
 
 ### [UC-ADM-01] Iniciar Sesión
@@ -21,7 +17,7 @@ Aquí tienes el documento completo con el índice añadido y el formato Markdown
 | **Precondiciones** | El Administrador debe estar registrado previamente en la base de datos del servicio de autenticación con las credenciales y roles correspondientes. |
 | **Flujo Principal** | 1. El Administrador accede a la interfaz de inicio de sesión del panel de control de Quetxal TV.<br>2. El Administrador ingresa su correo electrónico y su contraseña en los campos correspondientes.<br>3. El sistema envía las credenciales de forma segura hacia el servicio de autenticación (Auth Service).<br>4. El sistema valida la existencia del usuario y la correspondencia de la contraseña en la base de datos.<br>5. El sistema genera un token de sesión seguro (JWT) que codifica la identidad y el rol de Administrador.<br>6. El sistema otorga el acceso al panel y redirige al Administrador hacia el dashboard principal. |
 | **Flujos Alternativos** | No aplica. |
-| **Flujos de Excepción** | **4a. Credenciales incorrectas:** El correo o la contraseña no coinciden con los registros del sistema. El servicio deniega el acceso emitiendo un error de autenticación (gRPC UNAUTHENTICATED), muestra un mensaje de advertencia en la interfaz y mantiene la pantalla de ingreso sin generar ningún token de sesión.<br><br>**4b. Cuenta administrativa suspendida:** El Administrador tiene el acceso revocado de forma temporal o permanente. El sistema bloquea el proceso de autenticación, notifica el estado de la cuenta en pantalla y deniega el ingreso. |
+| **Flujos de Excepción** | **4a. Credenciales incorrectas:** El correo o la contraseña no coinciden con los registros del sistema. El servicio deniega el acceso emitiendo un error de autenticación (gRPC UNAUTHENTICATED), muestra un mensaje de advertencia en la interfaz y mantiene la pantalla de ingreso sin generar ningún token de sesión.<br><br>|
 | **Postcondiciones** | Se establece una sesión segura en la aplicación cliente mediante el almacenamiento local del token JWT. El Administrador queda plenamente facultado y autorizado en el backend para realizar las llamadas a los métodos restringidos del panel de control. |
 
 ---
@@ -48,8 +44,8 @@ Aquí tienes el documento completo con el índice añadido y el formato Markdown
 | **Actor Principal** | Administrador |
 | **Precondiciones** | El usuario debe estar autenticado mediante un token JWT válido y poseer el rol de Administrador. |
 | **Flujo Principal** | 1. El Administrador ingresa al panel administrativo de Quetxal TV y selecciona el módulo de gestión de títulos.<br>2. El sistema valida la sesión, comprueba los privilegios del rol y recupera el listado completo de series y películas registradas en el catálogo.<br>3. El sistema despliega los títulos en una interfaz de administración ordenada.<br>4. El Administrador interactúa con las herramientas de catálogo para modificar la información del inventario multimedia.<br>5. El sistema procesa las solicitudes correspondientes y realiza la persistencia de datos en la base de datos central.<br>6. El sistema confirma la correcta ejecución de los cambios mediante un mensaje informativo. |
-| **Flujos Alternativos** | **4a. CRUD en series y películas:** El Administrador ejecuta operaciones atómicas directas sobre el catálogo multimedia, pudiendo elegir entre tres acciones: 1) Crear un nuevo título registrando todos los metadatos obligatorios (título original, sinopsis, duración, clasificación por edad, categorías, reparto y géneros), 2) Modificar la ficha técnica de un contenido existente seleccionando el registro, o 3) Eliminar un título obsoleto del sistema de almacenamiento. |
-| **Flujos de Excepción** | **2a. Permisos insuficientes:** El token es inválido o no cuenta con los permisos necesarios del rol Admin. El sistema restringe el acceso al catálogo y redirige a la pantalla de autenticación.<br><br>**4a.1. Formulario técnico incompleto:** Al crear o editar un registro manual, se omiten campos obligatorios o la duración se define con valores negativos. El sistema detiene la persistencia, marca los campos inválidos en la interfaz y solicita su corrección.<br><br>**4a.2. Título con dependencias operacionales complejas:** El Administrador intenta eliminar un contenido multimedia que cuenta con registros de historial de reproducción de usuarios o que está asignado a un estreno calendarizado pendiente. El sistema bloquea la eliminación física para salvaguardar la integridad referencial y ofrece cambiar el estado del contenido a "No disponible". |
+| **Flujos Alternativos** | **4a. CRUD en series y películas:** El Administrador ejecuta operaciones atómicas directas sobre el catálogo multimedia, pudiendo elegir entre tres acciones: 1) Crear un nuevo título registrando todos los metadatos obligatorios (título original, sinopsis, duración, clasificación por edad, categorías, reparto y géneros), 2) Modificar la ficha técnica de un contenido existente seleccionando el registro, o 3) Eliminar(Archivar | No dispoible) un título obsoleto del sistema de almacenamiento. |
+| **Flujos de Excepción** | **2a. Permisos insuficientes:** El token es inválido o no cuenta con los permisos necesarios del rol Admin. El sistema restringe el acceso al catálogo y redirige a la pantalla de autenticación.<br><br>**4a.1. Formulario técnico incompleto:** Al crear o editar un registro manual, se omiten campos obligatorios o la duración se define con valores negativos. El sistema detiene la persistencia, marca los campos inválidos en la interfaz y solicita su corrección.<br><br>|
 | **Postcondiciones** | La base de datos central de contenido se actualiza reflejando inmediatamente las altas, bajas y modificaciones. Los cambios quedan totalmente visibles y disponibles para ser consultados por otros componentes del ecosistema como el microservicio de Catalog Rating Service. |
 
 ---
@@ -80,3 +76,4 @@ Aquí tienes el documento completo con el índice añadido y el formato Markdown
 | **Flujos de Excepción** | **2a. Permisos insuficientes:** El token de acceso es inválido o expiró. El sistema interrumpe la consulta de datos y redirige al login.<br><br>**5a. Ausencia de datos en el rango seleccionado:** Los criterios y filtros ingresados por el Administrador no arrojan ninguna coincidencia en la base de datos. El sistema detiene la compilación del archivo, muestra un aviso advirtiendo que no existen registros disponibles para los parámetros dados y cancela el proceso de descarga del documento. |
 | **Postcondiciones** | El sistema genera con éxito una copia estática de los datos administrativos solicitados en el formato seleccionado. Esta operación se ejecuta estrictamente como una acción de solo lectura, por lo que el estado operacional de las bases de datos transaccionales se mantiene inalterado. |
 
+![](/general_doc/casos-uso/admin_catalog_service/admin/admin.svg)
