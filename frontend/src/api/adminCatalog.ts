@@ -45,11 +45,11 @@ export async function createAdminContent(payload: AdminContentPayload, posterFil
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token'); 
+  const token = localStorage.getItem('qtv_access_token');
 
-  // Usamos fetch nativo para que el navegador maneje el archivo binario a la perfeccion
   const res = await fetch('/api/admin/catalog', {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Authorization': `Bearer ${token}`
     },
@@ -69,10 +69,11 @@ export async function updateAdminContent(contentId: string, payload: AdminConten
   if (posterFile) formData.append('poster', posterFile);
   if (videoFile) formData.append('video', videoFile);
 
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const token = localStorage.getItem('qtv_access_token');
 
   const res = await fetch(`/api/admin/catalog/${contentId}`, {
     method: 'PATCH',
+    credentials: 'include',
     headers: {
       'Authorization': `Bearer ${token}`
     },
