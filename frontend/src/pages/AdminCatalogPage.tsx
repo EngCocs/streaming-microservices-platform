@@ -11,6 +11,7 @@ import {
   scheduleContentRelease,
   updateAdminContent,
 } from '../api/adminCatalog'
+import { notifyNewContent } from '../api/notifications'
 import type { AdminContentItem, AdminContentPayload, AdminContentStatus } from '../types'
 import type { AdminCastPayload, AdminSeasonPayload } from '../types'
 import {
@@ -71,6 +72,7 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
   const [error, setError] = useState('')
   const [toast, setToast] = useState<Toast | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminContentItem | null>(null)
+  const [promotingId, setPromotingId] = useState<string | null>(null)
   const [filters, setFilters] = useState({ q: '', status: '', contentType: '' })
   const [form, setForm] = useState<FormState>(emptyForm)
   const [scheduleContentId, setScheduleContentId] = useState(contentId ?? '')
@@ -227,6 +229,24 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
     }
   }
 
+  const handlePromotion = async (content: Pick<AdminContentItem, 'contentId' | 'title' | 'description'>) => {
+    if (!content.contentId) return
+    setPromotingId(content.contentId)
+    setError('')
+    try {
+      await notifyNewContent(
+        content.contentId,
+        content.title,
+        content.description || `${content.title} ya está disponible en Quetzal TV.`,
+      )
+      showToast(`Promoción enviada para ${content.title}.`, 'success')
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'No se pudo enviar la promoción.', 'error')
+    } finally {
+      setPromotingId(null)
+    }
+  }
+
   const handleScheduleSelect = async (id: string) => {
     setScheduleContentId(id)
     if (!id) { setSelected(null); setScheduleDate(''); return }
@@ -361,6 +381,9 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
                       <div className="admin-row-actions">
                         <Link className="btn btn-ghost btn-sm" to={`/admin/catalog/${item.contentId}/edit`}>Editar</Link>
                         <Link className="btn btn-ghost btn-sm" to={`/admin/catalog/${item.contentId}/schedule`}>Programar</Link>
+                        <button className="btn btn-secondary btn-sm" onClick={() => void handlePromotion(item)} disabled={promotingId === item.contentId}>
+                          {promotingId === item.contentId ? <Spinner size="sm" /> : null} Promocionar
+                        </button>
                         <button className="btn btn-danger btn-sm" onClick={() => setDeleteTarget(item)}>Eliminar</button>
                       </div>
                     </td>
@@ -397,6 +420,16 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
         <div className="admin-form-full"><AdminField label="Descripción"><textarea className="form-input admin-textarea" value={form.description} onChange={e => handleFormChange('description', e.target.value)} rows={5} /></AdminField></div>
         <div className="admin-form-actions">
           <Link className="btn btn-ghost" to="/admin/catalog">Cancelar</Link>
+          {mode === 'edit' && contentId && (
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => void handlePromotion({ contentId, title: form.title, description: form.description })}
+              disabled={saving || promotingId === contentId || !form.title.trim()}
+            >
+              {promotingId === contentId ? <Spinner size="sm" /> : null} Enviar promoción
+            </button>
+          )}
           <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? <Spinner size="sm" /> : null} Guardar</button>
         </div>
       </form>

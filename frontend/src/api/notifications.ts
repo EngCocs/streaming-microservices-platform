@@ -9,8 +9,8 @@ export function sendReceiptEmail(email: string, name: string, planName: string, 
   return apiRequest('POST', '/notifications/receipt', { body: { email, name, planName, amount, currency, date } })
 }
 
-export function notifyNewContent(contentId: string, title: string, description: string, recipients: string[]): Promise<{ success: boolean; message: string }> {
-  return apiRequest('POST', '/notifications/content', { body: { contentId, title, description, recipients } })
+export function notifyNewContent(contentId: string, title: string, description: string): Promise<{ success: boolean; message: string }> {
+  return apiRequest('POST', '/notifications/content', { body: { contentId, title, description } })
 }
 
 export function getNotificationLog(email?: string, eventType?: string, status?: string): Promise<{ logs: NotificationLogEntry[] }> {
