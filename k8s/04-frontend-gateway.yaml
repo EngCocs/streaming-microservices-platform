@@ -43,6 +43,8 @@ spec:
           value: "playback-service:50054"
         - name: NOTIFICATION_GRPC_URL
           value: "notification-service:50055"
+        - name: AUDIT_DB_BASE_URL
+          value: "postgresql://postgres:postgres@db-server:5432"
         envFrom:
         - configMapRef:
             name: quetxal-config

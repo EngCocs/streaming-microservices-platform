@@ -209,6 +209,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./gateway/.env
+    environment:
+      AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
     ports:
       - "3000:3000"
     depends_on:

@@ -186,6 +186,7 @@ services:
     env_file:
       - ./gateway/.env
     environment:
+      AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
       CORS_ORIGIN: ${CORS_ORIGIN}
     ports:
       - "3000:3000"
