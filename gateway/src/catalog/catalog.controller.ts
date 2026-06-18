@@ -1,6 +1,8 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Storage } from '@google-cloud/storage';
 import { Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
@@ -24,11 +26,32 @@ interface CatalogGrpcService {
 @ApiTags('Catalog')
 export class CatalogController {
   private catalogService: CatalogGrpcService;
+  private storage = new Storage();
 
   constructor(@Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc) {}
 
   onModuleInit() {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
+  }
+
+  private async uploadToGcs(file: Express.Multer.File, folder: string): Promise<string> {
+    if (!file) return '';
+    const bucketName = process.env.GCS_MEDIA_BUCKET;
+    if (!bucketName) {
+      console.warn('GCS_MEDIA_BUCKET no esta configurado en las variables de entorno');
+      return '';
+    }
+
+    const bucket = this.storage.bucket(bucketName);
+    const fileName = `${folder}/${Date.now()}-${file.originalname.replace(/\s/g, '_')}`;
+    const blob = bucket.file(fileName);
+
+    await blob.save(file.buffer, {
+      resumable: false,
+      contentType: file.mimetype,
+    });
+
+    return `https://storage.googleapis.com/${bucketName}/${fileName}`;
   }
 
   @Get('catalog')
@@ -81,36 +104,8 @@ export class CatalogController {
   @Post('catalog/:contentId/rating')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Calificar contenido' })
-  @ApiParam({ name: 'contentId', example: '1' })
-  @ApiBody({
-    description: 'Use ratingType=1 with stars only, or ratingType=2 with recommended only.',
-    schema: {
-      type: 'object',
-      properties: {
-        profileId: { type: 'string', example: '1' },
-        ratingType: { type: 'number', enum: [1, 2], description: '1=STARS, 2=THUMB' },
-        stars: { type: 'number', minimum: 1, maximum: 5, example: 5 },
-        recommended: { type: 'boolean', example: true },
-      },
-    },
-    examples: {
-      stars: {
-        summary: 'Stars rating',
-        value: { profileId: '1', ratingType: 1, stars: 5 },
-      },
-      thumbUp: {
-        summary: 'Thumb recommendation',
-        value: { profileId: '1', ratingType: 2, recommended: true },
-      },
-      thumbDown: {
-        summary: 'Thumb down',
-        value: { profileId: '1', ratingType: 2, recommended: false },
-      },
-    },
-  })
   rate(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
     const profileId = body.profileId ?? req.headers['x-profile-id'];
-
     return callGrpc(this.catalogService.rateContent({
       ...body,
       contentId,
@@ -143,10 +138,32 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post('admin/catalog')
   @ApiBearerAuth('bearer')
-  @ApiOperation({ summary: 'Admin: crear pelicula o serie' })
-  createAdmin(@Body() body: any, @Req() req: any) {
+  @ApiOperation({ summary: 'Admin: crear pelicula o serie con archivos' })
+  @UseInterceptors(FileFieldsInterceptor([
+    { name: 'poster', maxCount: 1 },
+    { name: 'video', maxCount: 1 },
+  ]))
+  async createAdmin(
+    @Body() body: any, 
+    @Req() req: any, 
+    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+  ) {
+    let parsedBody = body;
+    if (body.data) {
+      try { parsedBody = JSON.parse(body.data); } catch (e) {}
+    }
+
+    const payload = this.adminContentPayload(parsedBody);
+
+    if (files?.poster?.[0]) {
+      payload.posterUrl = await this.uploadToGcs(files.poster[0], 'covers');
+    }
+    if (files?.video?.[0]) {
+      payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
+    }
+
     return callGrpc(this.catalogService.createContent({
-      ...this.adminContentPayload(body),
+      ...payload,
       adminUserId: String(req.user.accountId),
     }));
   }
@@ -154,12 +171,35 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch('admin/catalog/:contentId')
   @ApiBearerAuth('bearer')
-  @ApiOperation({ summary: 'Admin: editar metadatos de contenido' })
+  @ApiOperation({ summary: 'Admin: editar metadatos y/o reemplazar archivos' })
   @ApiParam({ name: 'contentId', example: '1' })
-  updateAdmin(@Param('contentId') contentId: string, @Body() body: any, @Req() req: any) {
+  @UseInterceptors(FileFieldsInterceptor([
+    { name: 'poster', maxCount: 1 },
+    { name: 'video', maxCount: 1 },
+  ]))
+  async updateAdmin(
+    @Param('contentId') contentId: string, 
+    @Body() body: any, 
+    @Req() req: any,
+    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+  ) {
+    let parsedBody = body;
+    if (body.data) {
+      try { parsedBody = JSON.parse(body.data); } catch (e) {}
+    }
+
+    const payload = this.adminContentPayload(parsedBody);
+
+    if (files?.poster?.[0]) {
+      payload.posterUrl = await this.uploadToGcs(files.poster[0], 'covers');
+    }
+    if (files?.video?.[0]) {
+      payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
+    }
+
     return callGrpc(this.catalogService.updateContent({
       contentId,
-      ...this.adminContentPayload(body),
+      ...payload,
       adminUserId: String(req.user.accountId),
     }));
   }

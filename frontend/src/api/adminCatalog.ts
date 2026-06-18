@@ -1,5 +1,28 @@
-import { apiRequest } from './client'
-import type { AdminContentItem, AdminContentPayload, AdminContentStatus, PaginatedResponse } from '../types'
+import { client } from './client';
+
+export const createAdminContent = async (payload: any, posterFile?: File | null, videoFile?: File | null) => {
+  const formData = new FormData();
+  formData.append('data', JSON.stringify(payload));
+  if (posterFile) formData.append('poster', posterFile);
+  if (videoFile) formData.append('video', videoFile);
+
+  const res = await client.post('/admin/catalog', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+};
+
+export const updateAdminContent = async (id: string, payload: any, posterFile?: File | null, videoFile?: File | null) => {
+  const formData = new FormData();
+  formData.append('data', JSON.stringify(payload));
+  if (posterFile) formData.append('poster', posterFile);
+  if (videoFile) formData.append('video', videoFile);
+
+  const res = await client.patch(`/admin/catalog/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+};
 
 export interface ListAdminContentParams {
   page?: number
