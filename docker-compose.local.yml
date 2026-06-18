@@ -41,8 +41,10 @@ services:
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/005_create_audit.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit.sql
     networks:
       - quetzal_network
 
@@ -207,6 +209,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./gateway/.env
+    environment:
+      AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
     ports:
       - "3000:3000"
     depends_on:
@@ -226,7 +230,7 @@ services:
     env_file:
       - ./frontend/.env.local
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - gateway
     networks:

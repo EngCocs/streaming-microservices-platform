@@ -1,11 +1,12 @@
 import { RpcException } from '@nestjs/microservices';
-import { AccountStatus, Profile } from '../database/entities';
+import { AccountRole, AccountStatus, Profile } from '../database/entities';
 import { ProfilesService } from './profiles.service';
 
 const account = {
   id: 'account-1',
   email: 'user@example.com',
   passwordHash: null,
+  role: AccountRole.USER,
   status: AccountStatus.ACTIVE,
   emailVerified: false,
   oauthProvider: null,
@@ -58,13 +59,10 @@ describe('ProfilesService', () => {
     service = new ProfilesService(profileRepository as never);
   });
 
+  // ──────────────────────────────── createProfile ───────────────────────────
+
   it('creates a profile when limit and name are valid', async () => {
-    const profile = makeProfile({
-      id: 'profile-2',
-      name: 'Kids',
-      nameNormalized: 'kids',
-      isDefault: false,
-    });
+    const profile = makeProfile({ id: 'profile-2', name: 'Kids', nameNormalized: 'kids', isDefault: false });
     profileRepository.countActiveByAccount.mockResolvedValue(1);
     profileRepository.findActiveByName.mockResolvedValue(null);
     profileRepository.create.mockResolvedValue(profile);
@@ -75,11 +73,7 @@ describe('ProfilesService', () => {
       avatarUrl: 'https://img.example/avatar.png',
     });
 
-    expect(profileRepository.findActiveByName).toHaveBeenCalledWith(
-      'account-1',
-      'kids',
-      undefined,
-    );
+    expect(profileRepository.findActiveByName).toHaveBeenCalledWith('account-1', 'kids', undefined);
     expect(profileRepository.create).toHaveBeenCalledWith({
       accountId: 'account-1',
       name: 'Kids',
@@ -107,6 +101,33 @@ describe('ProfilesService', () => {
     ).rejects.toBeInstanceOf(RpcException);
   });
 
+  it('rejects createProfile when accountId is missing', async () => {
+    await expect(
+      service.createProfile({ accountId: '', name: 'Kids' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects createProfile when profile name is missing', async () => {
+    await expect(
+      service.createProfile({ accountId: 'account-1', name: '' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('stores null avatarUrl when empty string is provided', async () => {
+    const profile = makeProfile({ id: 'profile-2', isDefault: false });
+    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.findActiveByName.mockResolvedValue(null);
+    profileRepository.create.mockResolvedValue(profile);
+
+    await service.createProfile({ accountId: 'account-1', name: 'Kids', avatarUrl: '  ' });
+
+    expect(profileRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ avatarUrl: null }),
+    );
+  });
+
+  // ──────────────────────────────── listProfiles ────────────────────────────
+
   it('lists only active profiles for the provided account', async () => {
     profileRepository.listActiveByAccount.mockResolvedValue([
       makeProfile(),
@@ -119,14 +140,25 @@ describe('ProfilesService', () => {
     expect(response.profiles).toHaveLength(2);
   });
 
+  it('returns empty list when account has no active profiles', async () => {
+    profileRepository.listActiveByAccount.mockResolvedValue([]);
+
+    const response = await service.listProfiles({ accountId: 'account-1' });
+
+    expect(response.profiles).toHaveLength(0);
+  });
+
+  it('rejects listProfiles when accountId is missing', async () => {
+    await expect(
+      service.listProfiles({ accountId: '' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  // ──────────────────────────────── updateProfile ───────────────────────────
+
   it('updates a profile owned by the account', async () => {
     const profile = makeProfile({ id: 'profile-2', isDefault: false });
-    const updatedProfile = makeProfile({
-      id: 'profile-2',
-      name: 'Adults',
-      nameNormalized: 'adults',
-      isDefault: false,
-    });
+    const updatedProfile = makeProfile({ id: 'profile-2', name: 'Adults', nameNormalized: 'adults', isDefault: false });
     profileRepository.findActiveByIdAndAccount.mockResolvedValue(profile);
     profileRepository.findActiveByName.mockResolvedValue(null);
     profileRepository.update.mockResolvedValue(updatedProfile);
@@ -138,11 +170,7 @@ describe('ProfilesService', () => {
       avatarUrl: '',
     });
 
-    expect(profileRepository.update).toHaveBeenCalledWith({
-      profile,
-      name: 'Adults',
-      avatarUrl: null,
-    });
+    expect(profileRepository.update).toHaveBeenCalledWith({ profile, name: 'Adults', avatarUrl: null });
     expect(response.profile.name).toBe('Adults');
   });
 
@@ -150,23 +178,34 @@ describe('ProfilesService', () => {
     profileRepository.findActiveByIdAndAccount.mockResolvedValue(null);
 
     await expect(
-      service.updateProfile({
-        accountId: 'account-1',
-        profileId: 'foreign-profile',
-        name: 'Adults',
-      }),
+      service.updateProfile({ accountId: 'account-1', profileId: 'foreign-profile', name: 'Adults' }),
     ).rejects.toBeInstanceOf(RpcException);
   });
+
+  it('rejects updateProfile when name is duplicated for this account', async () => {
+    const profile = makeProfile({ id: 'profile-2', isDefault: false });
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(profile);
+    profileRepository.findActiveByName.mockResolvedValue(makeProfile()); // name taken
+
+    await expect(
+      service.updateProfile({ accountId: 'account-1', profileId: 'profile-2', name: 'Principal' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects updateProfile when profileId is missing', async () => {
+    await expect(
+      service.updateProfile({ accountId: 'account-1', profileId: '', name: 'Adults' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  // ──────────────────────────────── deleteProfile ───────────────────────────
 
   it('deletes a profile when more than one active profile exists', async () => {
     const profile = makeProfile({ id: 'profile-2', isDefault: false });
     profileRepository.findActiveByIdAndAccount.mockResolvedValue(profile);
     profileRepository.countActiveByAccount.mockResolvedValue(2);
 
-    const response = await service.deleteProfile({
-      accountId: 'account-1',
-      profileId: 'profile-2',
-    });
+    const response = await service.deleteProfile({ accountId: 'account-1', profileId: 'profile-2' });
 
     expect(profileRepository.deleteProfile).toHaveBeenCalledWith(profile);
     expect(response.success).toBe(true);
@@ -179,5 +218,60 @@ describe('ProfilesService', () => {
     await expect(
       service.deleteProfile({ accountId: 'account-1', profileId: 'profile-1' }),
     ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects deleteProfile when profile is not found', async () => {
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(null);
+
+    await expect(
+      service.deleteProfile({ accountId: 'account-1', profileId: 'ghost-profile' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects deleteProfile when profileId is missing', async () => {
+    await expect(
+      service.deleteProfile({ accountId: 'account-1', profileId: '' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  // ──────────────────────────────── selectProfile ───────────────────────────
+
+  it('selects an existing active profile', async () => {
+    const profile = makeProfile();
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(profile);
+
+    const response = await service.selectProfile({ accountId: 'account-1', profileId: 'profile-1' });
+
+    expect(profileRepository.findActiveByIdAndAccount).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(response.profile.id).toBe('profile-1');
+    expect(response.profile.isDefault).toBe(true);
+  });
+
+  it('rejects selectProfile when profile does not belong to account', async () => {
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(null);
+
+    await expect(
+      service.selectProfile({ accountId: 'account-1', profileId: 'foreign-profile' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects selectProfile when accountId is missing', async () => {
+    await expect(
+      service.selectProfile({ accountId: '', profileId: 'profile-1' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects selectProfile when profileId is missing', async () => {
+    await expect(
+      service.selectProfile({ accountId: 'account-1', profileId: '' }),
+    ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('maps avatarUrl to empty string when null', async () => {
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(makeProfile({ avatarUrl: null }));
+
+    const response = await service.selectProfile({ accountId: 'account-1', profileId: 'profile-1' });
+
+    expect(response.profile.avatarUrl).toBe('');
   });
 });

@@ -5,7 +5,7 @@ import warnings
 
 import catalog_rating_pb2 as catalog__rating__pb2
 
-GRPC_GENERATED_VERSION = '1.81.0'
+GRPC_GENERATED_VERSION = '1.81.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -68,6 +68,36 @@ class CatalogRatingServiceStub:
                 request_serializer=catalog__rating__pb2.RecommendationRequest.SerializeToString,
                 response_deserializer=catalog__rating__pb2.RecommendationResponse.FromString,
                 _registered_method=True)
+        self.ListAdminContent = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/ListAdminContent',
+                request_serializer=catalog__rating__pb2.ListAdminContentRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.AdminContentListResponse.FromString,
+                _registered_method=True)
+        self.GetAdminContent = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/GetAdminContent',
+                request_serializer=catalog__rating__pb2.GetAdminContentRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.AdminContentResponse.FromString,
+                _registered_method=True)
+        self.CreateContent = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/CreateContent',
+                request_serializer=catalog__rating__pb2.CreateContentRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.AdminContentResponse.FromString,
+                _registered_method=True)
+        self.UpdateContent = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/UpdateContent',
+                request_serializer=catalog__rating__pb2.UpdateContentRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.AdminContentResponse.FromString,
+                _registered_method=True)
+        self.DeleteContent = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/DeleteContent',
+                request_serializer=catalog__rating__pb2.DeleteContentRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.DeleteContentResponse.FromString,
+                _registered_method=True)
+        self.ScheduleContentRelease = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/ScheduleContentRelease',
+                request_serializer=catalog__rating__pb2.ScheduleContentReleaseRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.AdminContentResponse.FromString,
+                _registered_method=True)
 
 
 class CatalogRatingServiceServicer:
@@ -117,6 +147,48 @@ class CatalogRatingServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ListAdminContent(self, request, context):
+        """Admin: listar contenido sin filtrar por visibilidad pública.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetAdminContent(self, request, context):
+        """Admin: obtener un título sin filtrar por visibilidad pública.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateContent(self, request, context):
+        """Admin: crear película o serie.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateContent(self, request, context):
+        """Admin: editar metadatos de una película o serie.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteContent(self, request, context):
+        """Admin: eliminar lógicamente un título.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ScheduleContentRelease(self, request, context):
+        """Admin: programar fecha de visibilidad pública.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_CatalogRatingServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -144,6 +216,36 @@ def add_CatalogRatingServiceServicer_to_server(servicer, server):
                     servicer.GetRecommendation,
                     request_deserializer=catalog__rating__pb2.RecommendationRequest.FromString,
                     response_serializer=catalog__rating__pb2.RecommendationResponse.SerializeToString,
+            ),
+            'ListAdminContent': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListAdminContent,
+                    request_deserializer=catalog__rating__pb2.ListAdminContentRequest.FromString,
+                    response_serializer=catalog__rating__pb2.AdminContentListResponse.SerializeToString,
+            ),
+            'GetAdminContent': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetAdminContent,
+                    request_deserializer=catalog__rating__pb2.GetAdminContentRequest.FromString,
+                    response_serializer=catalog__rating__pb2.AdminContentResponse.SerializeToString,
+            ),
+            'CreateContent': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateContent,
+                    request_deserializer=catalog__rating__pb2.CreateContentRequest.FromString,
+                    response_serializer=catalog__rating__pb2.AdminContentResponse.SerializeToString,
+            ),
+            'UpdateContent': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateContent,
+                    request_deserializer=catalog__rating__pb2.UpdateContentRequest.FromString,
+                    response_serializer=catalog__rating__pb2.AdminContentResponse.SerializeToString,
+            ),
+            'DeleteContent': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteContent,
+                    request_deserializer=catalog__rating__pb2.DeleteContentRequest.FromString,
+                    response_serializer=catalog__rating__pb2.DeleteContentResponse.SerializeToString,
+            ),
+            'ScheduleContentRelease': grpc.unary_unary_rpc_method_handler(
+                    servicer.ScheduleContentRelease,
+                    request_deserializer=catalog__rating__pb2.ScheduleContentReleaseRequest.FromString,
+                    response_serializer=catalog__rating__pb2.AdminContentResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -290,6 +392,168 @@ class CatalogRatingService:
             '/quetxaltv.catalog.v1.CatalogRatingService/GetRecommendation',
             catalog__rating__pb2.RecommendationRequest.SerializeToString,
             catalog__rating__pb2.RecommendationResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListAdminContent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/ListAdminContent',
+            catalog__rating__pb2.ListAdminContentRequest.SerializeToString,
+            catalog__rating__pb2.AdminContentListResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetAdminContent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/GetAdminContent',
+            catalog__rating__pb2.GetAdminContentRequest.SerializeToString,
+            catalog__rating__pb2.AdminContentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateContent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/CreateContent',
+            catalog__rating__pb2.CreateContentRequest.SerializeToString,
+            catalog__rating__pb2.AdminContentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateContent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/UpdateContent',
+            catalog__rating__pb2.UpdateContentRequest.SerializeToString,
+            catalog__rating__pb2.AdminContentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteContent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/DeleteContent',
+            catalog__rating__pb2.DeleteContentRequest.SerializeToString,
+            catalog__rating__pb2.DeleteContentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ScheduleContentRelease(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/ScheduleContentRelease',
+            catalog__rating__pb2.ScheduleContentReleaseRequest.SerializeToString,
+            catalog__rating__pb2.AdminContentResponse.FromString,
             options,
             channel_credentials,
             insecure,

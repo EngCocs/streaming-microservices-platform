@@ -34,6 +34,7 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
   }
 
   const navClass = ['navbar', solid ? 'solid' : scrolled ? 'scrolled' : ''].filter(Boolean).join(' ')
+  const isAdmin = account?.role === 'admin'
 
   return (
     <nav className={navClass}>
@@ -42,19 +43,23 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
           <span className="logo-q">Q</span>uetzal TV
         </Link>
 
-        {isAuthenticated && activeProfile && (
+        {isAuthenticated && (activeProfile || isAdmin) && (
           <div className="navbar-links">
-            <NavLink to="/browse" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Inicio
-            </NavLink>
-            <NavLink to="/browse/search" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Explorar
-            </NavLink>
-            <NavLink to="/plans" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
-              Planes
-            </NavLink>
-            {account?.email === 'admin@quetxal.com' && (
-              <NavLink to="/admin-sim" className={({ isActive }) => `navbar-link navbar-link-admin${isActive ? ' active' : ''}`}>
+            {activeProfile && (
+              <>
+                <NavLink to="/browse" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Inicio
+                </NavLink>
+                <NavLink to="/browse/search" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Explorar
+                </NavLink>
+                <NavLink to="/plans" className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}>
+                  Planes
+                </NavLink>
+              </>
+            )}
+            {isAdmin && (
+              <NavLink to="/admin" className={({ isActive }) => `navbar-link navbar-link-admin${isActive ? ' active' : ''}`}>
                 Panel Admin
               </NavLink>
             )}
@@ -99,8 +104,8 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
                     <Link to="/profiles/pick" className="profile-menu-item" onClick={() => setMenuOpen(false)} role="menuitem">
                       <ProfilesIcon /> Cambiar perfil
                     </Link>
-                    {account?.email === 'admin@quetxal.com' && (
-                      <Link to="/admin-sim" className="profile-menu-item profile-menu-admin" onClick={() => setMenuOpen(false)} role="menuitem">
+                    {isAdmin && (
+                      <Link to="/admin" className="profile-menu-item profile-menu-admin" onClick={() => setMenuOpen(false)} role="menuitem">
                         <ShieldIcon /> Panel Admin
                       </Link>
                     )}
@@ -113,7 +118,11 @@ export default function Navbar({ solid = false }: { solid?: boolean }) {
               </div>
             </>
           ) : isAuthenticated ? (
-            <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Salir</button>
+            <>
+              <Link to="/profiles/pick" className="btn btn-ghost btn-sm">Seleccionar perfil</Link>
+              {isAdmin && <Link to="/admin" className="btn btn-secondary btn-sm">Panel Admin</Link>}
+              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Salir</button>
+            </>
           ) : (
             <>
               <Link to="/login" className="btn btn-ghost btn-sm">Iniciar sesión</Link>

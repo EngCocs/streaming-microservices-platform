@@ -2,6 +2,7 @@
 import { createBrowserRouter, RouterProvider, Navigate, Link } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminRoute from './components/AdminRoute'
 import ProfileGate from './components/ProfileGate'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -14,7 +15,8 @@ import PlansPage from './pages/PlansPage'
 import AccountPage from './pages/AccountPage'
 import WatchHistoryPage from './pages/WatchHistoryPage'
 import WatchPage from './pages/WatchPage'
-import AdminSimulatorPage from './pages/AdminSimulatorPage'
+import AdminCatalogPage from './pages/AdminCatalogPage'
+import AdminReportsPage from './pages/AdminReportsPage'
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -59,12 +61,23 @@ const router = createBrowserRouter([
     children: [
       { path: '/profiles/pick', element: <ProfilePickerPage /> },
       {
+        element: <AdminRoute />,
+        children: [
+          { path: '/admin', element: <AdminCatalogPage mode="list" /> },
+          { path: '/admin/catalog', element: <AdminCatalogPage mode="list" /> },
+          { path: '/admin/catalog/new', element: <AdminCatalogPage mode="create" /> },
+          { path: '/admin/catalog/schedule', element: <AdminCatalogPage mode="schedule" /> },
+          { path: '/admin/reports', element: <AdminReportsPage /> },
+          { path: '/admin/catalog/:contentId/edit', element: <AdminCatalogPage mode="edit" /> },
+          { path: '/admin/catalog/:contentId/schedule', element: <AdminCatalogPage mode="schedule" /> },
+        ],
+      },
+      {
         element: <ProfileGate />,
         children: [
           { path: '/browse/search', element: <SearchPage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/account/history', element: <WatchHistoryPage /> },
-          { path: '/admin-sim', element: <AdminSimulatorPage /> },
         ],
       },
     ],

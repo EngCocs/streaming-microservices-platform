@@ -1,6 +1,7 @@
 export interface AccountDTO {
   id: string;
   email: string;
+  role: string;
   status: string;
   emailVerified: boolean;
   createdAt: string;
@@ -34,6 +35,7 @@ export interface ValidateTokenResponse {
   valid: boolean;
   accountId: string;
   email: string;
+  role: string;
   jwtId: string;
   expiresAt: number;
 }

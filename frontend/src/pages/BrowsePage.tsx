@@ -1,6 +1,6 @@
 // frontend/src/pages/BrowsePage.tsx
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import type { CatalogItem, ContentDetail, PlaybackItem } from '../types'
 import { CONTENT_TYPE_MOVIE, CONTENT_TYPE_SERIES } from '../types'
 import { listCatalog, getContentDetail } from '../api/catalog'
@@ -119,7 +119,7 @@ export default function BrowsePage() {
   const [recent, setRecent] = useState<PlaybackItem[]>([])
   const [recentContent, setRecentContent] = useState<ContentDetail[]>([])
   const [loading, setLoading] = useState(true)
-  const { isAuthenticated, activeProfile } = useAuth()
+  const { isAuthenticated, activeProfile, account } = useAuth()
 
   useEffect(() => {
     if (!isAuthenticated) { setLoading(false); return }
@@ -159,6 +159,10 @@ export default function BrowsePage() {
         <Footer />
       </div>
     )
+  }
+
+  if (!activeProfile && account?.role !== 'admin') {
+    return <Navigate to="/profiles/pick" replace />
   }
 
   const movies = catalog.filter(c => c.contentType === CONTENT_TYPE_MOVIE)

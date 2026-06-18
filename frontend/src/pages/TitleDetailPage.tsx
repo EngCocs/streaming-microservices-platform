@@ -1,10 +1,10 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import type { ContentDetail } from '../types'
 import { CONTENT_TYPE_SERIES, RATING_TYPE_STARS, RATING_TYPE_THUMB } from '../types'
 import type { Recommendation } from '../api/catalog'
 import { getContentDetail, getRecommendation, rateContent } from '../api/catalog'
-import { saveProgress } from '../api/playback'
+import { saveProgress, getResume } from '../api/playback'
 import Navbar from '../components/layout/Navbar'
 import Badge from '../components/ui/Badge'
 import StarRating from '../components/ui/StarRating'
@@ -27,8 +27,14 @@ export default function TitleDetailPage() {
   const [submittingRating, setSubmittingRating] = useState(false)
   const [playerOpen, setPlayerOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [resumePoint, setResumePoint] = useState<number>(0)
+  const [playerStartMinute, setPlayerStartMinute] = useState<number>(0)
+  const [savingClose, setSavingClose] = useState(false)
+  const modalElapsedSecondsRef = useRef(0)
+  const modalIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const { isAuthenticated, activeProfile } = useAuth()
-  const youtubeEmbedUrl = getYoutubeEmbedUrl(content?.trailerUrl)
+  const playbackUrl = content?.videoUrl || content?.trailerUrl || ''
+  const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   useEffect(() => {
     if (!contentId) return
@@ -39,13 +45,24 @@ export default function TitleDetailPage() {
 
     Promise.all([
       getContentDetail(contentId),
-        getRecommendation(contentId).catch(() => ({ contentId, recommendationPercentage: 0, totalRatings: 0, positiveRatings: 0 })),
-    ]).then(([detail, rec]) => {
+      getRecommendation(contentId).catch(() => ({ contentId, recommendationPercentage: 0, totalRatings: 0, positiveRatings: 0 })),
+      getResume(contentId).catch(() => null),
+    ]).then(([detail, rec, resume]) => {
       if (controller.signal.aborted) return
       const pct = rec.recommendationPercentage ?? detail.recommendationPercentage ?? 0
-      setContent({ ...detail, recommendationPercentage: pct })
+      setContent({
+        ...detail,
+        categories: detail.categories ?? [],
+        genres: detail.genres ?? [],
+        cast: detail.cast ?? [],
+        seasons: detail.seasons ?? [],
+        recommendationPercentage: pct,
+      })
       setRecPct(pct)
       setRecStats(rec)
+      if (resume && resume.minuteStopped > 0) {
+        setResumePoint(resume.minuteStopped)
+      }
       setLoading(false)
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
 
@@ -86,31 +103,87 @@ export default function TitleDetailPage() {
     }
   }
 
-  const handlePlay = async () => {
+  useEffect(() => {
+    if (playerOpen) {
+      modalElapsedSecondsRef.current = 0
+      modalIntervalRef.current = setInterval(() => {
+        modalElapsedSecondsRef.current += 1
+      }, 1000)
+    } else {
+      if (modalIntervalRef.current) {
+        clearInterval(modalIntervalRef.current)
+        modalIntervalRef.current = null
+      }
+    }
+    return () => {
+      if (modalIntervalRef.current) {
+        clearInterval(modalIntervalRef.current)
+        modalIntervalRef.current = null
+      }
+    }
+  }, [playerOpen])
+
+  const handleClosePlayer = useCallback(async () => {
+    if (modalIntervalRef.current) {
+      clearInterval(modalIntervalRef.current)
+      modalIntervalRef.current = null
+    }
+
+    const minutesWatched = Math.floor(modalElapsedSecondsRef.current / 60)
+    const minuteToSave = playerStartMinute + minutesWatched
+    modalElapsedSecondsRef.current = 0
+
+    if (content && isAuthenticated && activeProfile && minuteToSave > 0) {
+      const profileId = Number(activeProfile.id)
+      if (Number.isInteger(profileId) && profileId > 0) {
+        setSavingClose(true)
+        try {
+          await saveProgress({
+            contentId: content.contentId,
+            contentType: content.contentType === CONTENT_TYPE_SERIES ? 'series' : 'movie',
+            minuteStopped: minuteToSave,
+            season: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
+            episode: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
+            profileId,
+          })
+          setResumePoint(minuteToSave)
+        } catch {
+          // ignore
+        } finally {
+          setSavingClose(false)
+        }
+      }
+    }
+
+    setPlayerOpen(false)
+  }, [content, isAuthenticated, activeProfile, playerStartMinute])
+
+  const handleResume = () => {
+    setPlayerStartMinute(resumePoint)
+    setPlayerOpen(true)
+  }
+
+  const handlePlayFromBeginning = async () => {
+    setPlayerStartMinute(0)
     setPlayerOpen(true)
 
-    if (!content || !isAuthenticated || !activeProfile) {
-      showToast('Selecciona un perfil para guardar historial', 'error')
-      return
-    }
+    if (!content || !isAuthenticated || !activeProfile) return
 
     const profileId = Number(activeProfile.id)
-    if (!Number.isInteger(profileId) || profileId <= 0) {
-      showToast('No se pudo identificar el perfil activo', 'error')
-      return
-    }
+    if (!Number.isInteger(profileId) || profileId <= 0) return
 
     try {
       await saveProgress({
         contentId: content.contentId,
         contentType: content.contentType === CONTENT_TYPE_SERIES ? 'series' : 'movie',
-        minuteStopped: 1,
+        minuteStopped: 0,
         season: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
         episode: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
         profileId,
       })
+      setResumePoint(0)
     } catch {
-      showToast('No se pudo guardar en historial', 'error')
+      // ignore — not critical
     }
   }
 
@@ -176,8 +249,8 @@ export default function TitleDetailPage() {
 
           <div className="title-badges">
             <Badge label={content.contentType === CONTENT_TYPE_SERIES ? 'Serie' : 'Película'} variant="type" />
-            {content.categories.map(c => <Badge key={c} label={c} variant="category" />)}
-            {content.genres.map(g => <Badge key={g} label={g} variant="genre" />)}
+            {(content.categories ?? []).map(c => <Badge key={c} label={c} variant="category" />)}
+            {(content.genres ?? []).map(g => <Badge key={g} label={g} variant="genre" />)}
           </div>
 
           <p className="title-description">{content.description}</p>
@@ -202,11 +275,20 @@ export default function TitleDetailPage() {
 
           {/* Actions */}
           <div className="title-actions">
-            {content.trailerUrl && (
-              <button type="button" className="btn btn-primary btn-lg" onClick={handlePlay}>
+            {playbackUrl && resumePoint > 0 ? (
+              <>
+                <button type="button" className="btn btn-primary btn-lg" onClick={handleResume}>
+                  <PlayIcon /> Reanudar desde min {resumePoint}
+                </button>
+                <button type="button" className="btn btn-secondary btn-lg" onClick={handlePlayFromBeginning}>
+                  <RestartIcon /> Empezar desde el inicio
+                </button>
+              </>
+            ) : playbackUrl ? (
+              <button type="button" className="btn btn-primary btn-lg" onClick={handlePlayFromBeginning}>
                 <PlayIcon /> Reproducir
               </button>
-            )}
+            ) : null}
             <Link to="/browse" className="btn btn-secondary btn-lg">
               <BackIcon /> Volver
             </Link>
@@ -294,26 +376,36 @@ export default function TitleDetailPage() {
         </div>
       )}
 
-      <Modal open={playerOpen} onClose={() => setPlayerOpen(false)} title={content.title}>
+      <Modal open={playerOpen} onClose={handleClosePlayer} title={content.title}>
         <div className="video-player-wrap">
           {youtubeEmbedUrl ? (
             <iframe
               className="video-player"
-              src={youtubeEmbedUrl}
+              src={getYoutubeEmbedUrl(playbackUrl, playerStartMinute * 60)!}
               title={content.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
             />
           ) : (
-            <video className="video-player" src={content.trailerUrl} controls autoPlay playsInline />
+            <video className="video-player" src={playbackUrl} controls autoPlay playsInline />
           )}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--sp-3)' }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleClosePlayer}
+            disabled={savingClose}
+          >
+            {savingClose ? 'Guardando...' : <><SaveIcon /> Cerrar y guardar progreso</>}
+          </button>
         </div>
       </Modal>
     </div>
   )
 }
 
-function getYoutubeEmbedUrl(url?: string) {
+function getYoutubeEmbedUrl(url?: string, startSeconds = 0) {
   if (!url) return null
 
   try {
@@ -324,7 +416,8 @@ function getYoutubeEmbedUrl(url?: string) {
 
     if ((!isYoutube && !isShortYoutube) || !videoId) return null
 
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1`
+    const start = startSeconds > 0 ? `&start=${Math.floor(startSeconds)}` : ''
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1${start}`
   } catch {
     return null
   }
@@ -332,6 +425,8 @@ function getYoutubeEmbedUrl(url?: string) {
 
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg> }
 function BackIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
+function RestartIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-4.5" /></svg> }
+function SaveIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> }
 function ChevronIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg> }
 function CheckIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg> }
 function AlertIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg> }

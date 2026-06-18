@@ -45,6 +45,7 @@ INSERT INTO contents (
     age_rating,
     status,
     poster_url,
+    video_url,
     trailer_url,
     published_at
 )
@@ -60,8 +61,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/sendero-quetzal/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/sendero-quetzal.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444402',
@@ -74,8 +76,9 @@ VALUES
         'PG-13',
         'PUBLISHED',
         'https://picsum.photos/seed/ciudad-niebla/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/ciudad-niebla.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444403',
@@ -88,8 +91,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/risas-mercado/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/risas-mercado.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444404',
@@ -102,8 +106,9 @@ VALUES
         'PG',
         'PUBLISHED',
         'https://picsum.photos/seed/cronicas-lago/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/cronicas-lago.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     ),
     (
         '44444444-4444-4444-4444-444444444405',
@@ -116,8 +121,9 @@ VALUES
         'PG-13',
         'PUBLISHED',
         'https://picsum.photos/seed/barrio-central/600/900',
+        'https://storage.googleapis.com/quetxal-tv-placeholder/videos/barrio-central.mp4',
         'https://www.youtube.com/watch?v=l5OZu-IrXpw',
-        NOW()
+        NOW() AT TIME ZONE 'America/Guatemala'
     )
 ON CONFLICT (slug) DO UPDATE SET
     title = EXCLUDED.title,
@@ -128,6 +134,7 @@ ON CONFLICT (slug) DO UPDATE SET
     age_rating = EXCLUDED.age_rating,
     status = EXCLUDED.status,
     poster_url = EXCLUDED.poster_url,
+    video_url = EXCLUDED.video_url,
     trailer_url = EXCLUDED.trailer_url,
     published_at = EXCLUDED.published_at,
     updated_at = NOW();
@@ -163,12 +170,15 @@ ON CONFLICT (content_id, season_number) DO UPDATE SET
     updated_at = NOW();
 
 INSERT INTO episodes (id, season_id, episode_number, title, description, duration_minutes)
-VALUES
-    ('66666666-6666-6666-6666-666666666601', '55555555-5555-5555-5555-555555555501', 1, 'La orilla', 'Una comunidad presenta sus memorias.', 42),
-    ('66666666-6666-6666-6666-666666666602', '55555555-5555-5555-5555-555555555501', 2, 'El viaje', 'Historias de familias viajeras.', 45),
-    ('66666666-6666-6666-6666-666666666603', '55555555-5555-5555-5555-555555555502', 1, 'Llegadas', 'Nuevos vecinos llegan al barrio.', 38),
-    ('66666666-6666-6666-6666-666666666604', '55555555-5555-5555-5555-555555555502', 2, 'La reunion', 'La comunidad toma una decision dificil.', 40),
-    ('66666666-6666-6666-6666-666666666605', '55555555-5555-5555-5555-555555555503', 1, 'Cambios', 'El barrio se prepara para una nueva etapa.', 41)
+SELECT seed.id, seasons.id, seed.episode_number, seed.title, seed.description, seed.duration_minutes
+FROM (VALUES
+    ('66666666-6666-6666-6666-666666666601'::UUID, '44444444-4444-4444-4444-444444444404'::UUID, 1, 1, 'La orilla', 'Una comunidad presenta sus memorias.', 42),
+    ('66666666-6666-6666-6666-666666666602'::UUID, '44444444-4444-4444-4444-444444444404'::UUID, 1, 2, 'El viaje', 'Historias de familias viajeras.', 45),
+    ('66666666-6666-6666-6666-666666666603'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 1, 1, 'Llegadas', 'Nuevos vecinos llegan al barrio.', 38),
+    ('66666666-6666-6666-6666-666666666604'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 1, 2, 'La reunion', 'La comunidad toma una decision dificil.', 40),
+    ('66666666-6666-6666-6666-666666666605'::UUID, '44444444-4444-4444-4444-444444444405'::UUID, 2, 1, 'Cambios', 'El barrio se prepara para una nueva etapa.', 41)
+) AS seed(id, content_id, season_number, episode_number, title, description, duration_minutes)
+JOIN seasons ON seasons.content_id = seed.content_id AND seasons.season_number = seed.season_number
 ON CONFLICT (season_id, episode_number) DO UPDATE SET
     title = EXCLUDED.title,
     description = EXCLUDED.description,

@@ -1,0 +1,426 @@
+# -----------------------------
+# Auth Service
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: auth-service
+        image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50051
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://postgres:postgres@db-server:5432/db_auth"
+        - name: AUTH_SERVICE_PORT
+          value: "50051"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - protocol: TCP
+      port: 50051
+      targetPort: 50051
+---
+
+# -----------------------------
+# Catalog Rating Service
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-rating-service
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: catalog-rating-service
+  template:
+    metadata:
+      labels:
+        app: catalog-rating-service
+    spec:
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: catalog-rating-service
+        image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50052
+        env:
+        - name: GRPC_HOST
+          value: "0.0.0.0"
+        - name: GRPC_PORT
+          value: "50052"
+        - name: DB_HOST
+          value: "db-server"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "db_catalog"
+        - name: DB_USER
+          value: "postgres"
+        - name: DB_PASSWORD
+          value: "postgres"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          tcpSocket:
+            port: 50052
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 50052
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-rating-service
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: catalog-rating-service
+  ports:
+    - protocol: TCP
+      port: 50052
+      targetPort: 50052
+---
+
+# -----------------------------
+# Subscription FX Service
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: subscription-service
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: subscription-service
+  template:
+    metadata:
+      labels:
+        app: subscription-service
+    spec:
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: subscription-service
+        image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50053
+        env:
+        - name: GRPC_PORT
+          value: "50053"
+        - name: DB_HOST
+          value: "subscription-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "subscription_fx_db"
+        - name: DB_USER
+          value: "admin_sub"
+        - name: DB_PASSWORD
+          value: "password_sub"
+        - name: REDIS_HOST
+          value: "redis"
+        - name: REDIS_PORT
+          value: "6379"
+        - name: REDIS_DB
+          value: "0"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          tcpSocket:
+            port: 50053
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 50053
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: subscription-service
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: subscription-service
+  ports:
+    - protocol: TCP
+      port: 50053
+      targetPort: 50053
+---
+
+# -----------------------------
+# Playback Service
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: playback-service
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: playback-service
+  template:
+    metadata:
+      labels:
+        app: playback-service
+    spec:
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: playback-service
+        image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50054
+        env:
+        - name: GRPC_PORT
+          value: "50054"
+        - name: DB_HOST
+          value: "playback-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "playback_db"
+        - name: DB_USER
+          value: "playback_user"
+        - name: DB_PASSWORD
+          value: "playback_pass"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          tcpSocket:
+            port: 50054
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 50054
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: playback-service
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: playback-service
+  ports:
+    - protocol: TCP
+      port: 50054
+      targetPort: 50054
+---
+
+# -----------------------------
+# Notification Service
+# -----------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: notification-service
+        image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50055
+        env:
+        - name: GRPC_PORT
+          value: "50055"
+        - name: DB_HOST
+          value: "notification-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "notification_db"
+        - name: DB_USER
+          value: "notification_user"
+        - name: DB_PASSWORD
+          value: "notification_pass"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        - secretRef:
+            name: notification-secrets
+            optional: true
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          tcpSocket:
+            port: 50055
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 50055
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: quetxal-tv-prod
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - protocol: TCP
+      port: 50055
+      targetPort: 50055

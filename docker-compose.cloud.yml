@@ -39,8 +39,10 @@ services:
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/002_create_auth_functions.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/005_create_audit.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
+        psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit.sql
     networks:
       - quetzal_network
 
@@ -78,8 +80,7 @@ services:
       - quetzal_network
 
   auth_service:
-    build:
-      context: ./auth_service
+    image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
     container_name: auth_service
     restart: unless-stopped
     env_file:
@@ -91,8 +92,7 @@ services:
       - quetzal_network
 
   catalog_rating_service:
-    build:
-      context: ./catalog_rating_service
+    image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
     container_name: catalog_rating_service
     restart: unless-stopped
     env_file:
@@ -104,8 +104,7 @@ services:
       - quetzal_network
 
   subscription_service:
-    build:
-      context: ./subscription-fx-service
+    image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
     container_name: subscription_fx_service
     restart: unless-stopped
     env_file:
@@ -138,8 +137,7 @@ services:
       - quetzal_network
 
   playback_service:
-    build:
-      context: ./playback_notification_service/service_playback/backend
+    image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
     container_name: playback_service
     restart: unless-stopped
     env_file:
@@ -170,8 +168,7 @@ services:
       - quetzal_network
 
   notification_service:
-    build:
-      context: ./playback_notification_service/service_notification/backend
+    image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
     container_name: notification_service
     restart: unless-stopped
     env_file:
@@ -183,13 +180,13 @@ services:
       - quetzal_network
 
   gateway:
-    build:
-      context: ./gateway
+    image: ghcr.io/dangal159/quetzal-tv/gateway:latest
     container_name: gateway
     restart: unless-stopped
     env_file:
       - ./gateway/.env
     environment:
+      AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
       CORS_ORIGIN: ${CORS_ORIGIN}
     ports:
       - "3000:3000"
@@ -203,8 +200,7 @@ services:
       - quetzal_network
 
   frontend:
-    build:
-      context: ./frontend
+    image: ghcr.io/dangal159/quetzal-tv/frontend:latest
     container_name: frontend
     restart: unless-stopped
     env_file:
@@ -213,7 +209,7 @@ services:
       VITE_API_URL: ${VITE_API_URL}
       VITE_DEFAULT_CURRENCY: ${VITE_DEFAULT_CURRENCY:-GTQ}
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - gateway
     networks:

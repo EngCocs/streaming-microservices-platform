@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { GrpcClientsModule } from './grpc/grpc-clients.module';
@@ -16,6 +17,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
     SubscriptionsModule,
     PlaybackModule,
     NotificationsModule,
+    AuditModule,
   ],
 })
 export class AppModule {}

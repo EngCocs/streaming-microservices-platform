@@ -26,10 +26,24 @@ export default function WatchPage() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const minuteRef = useRef(0)
   const playingRef = useRef(false)
+  const secondsPlayedRef = useRef(0)
 
   // Keep refs in sync so the interval closure always reads the latest value
   useEffect(() => { minuteRef.current = currentMinute }, [currentMinute])
   useEffect(() => { playingRef.current = isPlaying }, [isPlaying])
+
+  // ── Track real-time playback seconds ─────────────────────────────────────────
+  useEffect(() => {
+    let secInterval: ReturnType<typeof setInterval> | null = null
+    if (isPlaying) {
+      secInterval = setInterval(() => {
+        if (playingRef.current) {
+          secondsPlayedRef.current += 1
+        }
+      }, 1000)
+    }
+    return () => { if (secInterval) clearInterval(secInterval) }
+  }, [isPlaying])
 
   // ── Load detail + resume point ──────────────────────────────────────────────
   useEffect(() => {
@@ -58,10 +72,18 @@ export default function WatchPage() {
   // ── Auto-save progress every 15 s while playing ─────────────────────────────
   const persist = useCallback(async () => {
     if (!contentId || !activeProfile) return
+    
+    // If the video has been played for at least 10 seconds (real-time) in this session,
+    // ensure we save at least 1 minute to reflect in continue watching / history.
+    let minToSave = minuteRef.current
+    if (minToSave === 0 && secondsPlayedRef.current >= 10) {
+      minToSave = 1
+    }
+
     await saveProgress({
       contentId,
-      contentType: detail?.contentType === 2 ? 'SERIES' : 'MOVIE',
-      minuteStopped: minuteRef.current,
+      contentType: detail?.contentType === 2 ? 'series' : 'movie',
+      minuteStopped: minToSave,
       season: season || undefined,
       episode: episode || undefined,
       profileId: activeProfile.id,
@@ -74,7 +96,9 @@ export default function WatchPage() {
     if (isPlaying) {
       intervalRef.current = setInterval(() => {
         if (playingRef.current) {
-          setCurrentMinute(m => m + 1)
+          const nextMinute = minuteRef.current + 1
+          minuteRef.current = nextMinute
+          setCurrentMinute(nextMinute)
           persist()
         }
       }, SAVE_INTERVAL_MS)
@@ -158,7 +182,11 @@ export default function WatchPage() {
                 min={0}
                 max={totalMinutes}
                 value={currentMinute}
-                onChange={e => setCurrentMinute(Number(e.target.value))}
+                onChange={e => {
+                  const val = Number(e.target.value)
+                  setCurrentMinute(val)
+                  minuteRef.current = val
+                }}
                 style={styles.scrubber}
                 aria-label="Progreso de reproducción"
               />

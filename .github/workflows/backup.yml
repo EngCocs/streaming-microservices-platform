@@ -1,0 +1,31 @@
+name: Scheduled Database Backup
+
+on:
+  schedule:
+    # Daily at 03:00 UTC
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    # Allow manual trigger
+
+jobs:
+  backup:
+    name: Backup all PostgreSQL databases
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run backup on GCE via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCE_HOST }}
+          username: ${{ secrets.GCE_USER }}
+          key: ${{ secrets.GCE_SSH_KEY }}
+          script: |
+            git -C /home/pgschaart/SA_PROYECTO_G2 pull origin develop --ff-only
+            mkdir -p /home/pgschaart/backups/quetzal-tv
+            bash /home/pgschaart/SA_PROYECTO_G2/scripts/backup.sh
+
+      - name: Notify backup result
+        if: failure()
+        run: echo "::error::Scheduled backup failed — check GCE server logs"
