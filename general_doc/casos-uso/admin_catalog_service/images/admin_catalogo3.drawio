@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="CDU Expandido" id="FTOd75ICSyZ7ecj-eM3o">
+    <mxGraphModel dx="1075" dy="644" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontStyle=1;" value="Panel de Administración y Catálogo" vertex="1">
+          <mxGeometry height="30" width="540" x="300" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="700" width="940" x="150" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrador" vertex="1">
+          <mxGeometry height="70" width="40" x="40" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-access" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-01&#xa;Acceder al panel&#xa;administrativo" vertex="1">
+          <mxGeometry height="80" width="210" x="480" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-list" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-02&#xa;Consultar catálogo&#xa;administrativo" vertex="1">
+          <mxGeometry height="80" width="210" x="475" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-create" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-03&#xa;Crear contenido" vertex="1">
+          <mxGeometry height="80" width="210" x="460" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-04&#xa;Editar contenido" vertex="1">
+          <mxGeometry height="80" width="210" x="620" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-delete" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-05&#xa;Eliminar contenido" vertex="1">
+          <mxGeometry height="80" width="210" x="830" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="uc-schedule" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=10;" value="UC-ADM-06&#xa;Programar estreno" vertex="1">
+          <mxGeometry height="80" width="210" x="465" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-access">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-list">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-create">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-edit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-delete">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" edge="1" parent="1" source="actor-admin" style="endArrow=none;html=1;" target="uc-schedule">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i1" edge="1" parent="1" source="uc-list" style="dashed=1;endArrow=open;endFill=0;html=1;" target="uc-access">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i1-label" connectable="0" parent="i1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" y="-1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="i2" edge="1" parent="1" source="uc-edit" style="dashed=1;endArrow=open;endFill=0;html=1;" target="uc-list">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="B6qmJ7dvYFGmoc7WoXZl-25" connectable="0" parent="i2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0458" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="i3" edge="1" parent="1" source="uc-delete" style="dashed=1;endArrow=open;endFill=0;html=1;" target="uc-list">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="B6qmJ7dvYFGmoc7WoXZl-24" connectable="0" parent="i3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0918" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="i4" edge="1" parent="1" source="uc-schedule" style="dashed=1;endArrow=open;endFill=0;html=1;" target="uc-list">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
