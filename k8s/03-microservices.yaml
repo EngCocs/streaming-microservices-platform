@@ -28,6 +28,7 @@ spec:
       containers:
       - name: auth-service
         image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 50051
         env:
@@ -104,6 +105,7 @@ spec:
       containers:
       - name: catalog-rating-service
         image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 50052
         env:
@@ -190,6 +192,7 @@ spec:
       containers:
       - name: subscription-service
         image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 50053
         env:
@@ -280,6 +283,7 @@ spec:
       containers:
       - name: playback-service
         image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 50054
         env:
@@ -364,6 +368,7 @@ spec:
       containers:
       - name: notification-service
         image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 50055
         env:
