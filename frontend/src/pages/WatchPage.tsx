@@ -82,7 +82,7 @@ export default function WatchPage() {
 
     await saveProgress({
       contentId,
-      contentType: detail?.contentType === 2 ? 'SERIES' : 'MOVIE',
+      contentType: detail?.contentType === 2 ? 'series' : 'movie',
       minuteStopped: minToSave,
       season: season || undefined,
       episode: episode || undefined,
