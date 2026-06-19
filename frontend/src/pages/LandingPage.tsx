@@ -50,7 +50,7 @@ export default function LandingPage() {
             <StarIcon /> Nuevo en Quetzal TV
           </div>
           <h1 className="landing-heading">
-            El cine de <span className="accent">Guatemala</span>{'\n'}a tu manera
+            La calificacion de <span className="accent">Guatemala</span>{'\n'}a tu manera
           </h1>
           <p className="landing-subheading">
             Series, películas y documentales latinoamericanos. Sin interrupciones, en la calidad que mereces.
