@@ -89,7 +89,21 @@ class RecommendationServiceTest(unittest.TestCase):
 
         self.assertEqual(result["items"][0]["content_id"], "44444444-4444-4444-4444-444444444405")
 
-    def test_falls_back_to_global_recommendation_when_profile_has_no_signals(self):
+    def test_excludes_popular_content_without_preference_match(self):
+        rated = item("44444444-4444-4444-4444-444444444404", "Drama calificado", genres=["Drama"], categories=["Originales"])
+        rated["rating_type"] = "THUMB"
+        rated["recommended"] = True
+        self.repository.rated = [rated]
+        self.repository.candidates = [
+            item("44444444-4444-4444-4444-444444444405", "Drama recomendado", genres=["Drama"], categories=["Familia"], recommendation_percentage=0),
+            item("44444444-4444-4444-4444-444444444406", "Popular sin match", genres=["Comedia"], categories=["Familia"], recommendation_percentage=100),
+        ]
+
+        result = self.service.get_personalized_recommendations("1", [], 10)
+
+        self.assertEqual([content["title"] for content in result["items"]], ["Drama recomendado"])
+
+    def test_returns_no_items_when_profile_has_no_signals(self):
         self.repository.candidates = [
             item("44444444-4444-4444-4444-444444444407", "Baja", recommendation_percentage=10),
             item("44444444-4444-4444-4444-444444444408", "Alta", recommendation_percentage=90),
@@ -97,7 +111,7 @@ class RecommendationServiceTest(unittest.TestCase):
 
         result = self.service.get_personalized_recommendations("1", [], 1)
 
-        self.assertEqual(result["items"][0]["content_id"], "44444444-4444-4444-4444-444444444408")
+        self.assertEqual(result["items"], [])
 
 
 if __name__ == "__main__":

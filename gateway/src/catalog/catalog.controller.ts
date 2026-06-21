@@ -3,6 +3,8 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Storage } from '@google-cloud/storage';
+import { mkdir, writeFile } from 'fs/promises';
+import { extname, join } from 'path';
 import { Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
@@ -54,8 +56,17 @@ export class CatalogController {
     if (!file) return '';
     const bucketName = process.env.GCS_MEDIA_BUCKET;
     if (!bucketName) {
-      console.warn('GCS_MEDIA_BUCKET no esta configurado en las variables de entorno');
-      return '';
+      const publicBaseUrl = process.env.GATEWAY_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
+      const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const extension = extname(safeName);
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}${extension || `-${safeName}`}`;
+      const relativePath = `${folder}/${fileName}`;
+      const uploadDir = join(process.cwd(), 'uploads', folder);
+
+      await mkdir(uploadDir, { recursive: true });
+      await writeFile(join(uploadDir, fileName), file.buffer);
+
+      return `${publicBaseUrl}/media/${relativePath}`;
     }
 
     const bucket = this.storage.bucket(bucketName);

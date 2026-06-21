@@ -34,6 +34,9 @@ class RecommendationService:
         genre_weights: dict[str, float] = defaultdict(float)
         category_weights: dict[str, float] = defaultdict(float)
 
+        if not interacted_ids:
+            return {"items": []}
+
         for index, item in enumerate(recent_items):
             weight = max(3.0 - (index * 0.35), 1.0)
             self._accumulate_preferences(item, weight, genre_weights, category_weights)
@@ -43,24 +46,28 @@ class RecommendationService:
             self._accumulate_preferences(item, weight, genre_weights, category_weights)
 
         scored_items = [
-            (self._score_candidate(item, genre_weights, category_weights), item)
+            (
+                self._score_candidate(item, genre_weights, category_weights),
+                self._preference_score(item, genre_weights, category_weights),
+                item,
+            )
             for item in candidates
         ]
         scored_items.sort(
-            key=lambda pair: (
-                pair[0],
-                float(pair[1].get("recommendation_percentage") or 0),
-                str(pair[1].get("title") or ""),
+            key=lambda item_score: (
+                item_score[0],
+                float(item_score[2].get("recommendation_percentage") or 0),
+                str(item_score[2].get("title") or ""),
             ),
             reverse=True,
         )
 
-        unseen = [item for score, item in scored_items if score > 0 and item["content_id"] not in interacted_ids]
-        if len(unseen) >= normalized_limit:
-            return {"items": unseen[:normalized_limit]}
-
-        fallback = [item for _, item in scored_items if item["content_id"] not in {candidate["content_id"] for candidate in unseen}]
-        return {"items": [*unseen, *fallback][:normalized_limit]}
+        unseen = [
+            item
+            for score, preference_score, item in scored_items
+            if score > 0 and preference_score > 0 and item["content_id"] not in interacted_ids
+        ]
+        return {"items": unseen[:normalized_limit]}
 
     @staticmethod
     def _accumulate_preferences(
@@ -92,10 +99,19 @@ class RecommendationService:
         genre_weights: dict[str, float],
         category_weights: dict[str, float],
     ) -> float:
+        preference_score = RecommendationService._preference_score(item, genre_weights, category_weights)
+        global_score = float(item.get("recommendation_percentage") or 0) / 100
+        return preference_score + global_score
+
+    @staticmethod
+    def _preference_score(
+        item: dict,
+        genre_weights: dict[str, float],
+        category_weights: dict[str, float],
+    ) -> float:
         genre_score = sum(genre_weights.get(genre.strip().lower(), 0) for genre in item.get("genres") or [])
         category_score = sum(category_weights.get(category.strip().lower(), 0) for category in item.get("categories") or [])
-        global_score = float(item.get("recommendation_percentage") or 0) / 100
-        return (genre_score * 0.45) + (category_score * 0.25) + global_score
+        return (genre_score * 0.45) + (category_score * 0.25)
 
     @staticmethod
     def _validate_profile_id(profile_id: str) -> str:

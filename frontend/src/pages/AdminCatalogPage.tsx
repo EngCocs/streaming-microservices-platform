@@ -87,6 +87,22 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
     setTimeout(() => setToast(null), 3500)
   }
 
+  const handleVideoFileChange = (file?: File | null) => {
+    setVideoFile(file ?? null)
+    if (!file) return
+
+    const objectUrl = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    video.preload = 'metadata'
+    video.onloadedmetadata = () => {
+      URL.revokeObjectURL(objectUrl)
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return
+      setForm(prev => ({ ...prev, durationMinutes: String(Math.max(1, Math.ceil(video.duration / 60))) }))
+    }
+    video.onerror = () => URL.revokeObjectURL(objectUrl)
+    video.src = objectUrl
+  }
+
   const loadList = async () => {
     setLoading(true)
     setError('')
@@ -420,7 +436,13 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
         <AdminField label="Estado"><select className="form-input" value={form.status} onChange={e => handleFormChange('status', e.target.value)}><option value={CONTENT_STATUS_DRAFT}>Borrador</option><option value={CONTENT_STATUS_PUBLISHED}>Publicado</option><option value={CONTENT_STATUS_UNAVAILABLE}>No disponible</option><option value={CONTENT_STATUS_ARCHIVED}>Archivado</option></select></AdminField>
         <AdminField label="Año"><input className="form-input" type="number" min="1888" value={form.releaseYear} onChange={e => handleFormChange('releaseYear', e.target.value)} /></AdminField>
         <AdminField label="Duración en minutos"><input className="form-input" type="number" min="1" value={form.durationMinutes} onChange={e => handleFormChange('durationMinutes', e.target.value)} /></AdminField>
-        <AdminField label="Clasificación"><input className="form-input" value={form.ageRating} onChange={e => handleFormChange('ageRating', e.target.value)} placeholder="PG-13" /></AdminField>
+        <AdminField label="Clasificación">
+          <select className="form-input" value={form.ageRating || 'ALL'} onChange={e => handleFormChange('ageRating', e.target.value)}>
+            <option value="ALL">Todo público</option>
+            <option value="PG13">PG-13</option>
+            <option value="R">R</option>
+          </select>
+        </AdminField>
         <AdminField label="Fecha visible"><input className="form-input" type="datetime-local" value={form.publishedAt} onChange={e => handleFormChange('publishedAt', e.target.value)} /></AdminField>
         
         {/* Nuevos campos para archivos */}
@@ -429,8 +451,9 @@ export default function AdminCatalogPage({ mode }: { mode: Mode }) {
           {form.posterUrl && <p className="text-sm text-muted" style={{ marginTop: '0.5rem' }}>Actual: <a href={form.posterUrl} target="_blank" rel="noreferrer">Ver imagen</a></p>}
         </AdminField>
         <AdminField label="Video (MP4, WebM)">
-          <input className="form-input" type="file" accept="video/mp4,video/webm" onChange={e => setVideoFile(e.target.files?.[0] || null)} />
+          <input className="form-input" type="file" accept="video/mp4,video/webm" onChange={e => handleVideoFileChange(e.target.files?.[0] || null)} />
           {form.videoUrl && <p className="text-sm text-muted" style={{ marginTop: '0.5rem' }}>Actual: <a href={form.videoUrl} target="_blank" rel="noreferrer">Ver video</a></p>}
+          {videoFile && <p className="text-sm text-muted" style={{ marginTop: '0.5rem' }}>Duración detectada automáticamente.</p>}
         </AdminField>
 
         <AdminField label="Categorías"><input className="form-input" value={form.categoriesText} onChange={e => handleFormChange('categoriesText', e.target.value)} placeholder="Destacados, Familia" /></AdminField>
@@ -569,7 +592,7 @@ function toForm(item: AdminContentItem): FormState {
     contentType: String(item.contentType || CONTENT_TYPE_MOVIE) as '1' | '2',
     releaseYear: item.releaseYear ? String(item.releaseYear) : '',
     durationMinutes: item.durationMinutes ? String(item.durationMinutes) : '',
-    ageRating: item.ageRating ?? '',
+    ageRating: normalizeAgeRating(item.ageRating),
     posterUrl: item.posterUrl ?? '',
     videoUrl: item.videoUrl ?? '',
     status: String(normalizeStatus(item.status)),
@@ -593,7 +616,7 @@ function toPayload(form: FormState): AdminContentPayload {
     contentType: Number(form.contentType) === CONTENT_TYPE_SERIES ? CONTENT_TYPE_SERIES : CONTENT_TYPE_MOVIE,
     releaseYear: form.releaseYear ? Number(form.releaseYear) : undefined,
     durationMinutes: form.durationMinutes ? Number(form.durationMinutes) : undefined,
-    ageRating: form.ageRating.trim() || undefined,
+    ageRating: normalizeAgeRating(form.ageRating),
     posterUrl: form.posterUrl.trim() || undefined,
     videoUrl: form.videoUrl.trim() || undefined,
     status: normalizeStatus(form.status),
@@ -621,6 +644,13 @@ function normalizeStatus(value: unknown): AdminContentStatus {
   if (raw === 'UNAVAILABLE' || raw === 'CONTENT_STATUS_UNAVAILABLE' || raw === '3') return CONTENT_STATUS_UNAVAILABLE
   if (raw === 'ARCHIVED' || raw === 'CONTENT_STATUS_ARCHIVED' || raw === '4') return CONTENT_STATUS_ARCHIVED
   return CONTENT_STATUS_DRAFT
+}
+
+function normalizeAgeRating(value: unknown): 'ALL' | 'PG13' | 'R' {
+  const normalized = String(value ?? '').trim().toUpperCase().replace('-', '')
+  if (normalized === 'R') return 'R'
+  if (normalized === 'PG13') return 'PG13'
+  return 'ALL'
 }
 
 function statusLabel(status: AdminContentStatus): string {

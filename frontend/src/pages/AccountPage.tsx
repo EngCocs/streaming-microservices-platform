@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import type { Profile, CurrentSubscription, NotificationLogEntry, Plan } from '../types'
 import { useAuth } from '../context/AuthContext'
 import { apiRequest } from '../api/client'
+import { configureParentalControl, createProfile, deleteProfile, updateProfile } from '../api/profiles'
 import { DEFAULT_CURRENCY, getCurrentSubscription, getPlans, cancelSubscription } from '../api/subscriptions'
 import { getNotificationLog, sendRegistrationEmail, sendReceiptEmail } from '../api/notifications'
 import Navbar from '../components/layout/Navbar'
@@ -15,7 +16,8 @@ import AccountSettings from '../components/AccountSettings'
 type Tab = 'profiles' | 'subscription' | 'notifications' | 'security'
 
 interface Toast { msg: string; type: 'success' | 'error' }
-interface ProfileForm { name: string; avatarUrl: string }
+interface ProfileForm { name: string; avatarUrl: string; isChild: boolean; parentalPin: string; maxAllowedRating: 'ALL' | 'PG13' | 'R' }
+const EMPTY_PROFILE_FORM: ProfileForm = { name: '', avatarUrl: '', isChild: false, parentalPin: '', maxAllowedRating: 'PG13' }
 
 export default function AccountPage() {
   const { account, activeProfile } = useAuth()
@@ -24,7 +26,7 @@ export default function AccountPage() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loadingProfiles, setLoadingProfiles] = useState(true)
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
-  const [profileForm, setProfileForm] = useState<ProfileForm>({ name: '', avatarUrl: '' })
+  const [profileForm, setProfileForm] = useState<ProfileForm>(EMPTY_PROFILE_FORM)
   const [savingProfile, setSavingProfile] = useState(false)
   const [deletingId, setDeletingId] = useState<number | string | null>(null)
   const [showProfileModal, setShowProfileModal] = useState(false)
@@ -101,29 +103,43 @@ export default function AccountPage() {
 
   const openEdit = (p: Profile) => {
     setEditProfile(p)
-    setProfileForm({ name: p.name, avatarUrl: p.avatarUrl ?? '' })
+    setProfileForm({ name: p.name, avatarUrl: p.avatarUrl ?? '', isChild: Boolean(p.isChild), parentalPin: '', maxAllowedRating: p.maxAllowedRating ?? 'PG13' })
     setProfileError(null)
     setShowProfileModal(true)
   }
 
   const openCreate = () => {
     setEditProfile(null)
-    setProfileForm({ name: '', avatarUrl: '' })
+    setProfileForm(EMPTY_PROFILE_FORM)
     setProfileError(null)
     setShowProfileModal(true)
   }
 
   const handleSaveProfile = async () => {
     if (!profileForm.name.trim()) { setProfileError('El nombre es obligatorio'); return }
+    if (profileForm.isChild && !editProfile && !/^\d{4}$/.test(profileForm.parentalPin)) { setProfileError('Los perfiles infantiles necesitan un PIN de 4 dígitos.'); return }
+    if (profileForm.parentalPin && !/^\d{4}$/.test(profileForm.parentalPin)) { setProfileError('El PIN debe tener exactamente 4 dígitos.'); return }
     setSavingProfile(true)
     setProfileError(null)
     try {
       if (editProfile) {
-        const res = await apiRequest<{ profile: Profile }>('PATCH', `/profiles/${editProfile.id}`, { body: profileForm })
+        await updateProfile(editProfile.id, { name: profileForm.name, avatarUrl: profileForm.avatarUrl })
+        const res = await configureParentalControl(editProfile.id, {
+          isChild: profileForm.isChild,
+          parentalControlEnabled: profileForm.isChild,
+          parentalPin: profileForm.parentalPin || undefined,
+          maxAllowedRating: profileForm.maxAllowedRating,
+        })
         setProfiles(prev => prev.map(p => p.id === editProfile.id ? res.profile : p))
         showToast('Perfil actualizado', 'success')
       } else {
-        const res = await apiRequest<{ profile: Profile }>('POST', '/profiles', { body: profileForm })
+        const res = await createProfile({
+          name: profileForm.name,
+          avatarUrl: profileForm.avatarUrl,
+          isChild: profileForm.isChild,
+          parentalPin: profileForm.isChild ? profileForm.parentalPin : undefined,
+          maxAllowedRating: profileForm.isChild ? profileForm.maxAllowedRating : undefined,
+        })
         setProfiles(prev => [...prev, res.profile])
         showToast('Perfil creado', 'success')
       }
@@ -139,7 +155,7 @@ export default function AccountPage() {
     if (!confirm(`¿Eliminar perfil "${p.name}"?`)) return
     setDeletingId(p.id)
     try {
-      await apiRequest('DELETE', `/profiles/${p.id}`)
+      await deleteProfile(p.id)
       setProfiles(prev => prev.filter(x => x.id !== p.id))
       showToast('Perfil eliminado', 'success')
     } catch { showToast('No se pudo eliminar el perfil', 'error') }
@@ -209,6 +225,7 @@ export default function AccountPage() {
                       <div>
                         <p style={{ fontWeight: 600, color: 'var(--clr-white)' }}>{p.name}</p>
                         {p.isDefault && <span className="profile-default-badge" style={{ fontSize: 'var(--text-xs)' }}>Principal</span>}
+                        {p.isChild && <span className="profile-kids-badge" style={{ marginLeft: p.isDefault ? 'var(--sp-2)' : 0 }}>Infantil</span>}
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
@@ -368,6 +385,42 @@ export default function AccountPage() {
               maxLength={32}
               autoFocus
             />
+          </div>
+          <div className="parental-card">
+            <label className="toggle-row">
+              <span>
+                <strong>Control parental</strong>
+                <small>Convierte este perfil en infantil y limita lo que puede reproducir.</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={profileForm.isChild}
+                onChange={e => setProfileForm(f => ({ ...f, isChild: e.target.checked }))}
+              />
+            </label>
+            {profileForm.isChild && (
+              <div className="parental-grid">
+                <label className="form-group">
+                  <span className="form-label">Clasificación máxima permitida</span>
+                  <select className="form-input" value={profileForm.maxAllowedRating} onChange={e => setProfileForm(f => ({ ...f, maxAllowedRating: e.target.value as ProfileForm['maxAllowedRating'] }))}>
+                    <option value="ALL">Todo público</option>
+                    <option value="PG13">PG-13</option>
+                    <option value="R">R</option>
+                  </select>
+                </label>
+                <label className="form-group">
+                  <span className="form-label">PIN parental {editProfile?.hasParentalPin ? '(deja vacío para conservarlo)' : ''}</span>
+                  <input
+                    className="form-input"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={profileForm.parentalPin}
+                    onChange={e => setProfileForm(f => ({ ...f, parentalPin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+                    placeholder="4 dígitos"
+                  />
+                </label>
+              </div>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">URL de avatar (opcional)</label>

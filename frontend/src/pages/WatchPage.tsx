@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { getResume, saveProgress } from '../api/playback'
 import { getContentDetail } from '../api/catalog'
 import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
+import Modal from '../components/ui/Modal'
 
-const SAVE_INTERVAL_MS = 15_000
+const SAVE_INTERVAL_MS = 10_000
 
 export default function WatchPage() {
   const { contentId } = useParams<{ contentId: string }>()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { activeProfile } = useAuth()
 
   const [detail, setDetail] = useState<ContentDetail | null>(null)
@@ -18,18 +20,33 @@ export default function WatchPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [currentMinute, setCurrentMinute] = useState(0)
+  const [currentSecond, setCurrentSecond] = useState(0)
+  const [durationSeconds, setDurationSeconds] = useState(0)
   const [season, setSeason] = useState(0)
   const [episode, setEpisode] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [hasEnded, setHasEnded] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [pinModalOpen, setPinModalOpen] = useState(false)
+  const [pinValue, setPinValue] = useState('')
+  const [pinError, setPinError] = useState<string | null>(null)
+  const [pinSubmitting, setPinSubmitting] = useState(false)
+  const [pendingPlay, setPendingPlay] = useState(false)
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   const minuteRef = useRef(0)
+  const secondRef = useRef(0)
   const playingRef = useRef(false)
   const secondsPlayedRef = useRef(0)
+  const parentalPinRef = useRef<string | undefined>(undefined)
+  const autoStartRef = useRef(false)
+
+  const totalSeconds = durationSeconds || (detail?.durationMinutes || 90) * 60
 
   // Keep refs in sync so the interval closure always reads the latest value
   useEffect(() => { minuteRef.current = currentMinute }, [currentMinute])
+  useEffect(() => { secondRef.current = currentSecond }, [currentSecond])
   useEffect(() => { playingRef.current = isPlaying }, [isPlaying])
 
   // ── Track real-time playback seconds ─────────────────────────────────────────
@@ -48,6 +65,9 @@ export default function WatchPage() {
   // ── Load detail + resume point ──────────────────────────────────────────────
   useEffect(() => {
     if (!contentId) return
+    parentalPinRef.current = undefined
+    setPinValue('')
+    setPinError(null)
     setLoading(true)
     setError(null)
 
@@ -56,9 +76,16 @@ export default function WatchPage() {
       getResume(contentId).catch(() => null),
     ]).then(([det, resume]) => {
       setDetail(det)
-      if (resume && resume.minuteStopped > 0) {
+      if (searchParams.get('start') === '0') {
+        setCurrentMinute(0)
+        setCurrentSecond(0)
+        minuteRef.current = 0
+        secondRef.current = 0
+      } else if (resume && resume.minuteStopped > 0) {
         setCurrentMinute(resume.minuteStopped)
+        setCurrentSecond(resume.minuteStopped * 60)
         minuteRef.current = resume.minuteStopped
+        secondRef.current = resume.minuteStopped * 60
         if (resume.season) setSeason(resume.season)
         if (resume.episode) setEpisode(resume.episode)
       }
@@ -67,38 +94,147 @@ export default function WatchPage() {
       setError('No se pudo cargar el contenido.')
       setLoading(false)
     })
-  }, [contentId])
+  }, [contentId, searchParams])
 
   // ── Auto-save progress every 15 s while playing ─────────────────────────────
-  const persist = useCallback(async () => {
-    if (!contentId || !activeProfile) return
+  const persist = useCallback(async (parentalPin?: string): Promise<boolean> => {
+    if (!contentId || !activeProfile) return true
     
     // If the video has been played for at least 10 seconds (real-time) in this session,
     // ensure we save at least 1 minute to reflect in continue watching / history.
-    let minToSave = minuteRef.current
+    let minToSave = Math.floor(secondRef.current / 60)
     if (minToSave === 0 && secondsPlayedRef.current >= 10) {
       minToSave = 1
     }
 
+    try {
+      await saveProgress({
+        contentId,
+        contentType: detail?.contentType === 2 ? 'series' : 'movie',
+        minuteStopped: minToSave,
+        season: season || undefined,
+        episode: episode || undefined,
+        profileId: activeProfile.id,
+        parentalPin: parentalPin ?? parentalPinRef.current,
+      })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 1500)
+      return true
+    } catch (err) {
+      const message = err instanceof Error ? err.message : ''
+      if (message.toLowerCase().includes('parental') || message.toLowerCase().includes('pin')) {
+        setPinError(message.includes('Invalid') || message.includes('incorrect') ? 'El PIN no coincide. Inténtalo de nuevo.' : null)
+        setPinModalOpen(true)
+        return false
+      }
+      return false
+    }
+  }, [contentId, detail, season, episode, activeProfile])
+
+  const seekTo = useCallback((second: number) => {
+    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
+    if (videoRef.current) videoRef.current.currentTime = nextSecond
+    secondRef.current = nextSecond
+    setCurrentSecond(nextSecond)
+    const minute = Math.floor(nextSecond / 60)
+    minuteRef.current = minute
+    setCurrentMinute(minute)
+    if (nextSecond < totalSeconds) setHasEnded(false)
+  }, [totalSeconds])
+
+  const seekBy = useCallback((delta: number) => {
+    seekTo(secondRef.current + delta)
+  }, [seekTo])
+
+  const handlePlayToggle = useCallback(async () => {
+    if (isPlaying) {
+      videoRef.current?.pause()
+      setIsPlaying(false)
+      return
+    }
+    setPendingPlay(true)
+    const allowed = await persist()
+    setPendingPlay(false)
+    if (allowed) {
+      if (hasEnded) seekTo(0)
+      setHasEnded(false)
+      setIsPlaying(true)
+      await videoRef.current?.play().catch(() => undefined)
+    }
+  }, [hasEnded, isPlaying, persist, seekTo])
+
+  const persistResetProgress = useCallback(async () => {
+    if (!contentId || !activeProfile) return
     await saveProgress({
       contentId,
       contentType: detail?.contentType === 2 ? 'series' : 'movie',
-      minuteStopped: minToSave,
+      minuteStopped: 0,
       season: season || undefined,
       episode: episode || undefined,
       profileId: activeProfile.id,
-    }).catch(() => {/* silent */})
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1500)
-  }, [contentId, detail, season, episode, activeProfile])
+      parentalPin: parentalPinRef.current,
+    }).catch(() => undefined)
+  }, [activeProfile, contentId, detail, episode, season])
+
+  useEffect(() => {
+    if (loading || !detail || autoStartRef.current) return
+    autoStartRef.current = true
+    void handlePlayToggle()
+  }, [loading, detail, handlePlayToggle])
+
+  const handlePinSubmit = async () => {
+    if (!/^\d{4}$/.test(pinValue)) { setPinError('Ingresa un PIN de 4 dígitos.'); return }
+    setPinSubmitting(true)
+    setPinError(null)
+    const allowed = await persist(pinValue)
+    setPinSubmitting(false)
+    if (allowed) {
+      parentalPinRef.current = pinValue
+      setPinModalOpen(false)
+      setPinValue('')
+      setIsPlaying(true)
+      await videoRef.current?.play().catch(() => undefined)
+    } else {
+      setPinError('El PIN no coincide. Inténtalo de nuevo.')
+    }
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (pinModalOpen) return
+      const target = event.target as HTMLElement | null
+      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT') return
+
+      if (event.code === 'Space') {
+        event.preventDefault()
+        void handlePlayToggle()
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        seekBy(-10)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        seekBy(10)
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        void document.documentElement.requestFullscreen?.()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handlePlayToggle, pinModalOpen, seekBy])
 
   useEffect(() => {
     if (isPlaying) {
       intervalRef.current = setInterval(() => {
         if (playingRef.current) {
-          const nextMinute = minuteRef.current + 1
-          minuteRef.current = nextMinute
-          setCurrentMinute(nextMinute)
+          if (!videoRef.current) {
+            const nextSecond = secondRef.current + 15
+            secondRef.current = nextSecond
+            setCurrentSecond(nextSecond)
+            minuteRef.current = Math.floor(nextSecond / 60)
+            setCurrentMinute(minuteRef.current)
+          }
           persist()
         }
       }, SAVE_INTERVAL_MS)
@@ -129,38 +265,86 @@ export default function WatchPage() {
   }
 
   const isSeries = detail.contentType === 2
-  const totalMinutes = detail.durationMinutes || 90
-  const progress = Math.min(100, (currentMinute / totalMinutes) * 100)
+  const progress = Math.min(100, (currentSecond / totalSeconds) * 100)
+  const playbackUrl = detail.videoUrl || detail.trailerUrl || ''
+  const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   return (
     <div style={styles.page}>
-      {/* Top bar */}
       <div style={styles.topBar}>
-        <button style={styles.backBtn} onClick={() => { persist(); navigate(-1) }}>
-          ← Volver
+        <button style={styles.backBtn} onClick={() => { persist(); navigate(-1) }} aria-label="Volver">
+          <BackIcon />
         </button>
-        <span style={styles.titleLabel}>{detail.title}</span>
+        <div style={styles.titleBlock}>
+          <span style={styles.titleLabel}>{detail.title}</span>
+          <span style={styles.subtitleLabel}>{isSeries ? `Temporada ${season || 1} · Episodio ${episode || 1}` : 'Reproduciendo ahora'}</span>
+        </div>
         {isSeries && (
           <span style={styles.episodeLabel}>T{season || 1}:E{episode || 1}</span>
         )}
         {saved && <span style={styles.savedBadge}>✓ Guardado</span>}
       </div>
 
-      {/* Player area */}
       <div style={styles.playerWrap}>
-        <div style={styles.playerMock}>
-          {isPlaying ? (
+        <div style={styles.playerMock} onClick={() => void handlePlayToggle()}>
+          {youtubeEmbedUrl ? (
+            <iframe
+              title={detail.title}
+              src={youtubeEmbedUrl}
+              style={styles.videoFrame}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : playbackUrl ? (
+            <video
+              ref={videoRef}
+              src={playbackUrl}
+              playsInline
+              style={styles.videoFrame}
+              onLoadedMetadata={event => {
+                const video = event.currentTarget
+                const duration = Number.isFinite(video.duration) ? video.duration : 0
+                if (duration > 0) setDurationSeconds(duration)
+                if (duration > 0 && secondRef.current >= duration - 1) {
+                  seekTo(0)
+                  video.currentTime = 0
+                  return
+                }
+                if (secondRef.current > 0) video.currentTime = Math.min(secondRef.current, duration || secondRef.current)
+              }}
+              onTimeUpdate={event => {
+                const second = event.currentTarget.currentTime
+                secondRef.current = second
+                setCurrentSecond(second)
+                const minute = Math.floor(second / 60)
+                minuteRef.current = minute
+                setCurrentMinute(minute)
+              }}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => {
+                setIsPlaying(false)
+                setHasEnded(true)
+                const endSecond = durationSeconds || secondRef.current
+                secondRef.current = endSecond
+                setCurrentSecond(endSecond)
+                void persistResetProgress()
+              }}
+            />
+          ) : isPlaying ? (
             <div style={styles.playingOverlay}>
               <div style={styles.playingDot} />
               <span style={{ color: '#fff', fontSize: '0.9rem' }}>Reproduciendo…</span>
             </div>
-          ) : (
-            <div style={styles.pausedOverlay}>
+          ) : null}
+
+          {(!isPlaying || hasEnded) && (
+            <button style={styles.centerPlayButton} onClick={event => { event.stopPropagation(); void handlePlayToggle() }} aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}>
               <PlayIcon />
-            </div>
+            </button>
           )}
 
-          {detail.posterUrl && !isPlaying && (
+          {detail.posterUrl && !isPlaying && currentSecond === 0 && (
             <img
               src={detail.posterUrl}
               alt={detail.title}
@@ -170,91 +354,139 @@ export default function WatchPage() {
           )}
         </div>
 
-        {/* Controls */}
-        <div style={styles.controls}>
+        <div style={styles.controls} onClick={event => event.stopPropagation()}>
           <div style={styles.progressWrap}>
-            <span style={styles.timeLabel}>{currentMinute} min</span>
+            <span style={styles.timeLabel}>{formatTime(currentSecond)}</span>
             <div style={styles.progressBar}>
               <div style={{ ...styles.progressFill, width: `${progress}%` }} />
-              {/* Draggable scrubber (simulated) */}
               <input
+                className="watch-scrubber"
                 type="range"
                 min={0}
-                max={totalMinutes}
-                value={currentMinute}
+                max={Math.max(1, Math.round(totalSeconds))}
+                value={Math.round(currentSecond)}
                 onChange={e => {
                   const val = Number(e.target.value)
-                  setCurrentMinute(val)
-                  minuteRef.current = val
+                  seekTo(val)
                 }}
                 style={styles.scrubber}
                 aria-label="Progreso de reproducción"
               />
             </div>
-            <span style={styles.timeLabel}>{totalMinutes} min</span>
+            <span style={styles.timeLabel}>{formatTime(totalSeconds)}</span>
           </div>
 
           <div style={styles.controlButtons}>
             <button
               id="watch-play-pause"
-              className="btn btn-primary"
-              style={{ minWidth: '7rem' }}
-              onClick={() => setIsPlaying(p => !p)}
+              style={styles.primaryControl}
+              onClick={() => void handlePlayToggle()}
+              disabled={pendingPlay}
+              aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
             >
-              {isPlaying ? '⏸ Pausar' : '▶ Reproducir'}
+              {pendingPlay ? <Spinner size="sm" /> : isPlaying ? <PauseIcon /> : <SmallPlayIcon />}
+            </button>
+
+            <button style={styles.iconControl} type="button" onClick={() => seekBy(-10)} aria-label="Retroceder 10 segundos">
+              <ReplayIcon />
+              <span style={styles.iconControlText}>10</span>
+            </button>
+
+            <button style={styles.iconControl} type="button" onClick={() => seekBy(10)} aria-label="Avanzar 10 segundos">
+              <ForwardIcon />
+              <span style={styles.iconControlText}>10</span>
+            </button>
+
+            <button style={styles.iconControl} type="button" aria-label="Volumen">
+              <VolumeIcon />
             </button>
 
             {isSeries && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <label style={{ color: 'var(--clr-text-muted)', fontSize: '0.8rem' }}>T</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={season || 1}
-                  onChange={e => setSeason(Number(e.target.value))}
-                  style={styles.numInput}
-                  aria-label="Temporada"
-                />
-                <label style={{ color: 'var(--clr-text-muted)', fontSize: '0.8rem' }}>E</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={episode || 1}
-                  onChange={e => setEpisode(Number(e.target.value))}
-                  style={styles.numInput}
-                  aria-label="Episodio"
-                />
+              <div style={styles.episodePicker}>
+                T{season || 1}:E{episode || 1}
               </div>
             )}
 
-            <button
-              id="watch-save-progress"
-              className="btn btn-ghost"
-              onClick={persist}
-            >
-              Guardar progreso
-            </button>
+            <div style={styles.nowPlayingText}>
+              <strong>{detail.title}</strong>
+              <span>{saved ? 'Progreso guardado' : 'Guardado automático'}</span>
+            </div>
+
+            <div style={styles.rightControls}>
+              <button style={styles.iconControl} type="button" onClick={() => void document.documentElement.requestFullscreen?.()} aria-label="Pantalla completa"><FullscreenIcon /></button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Info panel */}
-      <div style={styles.infoPanel}>
-        <h1 style={styles.infoTitle}>{detail.title}</h1>
-        <p style={styles.infoDesc}>{detail.description}</p>
-      </div>
+      <Modal open={pinModalOpen} onClose={() => { setPinModalOpen(false); setPinError(null) }} title="Contenido restringido">
+        <div className="pin-gate">
+          <div className="pin-gate-hero">
+            <span className="pin-gate-lock">PIN</span>
+            <div>
+              <p className="pin-gate-title">Este perfil necesita autorización</p>
+              <p className="pin-gate-copy">Ingresa el PIN parental para reproducir contenido con clasificación {detail.ageRating}.</p>
+            </div>
+          </div>
+          <input
+            className="form-input pin-input"
+            inputMode="numeric"
+            maxLength={4}
+            value={pinValue}
+            onChange={e => setPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            placeholder="••••"
+            autoFocus
+          />
+          {pinError && <p className="form-error">{pinError}</p>}
+          <div className="modal-actions">
+            <button className="btn btn-ghost" onClick={() => setPinModalOpen(false)}>Cancelar</button>
+            <button className="btn btn-primary" onClick={handlePinSubmit} disabled={pinSubmitting || pinValue.length !== 4}>
+              {pinSubmitting ? <Spinner size="sm" /> : null}
+              Desbloquear
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
 
+function getYoutubeEmbedUrl(url?: string) {
+  if (!url) return null
+  try {
+    const parsed = new URL(url)
+    const isYoutube = parsed.hostname === 'www.youtube.com' || parsed.hostname === 'youtube.com'
+    const isShortYoutube = parsed.hostname === 'youtu.be'
+    const videoId = isShortYoutube ? parsed.pathname.slice(1) : parsed.searchParams.get('v')
+    if ((!isYoutube && !isShortYoutube) || !videoId) return null
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1`
+  } catch {
+    return null
+  }
+}
+
+function formatTime(seconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  const minutes = Math.floor(safeSeconds / 60)
+  const remainingSeconds = safeSeconds % 60
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
+}
+
 function PlayIcon() {
   return (
-    <svg width="64" height="64" viewBox="0 0 24 24" fill="rgba(255,255,255,0.8)">
-      <circle cx="12" cy="12" r="12" fill="rgba(0,0,0,0.5)" />
-      <polygon points="10,8 18,12 10,16" fill="white" />
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+      <polygon points="8,5 19,12 8,19" />
     </svg>
   )
 }
+
+function SmallPlayIcon() { return <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><polygon points="7,4 20,12 7,20" /></svg> }
+function PauseIcon() { return <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg> }
+function BackIcon() { return <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg> }
+function ReplayIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v6h6" /></svg> }
+function ForwardIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v6h-6" /></svg> }
+function VolumeIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg> }
+function FullscreenIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg> }
 
 const styles: Record<string, React.CSSProperties> = {
   page: {
@@ -275,29 +507,45 @@ const styles: Record<string, React.CSSProperties> = {
   topBar: {
     display: 'flex',
     alignItems: 'center',
-    gap: '1rem',
-    padding: '0.75rem 1.5rem',
-    background: 'rgba(0,0,0,0.8)',
-    position: 'sticky',
+    gap: '1.25rem',
+    padding: '1.15rem 2rem 4rem',
+    background: 'linear-gradient(to bottom, rgba(0,0,0,0.86), rgba(0,0,0,0.42), transparent)',
+    position: 'fixed',
     top: 0,
+    left: 0,
+    right: 0,
     zIndex: 10,
   },
   backBtn: {
-    background: 'none',
+    display: 'grid',
+    placeItems: 'center',
+    width: '44px',
+    height: '44px',
+    background: 'rgba(0,0,0,0.18)',
     border: 'none',
-    color: 'rgba(255,255,255,0.7)',
+    borderRadius: '999px',
+    color: '#fff',
     cursor: 'pointer',
-    fontSize: '0.9rem',
-    padding: '0.25rem 0.5rem',
+    padding: 0,
+  },
+  titleBlock: {
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.15rem',
   },
   titleLabel: {
     color: '#fff',
-    fontWeight: 600,
-    fontSize: '1rem',
-    flex: 1,
+    fontWeight: 800,
+    fontSize: '1.15rem',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  subtitleLabel: {
+    color: 'rgba(255,255,255,0.62)',
+    fontSize: '0.78rem',
+    fontWeight: 600,
   },
   episodeLabel: {
     color: 'var(--clr-accent-light, #e50914)',
@@ -315,21 +563,28 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    padding: '1.5rem',
-    gap: '1rem',
+    position: 'relative',
+    minHeight: 'calc(100dvh - 58px)',
   },
   playerMock: {
     width: '100%',
-    maxWidth: '900px',
-    aspectRatio: '16/9',
-    background: '#111',
-    borderRadius: '8px',
+    flex: 1,
+    minHeight: 'calc(100dvh - 58px)',
+    background: 'radial-gradient(circle at center, #1a1a1f 0%, #050505 70%)',
     position: 'relative',
     overflow: 'hidden',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    border: '1px solid rgba(255,255,255,0.1)',
+  },
+  videoFrame: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    border: 0,
+    background: '#000',
+    objectFit: 'contain',
   },
   poster: {
     position: 'absolute',
@@ -337,17 +592,28 @@ const styles: Record<string, React.CSSProperties> = {
     width: '100%',
     height: '100%',
     objectFit: 'cover',
-    opacity: 0.4,
+    opacity: 0.72,
+    filter: 'brightness(0.52) saturate(0.92)',
   },
-  pausedOverlay: {
+  centerPlayButton: {
     position: 'relative',
     zIndex: 2,
+    display: 'grid',
+    placeItems: 'center',
+    width: '86px',
+    height: '86px',
+    borderRadius: '999px',
+    border: '1px solid rgba(255,255,255,0.22)',
+    background: 'rgba(10,10,10,0.58)',
+    color: '#fff',
     cursor: 'pointer',
+    backdropFilter: 'blur(12px)',
+    boxShadow: '0 18px 60px rgba(0,0,0,0.42)',
   },
   playingOverlay: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
+    gap: '1.05rem',
     position: 'relative',
     zIndex: 2,
   },
@@ -360,10 +626,16 @@ const styles: Record<string, React.CSSProperties> = {
   },
   controls: {
     width: '100%',
-    maxWidth: '900px',
+    maxWidth: 'none',
     display: 'flex',
     flexDirection: 'column',
     gap: '0.75rem',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: '5rem 2.25rem 1.55rem',
+    background: 'linear-gradient(to top, rgba(0,0,0,0.94), rgba(0,0,0,0.56) 48%, transparent)',
   },
   progressWrap: {
     display: 'flex',
@@ -372,25 +644,29 @@ const styles: Record<string, React.CSSProperties> = {
   },
   progressBar: {
     flex: 1,
-    height: '6px',
-    background: 'rgba(255,255,255,0.15)',
+    height: '5px',
+    background: 'rgba(255,255,255,0.32)',
     borderRadius: '99px',
     position: 'relative',
     overflow: 'visible',
   },
   progressFill: {
     height: '100%',
-    background: '#e50914',
+    background: '#8b5cf6',
     borderRadius: '99px',
     pointerEvents: 'none',
   },
   scrubber: {
     position: 'absolute',
-    inset: '-6px 0',
+    inset: '-8px 0',
     width: '100%',
-    opacity: 0,
+    opacity: 1,
     cursor: 'pointer',
-    height: '20px',
+    height: '22px',
+    margin: 0,
+    appearance: 'none',
+    background: 'transparent',
+    accentColor: '#8b5cf6',
   },
   timeLabel: {
     color: 'rgba(255,255,255,0.5)',
@@ -401,18 +677,67 @@ const styles: Record<string, React.CSSProperties> = {
   controlButtons: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
+    gap: '1rem',
     flexWrap: 'wrap',
   },
-  numInput: {
-    width: '3.5rem',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.2)',
-    borderRadius: '4px',
+  primaryControl: {
+    display: 'grid',
+    placeItems: 'center',
+    width: '56px',
+    height: '56px',
+    borderRadius: '999px',
+    border: 0,
+    background: '#fff',
+    color: '#050505',
+    cursor: 'pointer',
+  },
+  iconControl: {
+    position: 'relative',
+    display: 'grid',
+    placeItems: 'center',
+    width: '48px',
+    height: '48px',
+    borderRadius: '999px',
+    border: '0',
+    background: 'transparent',
     color: '#fff',
-    padding: '0.25rem 0.5rem',
-    textAlign: 'center',
-    fontSize: '0.85rem',
+    cursor: 'pointer',
+  },
+  iconControlText: {
+    position: 'absolute',
+    fontSize: '0.68rem',
+    fontWeight: 900,
+  },
+  episodePicker: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: '0.48rem 0.78rem',
+    borderRadius: '999px',
+    background: 'rgba(139,92,246,0.16)',
+    border: '1px solid rgba(139,92,246,0.28)',
+    color: '#ddd6fe',
+    fontSize: '0.82rem',
+    fontWeight: 800,
+  },
+  autosaveHint: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+  },
+  nowPlayingText: {
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.1rem',
+    color: '#fff',
+    fontSize: '0.92rem',
+    fontWeight: 800,
+  },
+  rightControls: {
+    marginLeft: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.65rem',
   },
   infoPanel: {
     padding: '1.5rem',
