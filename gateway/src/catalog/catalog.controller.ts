@@ -22,6 +22,12 @@ interface CatalogGrpcService {
   scheduleContentRelease(request: any): Observable<any>;
 }
 
+type UploadedFile = {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+};
+
 @Controller()
 @ApiTags('Catalog')
 export class CatalogController {
@@ -34,7 +40,7 @@ export class CatalogController {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
   }
 
-  private async uploadToGcs(file: Express.Multer.File, folder: string): Promise<string> {
+  private async uploadToGcs(file: UploadedFile, folder: string): Promise<string> {
     if (!file) return '';
     const bucketName = process.env.GCS_MEDIA_BUCKET;
     if (!bucketName) {
@@ -146,7 +152,7 @@ export class CatalogController {
   async createAdmin(
     @Body() body: any, 
     @Req() req: any, 
-    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+    @UploadedFiles() files?: { poster?: UploadedFile[], video?: UploadedFile[] }
   ) {
     let parsedBody = body;
     if (body.data) {
@@ -181,7 +187,7 @@ export class CatalogController {
     @Param('contentId') contentId: string, 
     @Body() body: any, 
     @Req() req: any,
-    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+    @UploadedFiles() files?: { poster?: UploadedFile[], video?: UploadedFile[] }
   ) {
     let parsedBody = body;
     if (body.data) {
@@ -244,7 +250,7 @@ export class CatalogController {
       contentType: this.contentType(body.contentType ?? body.content_type),
       releaseYear: this.optionalNumber(body.releaseYear ?? body.release_year),
       durationMinutes: this.optionalNumber(body.durationMinutes ?? body.duration_minutes),
-      ageRating: body.ageRating ?? body.age_rating ?? '',
+      ageRating: this.ageRating(body.ageRating ?? body.age_rating),
       posterUrl: body.posterUrl ?? body.poster_url ?? '',
       videoUrl: body.videoUrl ?? body.video_url ?? '',
       status: this.contentStatus(body.status),
@@ -277,6 +283,15 @@ export class CatalogController {
   private optionalNumber(value: any): number {
     if (value === undefined || value === null || value === '') return 0;
     return Number(value);
+  }
+
+  private ageRating(value: any): string {
+    const normalized = String(value ?? '').trim().toUpperCase();
+    const compact = normalized.replace(/\s+/g, ' ').replace('-', '');
+    if (!compact || ['ALL', 'G', 'PG', 'ATP', 'TODO PUBLICO', 'APTA PARA TODO PUBLICO'].includes(compact)) return 'ALL';
+    if (['PG13', '13', '+13'].includes(compact)) return 'PG13';
+    if (['R', '18', '+18'].includes(compact)) return 'R';
+    return normalized;
   }
 
   private stringList(value: any): string[] {

@@ -159,8 +159,8 @@ message SelectProfileRequest {
 message ConfigureParentalControlRequest {
   string account_id = 1;
   string profile_id = 2;
-  bool is_child = 3;
-  bool parental_control_enabled = 4;
+  optional bool is_child = 3;
+  optional bool parental_control_enabled = 4;
   string parental_pin = 5;
   string max_allowed_rating = 6;
 }

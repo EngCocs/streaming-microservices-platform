@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS contents (
     content_type VARCHAR(20) NOT NULL CHECK (content_type IN ('MOVIE', 'SERIES')),
     release_year INT CHECK (release_year IS NULL OR release_year >= 1888),
     duration_minutes INT CHECK (duration_minutes IS NULL OR duration_minutes > 0),
-    age_rating VARCHAR(20),
+    age_rating VARCHAR(20) NOT NULL DEFAULT 'ALL' CHECK (age_rating IN ('ALL', 'PG13', 'R')),
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT'
         CHECK (status IN ('DRAFT', 'PUBLISHED', 'UNAVAILABLE', 'ARCHIVED')),
     poster_url TEXT,
@@ -26,6 +26,28 @@ CREATE TABLE IF NOT EXISTS contents (
 );
 
 ALTER TABLE contents ADD COLUMN IF NOT EXISTS video_url TEXT;
+
+UPDATE contents
+SET age_rating = CASE
+    WHEN upper(replace(coalesce(age_rating, ''), '-', '')) IN ('', 'G', 'PG', 'ALL', 'ATP') THEN 'ALL'
+    WHEN upper(replace(age_rating, '-', '')) IN ('PG13', '13', '+13') THEN 'PG13'
+    WHEN upper(age_rating) IN ('R', '18', '+18') THEN 'R'
+    ELSE 'ALL'
+END;
+
+ALTER TABLE contents ALTER COLUMN age_rating SET DEFAULT 'ALL';
+ALTER TABLE contents ALTER COLUMN age_rating SET NOT NULL;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ck_contents_age_rating'
+    ) THEN
+        ALTER TABLE contents
+            ADD CONSTRAINT ck_contents_age_rating
+            CHECK (age_rating IN ('ALL', 'PG13', 'R'));
+    END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS seasons (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
