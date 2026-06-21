@@ -7,7 +7,7 @@ import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
 import Modal from '../components/ui/Modal'
 
-const SAVE_INTERVAL_MS = 15_000
+const SAVE_INTERVAL_MS = 10_000
 
 export default function WatchPage() {
   const { contentId } = useParams<{ contentId: string }>()
@@ -25,6 +25,7 @@ export default function WatchPage() {
   const [season, setSeason] = useState(0)
   const [episode, setEpisode] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [hasEnded, setHasEnded] = useState(false)
   const [saved, setSaved] = useState(false)
   const [pinModalOpen, setPinModalOpen] = useState(false)
   const [pinValue, setPinValue] = useState('')
@@ -40,6 +41,8 @@ export default function WatchPage() {
   const secondsPlayedRef = useRef(0)
   const parentalPinRef = useRef<string | undefined>(undefined)
   const autoStartRef = useRef(false)
+
+  const totalSeconds = durationSeconds || (detail?.durationMinutes || 90) * 60
 
   // Keep refs in sync so the interval closure always reads the latest value
   useEffect(() => { minuteRef.current = currentMinute }, [currentMinute])
@@ -128,6 +131,21 @@ export default function WatchPage() {
     }
   }, [contentId, detail, season, episode, activeProfile])
 
+  const seekTo = useCallback((second: number) => {
+    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
+    if (videoRef.current) videoRef.current.currentTime = nextSecond
+    secondRef.current = nextSecond
+    setCurrentSecond(nextSecond)
+    const minute = Math.floor(nextSecond / 60)
+    minuteRef.current = minute
+    setCurrentMinute(minute)
+    if (nextSecond < totalSeconds) setHasEnded(false)
+  }, [totalSeconds])
+
+  const seekBy = useCallback((delta: number) => {
+    seekTo(secondRef.current + delta)
+  }, [seekTo])
+
   const handlePlayToggle = useCallback(async () => {
     if (isPlaying) {
       videoRef.current?.pause()
@@ -138,10 +156,25 @@ export default function WatchPage() {
     const allowed = await persist()
     setPendingPlay(false)
     if (allowed) {
+      if (hasEnded) seekTo(0)
+      setHasEnded(false)
       setIsPlaying(true)
       await videoRef.current?.play().catch(() => undefined)
     }
-  }, [isPlaying, persist])
+  }, [hasEnded, isPlaying, persist, seekTo])
+
+  const persistResetProgress = useCallback(async () => {
+    if (!contentId || !activeProfile) return
+    await saveProgress({
+      contentId,
+      contentType: detail?.contentType === 2 ? 'series' : 'movie',
+      minuteStopped: 0,
+      season: season || undefined,
+      episode: episode || undefined,
+      profileId: activeProfile.id,
+      parentalPin: parentalPinRef.current,
+    }).catch(() => undefined)
+  }, [activeProfile, contentId, detail, episode, season])
 
   useEffect(() => {
     if (loading || !detail || autoStartRef.current) return
@@ -160,10 +193,36 @@ export default function WatchPage() {
       setPinModalOpen(false)
       setPinValue('')
       setIsPlaying(true)
+      await videoRef.current?.play().catch(() => undefined)
     } else {
       setPinError('El PIN no coincide. Inténtalo de nuevo.')
     }
   }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (pinModalOpen) return
+      const target = event.target as HTMLElement | null
+      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT') return
+
+      if (event.code === 'Space') {
+        event.preventDefault()
+        void handlePlayToggle()
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        seekBy(-10)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        seekBy(10)
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        void document.documentElement.requestFullscreen?.()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handlePlayToggle, pinModalOpen, seekBy])
 
   useEffect(() => {
     if (isPlaying) {
@@ -206,18 +265,9 @@ export default function WatchPage() {
   }
 
   const isSeries = detail.contentType === 2
-  const totalSeconds = durationSeconds || (detail.durationMinutes || 90) * 60
   const progress = Math.min(100, (currentSecond / totalSeconds) * 100)
   const playbackUrl = detail.videoUrl || detail.trailerUrl || ''
   const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
-  const seekBy = (delta: number) => {
-    const nextSecond = Math.min(totalSeconds, Math.max(0, secondRef.current + delta))
-    if (videoRef.current) videoRef.current.currentTime = nextSecond
-    secondRef.current = nextSecond
-    setCurrentSecond(nextSecond)
-    minuteRef.current = Math.floor(nextSecond / 60)
-    setCurrentMinute(minuteRef.current)
-  }
 
   return (
     <div style={styles.page}>
@@ -236,8 +286,8 @@ export default function WatchPage() {
       </div>
 
       <div style={styles.playerWrap}>
-        <div style={styles.playerMock}>
-          {isPlaying && youtubeEmbedUrl ? (
+        <div style={styles.playerMock} onClick={() => void handlePlayToggle()}>
+          {youtubeEmbedUrl ? (
             <iframe
               title={detail.title}
               src={youtubeEmbedUrl}
@@ -245,17 +295,22 @@ export default function WatchPage() {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
             />
-          ) : isPlaying && playbackUrl ? (
+          ) : playbackUrl ? (
             <video
               ref={videoRef}
               src={playbackUrl}
-              autoPlay
               playsInline
               style={styles.videoFrame}
               onLoadedMetadata={event => {
                 const video = event.currentTarget
-                if (Number.isFinite(video.duration)) setDurationSeconds(video.duration)
-                if (secondRef.current > 0) video.currentTime = Math.min(secondRef.current, video.duration || secondRef.current)
+                const duration = Number.isFinite(video.duration) ? video.duration : 0
+                if (duration > 0) setDurationSeconds(duration)
+                if (duration > 0 && secondRef.current >= duration - 1) {
+                  seekTo(0)
+                  video.currentTime = 0
+                  return
+                }
+                if (secondRef.current > 0) video.currentTime = Math.min(secondRef.current, duration || secondRef.current)
               }}
               onTimeUpdate={event => {
                 const second = event.currentTarget.currentTime
@@ -267,20 +322,29 @@ export default function WatchPage() {
               }}
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
-              onEnded={() => { setIsPlaying(false); void persist() }}
+              onEnded={() => {
+                setIsPlaying(false)
+                setHasEnded(true)
+                const endSecond = durationSeconds || secondRef.current
+                secondRef.current = endSecond
+                setCurrentSecond(endSecond)
+                void persistResetProgress()
+              }}
             />
           ) : isPlaying ? (
             <div style={styles.playingOverlay}>
               <div style={styles.playingDot} />
               <span style={{ color: '#fff', fontSize: '0.9rem' }}>Reproduciendo…</span>
             </div>
-          ) : (
-            <button style={styles.centerPlayButton} onClick={() => void handlePlayToggle()} aria-label="Reproducir">
+          ) : null}
+
+          {(!isPlaying || hasEnded) && (
+            <button style={styles.centerPlayButton} onClick={event => { event.stopPropagation(); void handlePlayToggle() }} aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}>
               <PlayIcon />
             </button>
           )}
 
-          {detail.posterUrl && !isPlaying && (
+          {detail.posterUrl && !isPlaying && currentSecond === 0 && (
             <img
               src={detail.posterUrl}
               alt={detail.title}
@@ -290,24 +354,20 @@ export default function WatchPage() {
           )}
         </div>
 
-        <div style={styles.controls}>
+        <div style={styles.controls} onClick={event => event.stopPropagation()}>
           <div style={styles.progressWrap}>
             <span style={styles.timeLabel}>{formatTime(currentSecond)}</span>
             <div style={styles.progressBar}>
               <div style={{ ...styles.progressFill, width: `${progress}%` }} />
-              {/* Draggable scrubber (simulated) */}
               <input
+                className="watch-scrubber"
                 type="range"
                 min={0}
                 max={Math.max(1, Math.round(totalSeconds))}
                 value={Math.round(currentSecond)}
                 onChange={e => {
                   const val = Number(e.target.value)
-                  if (videoRef.current) videoRef.current.currentTime = val
-                  setCurrentSecond(val)
-                  secondRef.current = val
-                  setCurrentMinute(Math.floor(val / 60))
-                  minuteRef.current = Math.floor(val / 60)
+                  seekTo(val)
                 }}
                 style={styles.scrubber}
                 aria-label="Progreso de reproducción"
@@ -343,24 +403,7 @@ export default function WatchPage() {
 
             {isSeries && (
               <div style={styles.episodePicker}>
-                <label style={{ color: 'var(--clr-text-muted)', fontSize: '0.8rem' }}>T</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={season || 1}
-                  onChange={e => setSeason(Number(e.target.value))}
-                  style={styles.numInput}
-                  aria-label="Temporada"
-                />
-                <label style={{ color: 'var(--clr-text-muted)', fontSize: '0.8rem' }}>E</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={episode || 1}
-                  onChange={e => setEpisode(Number(e.target.value))}
-                  style={styles.numInput}
-                  aria-label="Episodio"
-                />
+                T{season || 1}:E{episode || 1}
               </div>
             )}
 
@@ -370,8 +413,7 @@ export default function WatchPage() {
             </div>
 
             <div style={styles.rightControls}>
-              <button style={styles.iconControl} type="button" aria-label="Subtítulos"><SubtitlesIcon /></button>
-              <button style={styles.iconControl} type="button" aria-label="Pantalla completa"><FullscreenIcon /></button>
+              <button style={styles.iconControl} type="button" onClick={() => void document.documentElement.requestFullscreen?.()} aria-label="Pantalla completa"><FullscreenIcon /></button>
             </div>
           </div>
         </div>
@@ -444,7 +486,6 @@ function BackIcon() { return <svg width="34" height="34" viewBox="0 0 24 24" fil
 function ReplayIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v6h6" /></svg> }
 function ForwardIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v6h-6" /></svg> }
 function VolumeIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg> }
-function SubtitlesIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 13h4" /><path d="M13 13h4" /><path d="M7 16h7" /></svg> }
 function FullscreenIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg> }
 
 const styles: Record<string, React.CSSProperties> = {
@@ -611,17 +652,21 @@ const styles: Record<string, React.CSSProperties> = {
   },
   progressFill: {
     height: '100%',
-    background: '#e11d48',
+    background: '#8b5cf6',
     borderRadius: '99px',
     pointerEvents: 'none',
   },
   scrubber: {
     position: 'absolute',
-    inset: '-6px 0',
+    inset: '-8px 0',
     width: '100%',
-    opacity: 0,
+    opacity: 1,
     cursor: 'pointer',
-    height: '20px',
+    height: '22px',
+    margin: 0,
+    appearance: 'none',
+    background: 'transparent',
+    accentColor: '#8b5cf6',
   },
   timeLabel: {
     color: 'rgba(255,255,255,0.5)',
@@ -665,11 +710,14 @@ const styles: Record<string, React.CSSProperties> = {
   },
   episodePicker: {
     display: 'flex',
-    gap: '0.5rem',
     alignItems: 'center',
-    padding: '0.3rem 0.55rem',
+    padding: '0.48rem 0.78rem',
     borderRadius: '999px',
-    background: 'rgba(255,255,255,0.08)',
+    background: 'rgba(139,92,246,0.16)',
+    border: '1px solid rgba(139,92,246,0.28)',
+    color: '#ddd6fe',
+    fontSize: '0.82rem',
+    fontWeight: 800,
   },
   autosaveHint: {
     color: 'rgba(255,255,255,0.55)',
@@ -690,16 +738,6 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.65rem',
-  },
-  numInput: {
-    width: '3.5rem',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.2)',
-    borderRadius: '4px',
-    color: '#fff',
-    padding: '0.25rem 0.5rem',
-    textAlign: 'center',
-    fontSize: '0.85rem',
   },
   infoPanel: {
     padding: '1.5rem',

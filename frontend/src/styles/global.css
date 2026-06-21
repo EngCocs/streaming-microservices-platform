@@ -1163,6 +1163,36 @@ h1, h2, h3, h4, h5, h6 {
   background: #000;
 }
 
+.watch-scrubber::-webkit-slider-runnable-track {
+  height: 22px;
+  background: transparent;
+}
+
+.watch-scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #8b5cf6;
+  box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.22), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.watch-scrubber::-moz-range-track {
+  height: 22px;
+  background: transparent;
+}
+
+.watch-scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 3px solid #8b5cf6;
+  box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.22), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
 /* ─── Spinner ─────────────────────────────────────────────────────── */
 .spinner {
   display: inline-flex;
