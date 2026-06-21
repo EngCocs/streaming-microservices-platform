@@ -1,23 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import { status } from '@grpc/grpc-js';
+import * as bcrypt from 'bcrypt';
 import { AUTH_ERRORS } from '../common/errors';
 import { rpcError } from '../common/rpc-error';
 import { Profile } from '../database/entities';
 import type {
+  ConfigureParentalControlRequest,
   CreateProfileRequest,
   DeleteProfileRequest,
+  GetProfileRestrictionsRequest,
   ListProfilesRequest,
   UpdateProfileRequest,
   SelectProfileRequest,
+  ValidateParentalPinRequest,
 } from './interfaces/profile-grpc.interface';
 import type {
   DeleteProfileResponse,
+  ProfileRestrictionsResponse,
   ListProfilesResponse,
   ProfileResponse,
+  ValidateParentalPinResponse,
 } from './interfaces/profile-response.interface';
 import { ProfileRepository } from './repositories/profile.repository';
 
 const MAX_ACTIVE_PROFILES = 5;
+const ALLOWED_AGE_RATINGS = new Set(['ALL', 'PG13', 'R']);
 
 @Injectable()
 export class ProfilesService {
@@ -36,10 +43,27 @@ export class ProfilesService {
     }
 
     await this.ensureNameAvailable(accountId, name);
+    const isChild = Boolean(request.isChild);
+    const maxAllowedRating = this.normalizeAgeRating(request.maxAllowedRating ?? 'ALL');
+    if (isChild && !request.parentalPin) {
+      throw rpcError(
+        AUTH_ERRORS.UNAUTHORIZED,
+        'PIN parental requerido para crear un perfil infantil',
+        status.INVALID_ARGUMENT,
+      );
+    }
+    const parentalPinHash = request.parentalPin
+      ? await this.hashRequiredParentalPin(request.parentalPin)
+      : null;
+
     const profile = await this.profileRepository.create({
       accountId,
       name,
       avatarUrl: this.normalizeNullable(request.avatarUrl),
+      isChild,
+      parentalControlEnabled: isChild || Boolean(parentalPinHash),
+      parentalPinHash,
+      maxAllowedRating,
     });
 
     return { profile: this.mapProfile(profile) };
@@ -116,6 +140,62 @@ export class ProfilesService {
     return { profile: this.mapProfile(profile) };
   }
 
+  async configureParentalControl(
+    request: ConfigureParentalControlRequest,
+  ): Promise<ProfileResponse> {
+    const profile = await this.getRequiredProfile(request.accountId, request.profileId);
+    const isChild = request.isChild ?? profile.isChild;
+    const parentalControlEnabled = (request.parentalControlEnabled ?? profile.parentalControlEnabled) || isChild;
+    const maxAllowedRating = this.normalizeAgeRating(request.maxAllowedRating ?? profile.maxAllowedRating ?? 'ALL');
+    const parentalPinHash = request.parentalPin
+      ? await this.hashRequiredParentalPin(request.parentalPin)
+      : undefined;
+
+    if (parentalControlEnabled && !profile.parentalPinHash && !parentalPinHash) {
+      throw rpcError(
+        AUTH_ERRORS.UNAUTHORIZED,
+        'PIN parental requerido para activar el control parental',
+        status.INVALID_ARGUMENT,
+      );
+    }
+
+    const updatedProfile = await this.profileRepository.configureParentalControl({
+      profile,
+      isChild,
+      parentalControlEnabled,
+      parentalPinHash,
+      maxAllowedRating,
+    });
+
+    return { profile: this.mapProfile(updatedProfile) };
+  }
+
+  async validateParentalPin(
+    request: ValidateParentalPinRequest,
+  ): Promise<ValidateParentalPinResponse> {
+    const profile = await this.getRequiredProfile(request.accountId, request.profileId);
+    if (!profile.parentalPinHash) {
+      return { valid: false };
+    }
+    if (!this.isValidParentalPin(request.parentalPin)) {
+      return { valid: false };
+    }
+    return { valid: await bcrypt.compare(request.parentalPin, profile.parentalPinHash) };
+  }
+
+  async getProfileRestrictions(
+    request: GetProfileRestrictionsRequest,
+  ): Promise<ProfileRestrictionsResponse> {
+    const profile = await this.getRequiredProfile(request.accountId, request.profileId);
+    return {
+      profileId: profile.id,
+      isChild: profile.isChild,
+      parentalControlEnabled: profile.parentalControlEnabled,
+      hasParentalPin: Boolean(profile.parentalPinHash),
+      maxAllowedRating: profile.maxAllowedRating,
+    };
+  }
+
   private async ensureNameAvailable(
     accountId: string,
     name: string,
@@ -156,6 +236,46 @@ export class ProfilesService {
     return name.trim();
   }
 
+  private async getRequiredProfile(accountId?: string, profileId?: string): Promise<Profile> {
+    const normalizedAccountId = this.requireAccountId(accountId);
+    const normalizedProfileId = this.requireProfileId(profileId);
+    const profile = await this.profileRepository.findActiveByIdAndAccount(
+      normalizedProfileId,
+      normalizedAccountId,
+    );
+    if (!profile) {
+      throw this.profileNotFound();
+    }
+    return profile;
+  }
+
+  private normalizeAgeRating(value?: string): string {
+    const normalized = (value ?? 'ALL').trim().toUpperCase().replace('-', '');
+    if (!ALLOWED_AGE_RATINGS.has(normalized)) {
+      throw rpcError(
+        AUTH_ERRORS.UNAUTHORIZED,
+        'max_allowed_rating debe ser ALL, PG13 o R',
+        status.INVALID_ARGUMENT,
+      );
+    }
+    return normalized;
+  }
+
+  private async hashRequiredParentalPin(pin?: string): Promise<string> {
+    if (!this.isValidParentalPin(pin)) {
+      throw rpcError(
+        AUTH_ERRORS.UNAUTHORIZED,
+        'El PIN parental debe tener exactamente 4 digitos',
+        status.INVALID_ARGUMENT,
+      );
+    }
+    return bcrypt.hash(pin, 12);
+  }
+
+  private isValidParentalPin(pin?: string): pin is string {
+    return /^\d{4}$/.test(pin ?? '');
+  }
+
   private normalizeProfileName(name: string): string {
     return name.trim().toLowerCase();
   }
@@ -181,6 +301,10 @@ export class ProfilesService {
       isDefault: profile.isDefault,
       createdAt: profile.createdAt.toISOString(),
       active: profile.active,
+      isChild: profile.isChild,
+      parentalControlEnabled: profile.parentalControlEnabled,
+      hasParentalPin: Boolean(profile.parentalPinHash),
+      maxAllowedRating: profile.maxAllowedRating,
     };
   }
 }

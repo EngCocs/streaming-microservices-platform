@@ -17,6 +17,11 @@ interface AuthGrpcService {
     accountId: string;
     email: string;
     role: string;
+    plan: string;
+    profileId: string;
+    isChildProfile: boolean;
+    parentalControlEnabled: boolean;
+    maxAllowedRating: string;
     jwtId: string;
     expiresAt: number;
   }>;

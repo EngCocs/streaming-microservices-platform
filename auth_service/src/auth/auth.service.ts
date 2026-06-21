@@ -37,6 +37,11 @@ interface DecodedAccessToken {
   sub?: string;
   email?: string;
   role?: string;
+  plan?: string;
+  profileId?: string;
+  isChildProfile?: boolean;
+  parentalControlEnabled?: boolean;
+  maxAllowedRating?: string;
   jti?: string;
   exp?: number;
 }
@@ -190,6 +195,11 @@ export class AuthService {
         accountId: payload.sub,
         email: payload.email,
         role: payload.role,
+        plan: payload.plan ?? 'NONE',
+        profileId: payload.profileId ?? '',
+        isChildProfile: Boolean(payload.isChildProfile),
+        parentalControlEnabled: Boolean(payload.parentalControlEnabled),
+        maxAllowedRating: payload.maxAllowedRating ?? 'ALL',
         jwtId: payload.jti,
         expiresAt: payload.exp * 1000,
       };
@@ -268,6 +278,11 @@ export class AuthService {
       sub: account.id,
       email: account.email,
       role: account.role,
+      plan: 'NONE',
+      profileId: defaultProfile.id,
+      isChildProfile: defaultProfile.isChild,
+      parentalControlEnabled: defaultProfile.parentalControlEnabled,
+      maxAllowedRating: defaultProfile.maxAllowedRating,
       jti: jwtId,
     } satisfies AccessTokenPayload);
     const decoded = this.jwtService.decode(accessToken) as DecodedAccessToken | null;
@@ -346,7 +361,19 @@ export class AuthService {
   }
 
   private invalidTokenResponse(): ValidateTokenResponse {
-    return { valid: false, accountId: '', email: '', role: '', jwtId: '', expiresAt: 0 };
+    return {
+      valid: false,
+      accountId: '',
+      email: '',
+      role: '',
+      plan: '',
+      profileId: '',
+      isChildProfile: false,
+      parentalControlEnabled: false,
+      maxAllowedRating: '',
+      jwtId: '',
+      expiresAt: 0,
+    };
   }
 
   private mapAccount(account: Account) {
@@ -369,6 +396,10 @@ export class AuthService {
       isDefault: profile.isDefault,
       createdAt: profile.createdAt.toISOString(),
       active: profile.active,
+      isChild: profile.isChild,
+      parentalControlEnabled: profile.parentalControlEnabled,
+      hasParentalPin: Boolean(profile.parentalPinHash),
+      maxAllowedRating: profile.maxAllowedRating,
     };
   }
 

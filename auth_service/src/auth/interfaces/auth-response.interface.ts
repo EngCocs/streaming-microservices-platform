@@ -15,6 +15,10 @@ export interface ProfileDTO {
   isDefault: boolean;
   createdAt: string;
   active: boolean;
+  isChild: boolean;
+  parentalControlEnabled: boolean;
+  hasParentalPin: boolean;
+  maxAllowedRating: string;
 }
 
 export interface AuthResponse {
@@ -36,6 +40,11 @@ export interface ValidateTokenResponse {
   accountId: string;
   email: string;
   role: string;
+  plan: string;
+  profileId: string;
+  isChildProfile: boolean;
+  parentalControlEnabled: boolean;
+  maxAllowedRating: string;
   jwtId: string;
   expiresAt: number;
 }

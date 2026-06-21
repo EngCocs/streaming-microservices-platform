@@ -7,12 +7,24 @@ export interface CreateProfileInput {
   accountId: string;
   name: string;
   avatarUrl?: string | null;
+  isChild?: boolean;
+  parentalControlEnabled?: boolean;
+  parentalPinHash?: string | null;
+  maxAllowedRating?: string;
 }
 
 export interface UpdateProfileInput {
   profile: Profile;
   name: string;
   avatarUrl?: string | null;
+}
+
+export interface ConfigureParentalControlInput {
+  profile: Profile;
+  isChild: boolean;
+  parentalControlEnabled: boolean;
+  parentalPinHash?: string | null;
+  maxAllowedRating: string;
 }
 
 @Injectable()
@@ -71,6 +83,10 @@ export class ProfileRepository {
         avatarUrl: input.avatarUrl ?? null,
         isDefault: false,
         active: true,
+        isChild: input.isChild ?? false,
+        parentalControlEnabled: input.parentalControlEnabled ?? false,
+        parentalPinHash: input.parentalPinHash ?? null,
+        maxAllowedRating: input.maxAllowedRating ?? 'ALL',
       }),
     );
   }
@@ -80,6 +96,16 @@ export class ProfileRepository {
     input.profile.name = name;
     input.profile.nameNormalized = name.toLowerCase();
     input.profile.avatarUrl = input.avatarUrl ?? null;
+    return this.repository.save(input.profile);
+  }
+
+  configureParentalControl(input: ConfigureParentalControlInput): Promise<Profile> {
+    input.profile.isChild = input.isChild;
+    input.profile.parentalControlEnabled = input.parentalControlEnabled;
+    input.profile.maxAllowedRating = input.maxAllowedRating;
+    if (input.parentalPinHash !== undefined) {
+      input.profile.parentalPinHash = input.parentalPinHash;
+    }
     return this.repository.save(input.profile);
   }
 
