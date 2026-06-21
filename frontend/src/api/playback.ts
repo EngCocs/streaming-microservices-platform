@@ -8,6 +8,7 @@ export interface SaveProgressPayload {
   season?: number
   episode?: number
   profileId?: number | string
+  parentalPin?: string
 }
 
 export function saveProgress(payload: SaveProgressPayload): Promise<{ success: boolean }> {

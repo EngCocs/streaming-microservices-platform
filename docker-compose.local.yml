@@ -212,8 +212,11 @@ services:
       - ./gateway/.env
     environment:
       AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
+      GATEWAY_PUBLIC_URL: http://localhost:3000
     ports:
       - "3000:3000"
+    volumes:
+      - gateway_uploads:/app/uploads
     depends_on:
       - auth_service
       - catalog_rating_service
@@ -246,3 +249,4 @@ volumes:
   subscription_db_data:
   playback_db_data:
   notification_db_data:
+  gateway_uploads:

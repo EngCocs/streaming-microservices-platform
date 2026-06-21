@@ -34,6 +34,9 @@ class RecommendationService:
         genre_weights: dict[str, float] = defaultdict(float)
         category_weights: dict[str, float] = defaultdict(float)
 
+        if not interacted_ids:
+            return {"items": []}
+
         for index, item in enumerate(recent_items):
             weight = max(3.0 - (index * 0.35), 1.0)
             self._accumulate_preferences(item, weight, genre_weights, category_weights)

@@ -89,7 +89,7 @@ class RecommendationServiceTest(unittest.TestCase):
 
         self.assertEqual(result["items"][0]["content_id"], "44444444-4444-4444-4444-444444444405")
 
-    def test_falls_back_to_global_recommendation_when_profile_has_no_signals(self):
+    def test_returns_no_items_when_profile_has_no_signals(self):
         self.repository.candidates = [
             item("44444444-4444-4444-4444-444444444407", "Baja", recommendation_percentage=10),
             item("44444444-4444-4444-4444-444444444408", "Alta", recommendation_percentage=90),
@@ -97,7 +97,7 @@ class RecommendationServiceTest(unittest.TestCase):
 
         result = self.service.get_personalized_recommendations("1", [], 1)
 
-        self.assertEqual(result["items"][0]["content_id"], "44444444-4444-4444-4444-444444444408")
+        self.assertEqual(result["items"], [])
 
 
 if __name__ == "__main__":
