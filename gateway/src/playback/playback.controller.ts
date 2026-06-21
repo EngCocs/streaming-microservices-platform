@@ -1,10 +1,10 @@
-import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
-import { PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
+import { AUTH_CLIENT, CATALOG_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
 
 interface PlaybackGrpcService {
   saveProgress(request: any): Observable<any>;
@@ -13,17 +13,34 @@ interface PlaybackGrpcService {
   clearHistoryItem(request: any): Observable<any>;
 }
 
+interface CatalogGrpcService {
+  getContentDetail(request: any): Observable<any>;
+}
+
+interface ProfileGrpcService {
+  getProfileRestrictions(request: any): Observable<any>;
+  validateParentalPin(request: any): Observable<any>;
+}
+
 @Controller('playback')
 @ApiTags('Playback')
 @ApiBearerAuth('bearer')
 @UseGuards(JwtAuthGuard)
 export class PlaybackController {
   private playbackService: PlaybackGrpcService;
+  private catalogService: CatalogGrpcService;
+  private profileService: ProfileGrpcService;
 
-  constructor(@Inject(PLAYBACK_CLIENT) private readonly playbackClient: ClientGrpc) {}
+  constructor(
+    @Inject(PLAYBACK_CLIENT) private readonly playbackClient: ClientGrpc,
+    @Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc,
+    @Inject(AUTH_CLIENT) private readonly authClient: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.playbackService = this.playbackClient.getService<PlaybackGrpcService>('PlaybackService');
+    this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
+    this.profileService = this.authClient.getService<ProfileGrpcService>('ProfileService');
   }
 
   @Post('progress')
@@ -40,10 +57,14 @@ export class PlaybackController {
       },
     },
   })
-  saveProgress(@Body() body: any, @Req() req: any) {
+  async saveProgress(@Body() body: any, @Req() req: any) {
+    const profileId = this.profileId(req, body);
+    const contentId = this.contentId(body.contentId);
+    await this.ensureParentalAccess(req, profileId, contentId, body.parentalPin ?? body.pin);
+
     return callGrpc(this.playbackService.saveProgress({
-      profileId: this.profileId(req, body),
-      contentId: this.contentId(body.contentId),
+      profileId,
+      contentId,
       contentType: body.contentType,
       minuteStopped: Number(body.minuteStopped ?? body.minute_stopped ?? 0),
       season: Number(body.season ?? 0),
@@ -102,5 +123,45 @@ export class PlaybackController {
       throw new BadRequestException('contentId is required');
     }
     return value.trim();
+  }
+
+  private async ensureParentalAccess(req: any, profileId: number, contentId: string, parentalPin?: string): Promise<void> {
+    const restrictions = await callGrpc(this.profileService.getProfileRestrictions({
+      accountId: String(req.user.accountId),
+      profileId: String(profileId),
+    }));
+
+    if (!restrictions?.parentalControlEnabled || !restrictions?.isChild) {
+      return;
+    }
+
+    const detail = await callGrpc(this.catalogService.getContentDetail({ contentId }));
+    const contentRating = this.ratingLevel(detail?.ageRating ?? detail?.age_rating);
+    const allowedRating = this.ratingLevel(restrictions.maxAllowedRating ?? restrictions.max_allowed_rating);
+
+    if (contentRating <= allowedRating) {
+      return;
+    }
+
+    if (!parentalPin) {
+      throw new ForbiddenException('Parental PIN is required for this content');
+    }
+
+    const validation = await callGrpc(this.profileService.validateParentalPin({
+      accountId: String(req.user.accountId),
+      profileId: String(profileId),
+      parentalPin: String(parentalPin),
+    }));
+
+    if (!validation?.valid) {
+      throw new ForbiddenException('Invalid parental PIN');
+    }
+  }
+
+  private ratingLevel(value: unknown): number {
+    const normalized = String(value ?? 'ALL').trim().toUpperCase().replace('-', '');
+    if (normalized === 'R') return 2;
+    if (normalized === 'PG13') return 1;
+    return 0;
   }
 }

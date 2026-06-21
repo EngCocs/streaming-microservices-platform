@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFiles } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -6,7 +6,7 @@ import { Storage } from '@google-cloud/storage';
 import { Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
-import { CATALOG_CLIENT } from '../grpc/grpc-clients.module';
+import { CATALOG_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
 
 interface CatalogGrpcService {
   listCatalog(request: any): Observable<any>;
@@ -14,12 +14,17 @@ interface CatalogGrpcService {
   getContentDetail(request: any): Observable<any>;
   rateContent(request: any): Observable<any>;
   getRecommendation(request: any): Observable<any>;
+  getPersonalizedRecommendations(request: any): Observable<any>;
   listAdminContent(request: any): Observable<any>;
   getAdminContent(request: any): Observable<any>;
   createContent(request: any): Observable<any>;
   updateContent(request: any): Observable<any>;
   deleteContent(request: any): Observable<any>;
   scheduleContentRelease(request: any): Observable<any>;
+}
+
+interface PlaybackGrpcService {
+  getRecentPlayback(request: any): Observable<any>;
 }
 
 type UploadedFile = {
@@ -32,12 +37,17 @@ type UploadedFile = {
 @ApiTags('Catalog')
 export class CatalogController {
   private catalogService: CatalogGrpcService;
+  private playbackService: PlaybackGrpcService;
   private storage = new Storage();
 
-  constructor(@Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc) {}
+  constructor(
+    @Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc,
+    @Inject(PLAYBACK_CLIENT) private readonly playbackClient: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
+    this.playbackService = this.playbackClient.getService<PlaybackGrpcService>('PlaybackService');
   }
 
   private async uploadToGcs(file: UploadedFile, folder: string): Promise<string> {
@@ -90,6 +100,31 @@ export class CatalogController {
       pagination: this.pagination(query),
       sortOrder: Number(query.sortOrder ?? 1),
     }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('catalog/recommendations/for-you')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Obtener seccion personalizada Recomendados para ti' })
+  @ApiQuery({ name: 'profileId', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 10 })
+  async recommendationsForYou(@Query() query: any, @Req() req: any) {
+    const profileId = this.profileId(req, query);
+    const recent = await callGrpc(this.playbackService.getRecentPlayback({ profileId: Number(profileId) }));
+    const recentContentIds = Array.isArray(recent?.items)
+      ? recent.items.map((item) => item.contentId ?? item.content_id).filter(Boolean)
+      : [];
+
+    const result = await callGrpc(this.catalogService.getPersonalizedRecommendations({
+      profileId: String(profileId),
+      recentContentIds,
+      limit: Number(query.limit ?? 10),
+    }));
+
+    return {
+      sectionTitle: 'Recomendados para ti',
+      items: result?.items ?? [],
+    };
   }
 
   @Get('catalog/:contentId')
@@ -283,6 +318,15 @@ export class CatalogController {
   private optionalNumber(value: any): number {
     if (value === undefined || value === null || value === '') return 0;
     return Number(value);
+  }
+
+  private profileId(req: any, query?: any): number {
+    const value = query?.profileId ?? query?.profile_id ?? req.headers['x-profile-id'] ?? req.user?.profileId;
+    const profileId = Number(value);
+    if (!Number.isInteger(profileId) || profileId <= 0) {
+      throw new BadRequestException('profileId must be a positive integer');
+    }
+    return profileId;
   }
 
   private ageRating(value: any): string {

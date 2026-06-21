@@ -68,6 +68,11 @@ class CatalogRatingServiceStub:
                 request_serializer=catalog__rating__pb2.RecommendationRequest.SerializeToString,
                 response_deserializer=catalog__rating__pb2.RecommendationResponse.FromString,
                 _registered_method=True)
+        self.GetPersonalizedRecommendations = channel.unary_unary(
+                '/quetxaltv.catalog.v1.CatalogRatingService/GetPersonalizedRecommendations',
+                request_serializer=catalog__rating__pb2.PersonalizedRecommendationsRequest.SerializeToString,
+                response_deserializer=catalog__rating__pb2.PersonalizedRecommendationsResponse.FromString,
+                _registered_method=True)
         self.ListAdminContent = channel.unary_unary(
                 '/quetxaltv.catalog.v1.CatalogRatingService/ListAdminContent',
                 request_serializer=catalog__rating__pb2.ListAdminContentRequest.SerializeToString,
@@ -147,6 +152,13 @@ class CatalogRatingServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetPersonalizedRecommendations(self, request, context):
+        """Fase 3: recomendaciones personalizadas por perfil para "Recomendados para ti".
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ListAdminContent(self, request, context):
         """Admin: listar contenido sin filtrar por visibilidad pública.
         """
@@ -216,6 +228,11 @@ def add_CatalogRatingServiceServicer_to_server(servicer, server):
                     servicer.GetRecommendation,
                     request_deserializer=catalog__rating__pb2.RecommendationRequest.FromString,
                     response_serializer=catalog__rating__pb2.RecommendationResponse.SerializeToString,
+            ),
+            'GetPersonalizedRecommendations': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPersonalizedRecommendations,
+                    request_deserializer=catalog__rating__pb2.PersonalizedRecommendationsRequest.FromString,
+                    response_serializer=catalog__rating__pb2.PersonalizedRecommendationsResponse.SerializeToString,
             ),
             'ListAdminContent': grpc.unary_unary_rpc_method_handler(
                     servicer.ListAdminContent,
@@ -392,6 +409,33 @@ class CatalogRatingService:
             '/quetxaltv.catalog.v1.CatalogRatingService/GetRecommendation',
             catalog__rating__pb2.RecommendationRequest.SerializeToString,
             catalog__rating__pb2.RecommendationResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetPersonalizedRecommendations(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/quetxaltv.catalog.v1.CatalogRatingService/GetPersonalizedRecommendations',
+            catalog__rating__pb2.PersonalizedRecommendationsRequest.SerializeToString,
+            catalog__rating__pb2.PersonalizedRecommendationsResponse.FromString,
             options,
             channel_credentials,
             insecure,

@@ -465,6 +465,98 @@ class CatalogRepository:
 
         return dict(row) if row else None
 
+    def list_recommendation_candidates(self) -> list[dict[str, Any]]:
+        with get_cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    categories,
+                    genres,
+                    recommendation_percentage
+                FROM vw_catalogo_publicado
+                ORDER BY recommendation_percentage DESC, title ASC
+                """
+            )
+            rows = cursor.fetchall()
+
+        return [self._catalog_row_to_item(row) for row in rows]
+
+    def list_contents_by_ids(self, content_ids: list[str]) -> list[dict[str, Any]]:
+        if not content_ids:
+            return []
+        with get_cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    content_id,
+                    title,
+                    slug,
+                    description,
+                    content_type,
+                    release_year,
+                    duration_minutes,
+                    age_rating,
+                    poster_url,
+                    categories,
+                    genres,
+                    recommendation_percentage
+                FROM vw_catalogo_publicado
+                WHERE content_id = ANY(%s::uuid[])
+                """,
+                [content_ids],
+            )
+            rows = cursor.fetchall()
+
+        items_by_id = {str(row["content_id"]): self._catalog_row_to_item(row) for row in rows}
+        return [items_by_id[content_id] for content_id in content_ids if content_id in items_by_id]
+
+    def list_profile_rated_content(self, profile_id: str) -> list[dict[str, Any]]:
+        with get_cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    v.content_id,
+                    v.title,
+                    v.slug,
+                    v.description,
+                    v.content_type,
+                    v.release_year,
+                    v.duration_minutes,
+                    v.age_rating,
+                    v.poster_url,
+                    v.categories,
+                    v.genres,
+                    v.recommendation_percentage,
+                    r.rating_type,
+                    r.stars,
+                    r.recommended
+                FROM ratings r
+                JOIN vw_catalogo_publicado v ON v.content_id = r.content_id
+                WHERE r.profile_id = %s
+                ORDER BY r.updated_at DESC
+                """,
+                [profile_id],
+            )
+            rows = cursor.fetchall()
+
+        items = []
+        for row in rows:
+            item = self._catalog_row_to_item(row)
+            item["rating_type"] = row.get("rating_type")
+            item["stars"] = row.get("stars")
+            item["recommended"] = row.get("recommended")
+            items.append(item)
+        return items
+
     def _query_catalog(
         self,
         where_clauses: list[str],
@@ -509,10 +601,7 @@ class CatalogRepository:
 
         items = []
         for row in rows:
-            item = dict(row)
-            item["categories"] = self._split_csv(item.get("categories"))
-            item["genres"] = self._split_csv(item.get("genres"))
-            items.append(item)
+            items.append(self._catalog_row_to_item(row))
 
         return {
             "items": items,
@@ -527,6 +616,13 @@ class CatalogRepository:
         if not value:
             return []
         return [item.strip() for item in value.split(",") if item.strip()]
+
+    def _catalog_row_to_item(self, row: Any) -> dict[str, Any]:
+        item = dict(row)
+        item["content_id"] = str(item.get("content_id") or "")
+        item["categories"] = self._split_csv(item.get("categories"))
+        item["genres"] = self._split_csv(item.get("genres"))
+        return item
 
     @staticmethod
     def _set_admin_context(cursor, admin_user_id: str) -> None:
