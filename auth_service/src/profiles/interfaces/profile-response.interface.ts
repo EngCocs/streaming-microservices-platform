@@ -6,6 +6,10 @@ export interface ProfileDTO {
   isDefault: boolean;
   createdAt: string;
   active: boolean;
+  isChild: boolean;
+  parentalControlEnabled: boolean;
+  hasParentalPin: boolean;
+  maxAllowedRating: string;
 }
 
 export interface ProfileResponse {
@@ -19,4 +23,16 @@ export interface ListProfilesResponse {
 export interface DeleteProfileResponse {
   success: boolean;
   message: string;
+}
+
+export interface ValidateParentalPinResponse {
+  valid: boolean;
+}
+
+export interface ProfileRestrictionsResponse {
+  profileId: string;
+  isChild: boolean;
+  parentalControlEnabled: boolean;
+  hasParentalPin: boolean;
+  maxAllowedRating: string;
 }

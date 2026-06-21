@@ -24,6 +24,9 @@ interface ProfileGrpcService {
   updateProfile(request: any): Observable<any>;
   deleteProfile(request: any): Observable<any>;
   selectProfile(request: any): Observable<any>;
+  configureParentalControl(request: any): Observable<any>;
+  validateParentalPin(request: any): Observable<any>;
+  getProfileRestrictions(request: any): Observable<any>;
 }
 
 interface NotificationGrpcService {
@@ -170,7 +173,7 @@ export class AuthController {
   @ApiTags('Profiles')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Crear perfil' })
-  @ApiBody({ schema: { example: { name: 'Kids', avatarUrl: 'https://example.com/avatar.png' } } })
+  @ApiBody({ schema: { example: { name: 'Kids', avatarUrl: 'https://example.com/avatar.png', isChild: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
   createProfile(@Body() body: any, @Req() req: any) {
     return callGrpc(this.profileService.createProfile({ ...body, accountId: req.user.accountId }));
   }
@@ -204,6 +207,46 @@ export class AuthController {
   @ApiParam({ name: 'profileId', example: '1' })
   selectProfile(@Param('profileId') profileId: string, @Req() req: any) {
     return callGrpc(this.profileService.selectProfile({ accountId: req.user.accountId, profileId }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profiles/:profileId/parental-control')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Configurar control parental de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  @ApiBody({ schema: { example: { isChild: true, parentalControlEnabled: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
+  configureParentalControl(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    return callGrpc(this.profileService.configureParentalControl({
+      ...body,
+      accountId: req.user.accountId,
+      profileId,
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('profiles/:profileId/parental-pin/validate')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Validar PIN parental de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  @ApiBody({ schema: { example: { parentalPin: '1234' } } })
+  validateParentalPin(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    return callGrpc(this.profileService.validateParentalPin({
+      accountId: req.user.accountId,
+      profileId,
+      parentalPin: body.parentalPin ?? body.pin ?? '',
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('profiles/:profileId/restrictions')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Obtener restricciones parentales de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  getProfileRestrictions(@Param('profileId') profileId: string, @Req() req: any) {
+    return callGrpc(this.profileService.getProfileRestrictions({ accountId: req.user.accountId, profileId }));
   }
 
   @UseGuards(JwtAuthGuard)

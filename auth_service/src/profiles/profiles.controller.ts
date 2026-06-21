@@ -1,11 +1,14 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import type {
+  ConfigureParentalControlRequest,
   CreateProfileRequest,
   DeleteProfileRequest,
+  GetProfileRestrictionsRequest,
   ListProfilesRequest,
   UpdateProfileRequest,
   SelectProfileRequest,
+  ValidateParentalPinRequest,
 } from './interfaces/profile-grpc.interface';
 import { ProfilesService } from './profiles.service';
 
@@ -36,5 +39,20 @@ export class ProfilesController {
   @GrpcMethod('ProfileService', 'SelectProfile')
   selectProfile(request: SelectProfileRequest) {
     return this.profilesService.selectProfile(request);
+  }
+
+  @GrpcMethod('ProfileService', 'ConfigureParentalControl')
+  configureParentalControl(request: ConfigureParentalControlRequest) {
+    return this.profilesService.configureParentalControl(request);
+  }
+
+  @GrpcMethod('ProfileService', 'ValidateParentalPin')
+  validateParentalPin(request: ValidateParentalPinRequest) {
+    return this.profilesService.validateParentalPin(request);
+  }
+
+  @GrpcMethod('ProfileService', 'GetProfileRestrictions')
+  getProfileRestrictions(request: GetProfileRestrictionsRequest) {
+    return this.profilesService.getProfileRestrictions(request);
   }
 }
