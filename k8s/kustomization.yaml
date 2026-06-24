@@ -22,6 +22,7 @@ configMapGenerator:
       - 003_create_auth_triggers.sql=sql/auth_migrations/003_create_auth_triggers.sql
       - 004_create_account_profile_summary.sql=sql/auth_migrations/004_create_account_profile_summary.sql
       - 005_create_audit.sql=sql/auth_migrations/005_create_audit.sql
+      - 006_add_parental_control_to_profiles.sql=sql/auth_migrations/006_add_parental_control_to_profiles.sql
   - name: db-catalog-seed
     namespace: quetxal-tv-prod
     files:
