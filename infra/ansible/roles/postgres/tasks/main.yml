@@ -1,0 +1,65 @@
+---
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name:
+      - "postgresql-{{ postgres_version }}"
+      - "postgresql-client-{{ postgres_version }}"
+      - python3-psycopg2
+    state: present
+
+- name: Render postgresql.conf
+  ansible.builtin.template:
+    src: postgresql.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/postgresql.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart PostgreSQL
+
+- name: Render pg_hba.conf
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Restart PostgreSQL
+
+- name: Ensure PostgreSQL is running
+  ansible.builtin.service:
+    name: postgresql
+    enabled: true
+    state: started
+
+- name: Create PostgreSQL users
+  ansible.builtin.shell: |
+    set -euo pipefail
+    psql -tc "SELECT 1 FROM pg_roles WHERE rolname = '{{ item.name }}'" | grep -q 1 \
+      || psql -c "CREATE ROLE {{ item.name }} LOGIN PASSWORD '{{ item.password }}';"
+  args:
+    executable: /bin/bash
+  become_user: postgres
+  loop: "{{ postgres_users }}"
+  no_log: true
+
+- name: Create PostgreSQL databases
+  ansible.builtin.shell: |
+    set -euo pipefail
+    psql -tc "SELECT 1 FROM pg_database WHERE datname = '{{ item.name }}'" | grep -q 1 \
+      || createdb -O "{{ item.owner }}" "{{ item.name }}"
+  args:
+    executable: /bin/bash
+  become_user: postgres
+  loop: "{{ postgres_databases }}"
+
+- name: Allow PostgreSQL through UFW for private CIDRs
+  community.general.ufw:
+    rule: allow
+    port: "5432"
+    proto: tcp
+    from_ip: "{{ item }}"
+  loop: "{{ postgres_allowed_cidrs }}"
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled

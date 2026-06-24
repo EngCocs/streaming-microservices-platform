@@ -1,0 +1,13 @@
+# Managed by Ansible for Quetxal TV.
+listen_addresses = '{{ postgres_listen_addresses }}'
+port = 5432
+max_connections = 100
+shared_buffers = 256MB
+effective_cache_size = 768MB
+maintenance_work_mem = 64MB
+checkpoint_completion_target = 0.9
+wal_buffers = 16MB
+default_statistics_target = 100
+random_page_cost = 1.1
+log_min_duration_statement = 1000
+log_line_prefix = '%m [%p] %q%u@%d '

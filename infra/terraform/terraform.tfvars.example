@@ -1,0 +1,27 @@
+project_id = "project-4b24b3bf-1e2c-41b8-b73"
+region     = "us-central1"
+zone       = "us-central1-f"
+
+environment  = "prod"
+network_name = "quetxal-tv-vpc"
+subnet_name  = "quetxal-tv-subnet"
+subnet_cidr  = "10.10.0.0/20"
+pods_cidr    = "10.20.0.0/16"
+services_cidr = "10.30.0.0/20"
+
+# Replace with the public IP/CIDR used by the operator or CI runner that needs SSH.
+admin_source_ranges = ["REPLACE_WITH_ADMIN_PUBLIC_IP/32"]
+
+gke_cluster_name      = "quetxal-tv-release"
+gke_node_count        = 2
+gke_node_machine_type = "e2-standard-2"
+
+db_vm_name           = "quetxal-tv-db"
+db_machine_type      = "e2-standard-2"
+db_boot_disk_size_gb = 50
+
+# Usually the GKE subnet CIDR or a narrower application subnet.
+db_allowed_cidrs = ["10.10.0.0/20"]
+
+media_bucket_name  = "quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73"
+backup_bucket_name = "quetxal-tv-backups-project-4b24b3bf-1e2c-41b8-b73"
