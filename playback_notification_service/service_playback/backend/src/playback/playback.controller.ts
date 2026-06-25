@@ -18,6 +18,16 @@ export class PlaybackController {
     minuteStopped?: number;
     season: number;
     episode: number;
+    account_id?: number;
+    accountId?: number;
+    is_child_profile?: boolean;
+    isChildProfile?: boolean;
+    content_age_rating?: string;
+    contentAgeRating?: string;
+    max_allowed_rating?: string;
+    maxAllowedRating?: string;
+    parental_pin_validated?: boolean;
+    parentalPinValidated?: boolean;
   }) {
     await this.playbackService.saveProgress(
       data.profile_id ?? data.profileId ?? 0,

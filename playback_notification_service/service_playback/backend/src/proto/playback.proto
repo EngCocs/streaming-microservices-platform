@@ -17,6 +17,11 @@ message SaveProgressRequest {
   int32 minute_stopped = 4;
   int32 season         = 5; // 0 = no aplica (película)
   int32 episode        = 6; // 0 = no aplica (película)
+  int32 account_id     = 7;
+  bool is_child_profile = 8;
+  string content_age_rating = 9;
+  string max_allowed_rating = 10;
+  bool parental_pin_validated = 11;
 }
 
 message SaveProgressResponse {

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { getResume, saveProgress } from '../api/playback'
-import { getContentDetail } from '../api/catalog'
+import { authorizeDownload, getContentDetail } from '../api/catalog'
 import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
 import Modal from '../components/ui/Modal'
 
 const SAVE_INTERVAL_MS = 10_000
+const WATCH_PARTY_TOKEN_KEY = 'qtv_access_token'
+
+type WatchPartyStatus = 'idle' | 'connecting' | 'connected' | 'error'
 
 export default function WatchPage() {
   const { contentId } = useParams<{ contentId: string }>()
@@ -32,9 +35,16 @@ export default function WatchPage() {
   const [pinError, setPinError] = useState<string | null>(null)
   const [pinSubmitting, setPinSubmitting] = useState(false)
   const [pendingPlay, setPendingPlay] = useState(false)
+  const [watchPartyStatus, setWatchPartyStatus] = useState<WatchPartyStatus>('idle')
+  const [watchPartyRoomId, setWatchPartyRoomId] = useState('')
+  const [watchPartyJoinCode, setWatchPartyJoinCode] = useState('')
+  const [watchPartyMessage, setWatchPartyMessage] = useState<string | null>(null)
+  const [downloadMessage, setDownloadMessage] = useState<string | null>(null)
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const watchPartySocketRef = useRef<WebSocket | null>(null)
+  const applyingRemotePlaybackRef = useRef(false)
   const minuteRef = useRef(0)
   const secondRef = useRef(0)
   const playingRef = useRef(false)
@@ -146,10 +156,132 @@ export default function WatchPage() {
     seekTo(secondRef.current + delta)
   }, [seekTo])
 
+  const sendWatchPartyEvent = useCallback((payload: Record<string, unknown>) => {
+    const socket = watchPartySocketRef.current
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      setWatchPartyMessage('Conecta Watch Party antes de enviar eventos.')
+      return false
+    }
+    socket.send(JSON.stringify(payload))
+    return true
+  }, [])
+
+  const handleRemotePlayback = useCallback(async (message: any) => {
+    applyingRemotePlaybackRef.current = true
+    const position = Number(message.positionSeconds ?? 0)
+    seekTo(position)
+
+    if (message.event === 'playback:play') {
+      setHasEnded(false)
+      setIsPlaying(true)
+      await videoRef.current?.play().catch(() => undefined)
+    } else if (message.event === 'playback:pause') {
+      videoRef.current?.pause()
+      setIsPlaying(false)
+    } else if (message.event === 'playback:seek') {
+      setCurrentSecond(position)
+    }
+
+    window.setTimeout(() => { applyingRemotePlaybackRef.current = false }, 100)
+  }, [seekTo])
+
+  const connectWatchParty = useCallback(() => {
+    const token = localStorage.getItem(WATCH_PARTY_TOKEN_KEY)
+    if (!token) {
+      setWatchPartyStatus('error')
+      setWatchPartyMessage('Inicia sesión para usar Watch Party.')
+      return null
+    }
+
+    const existing = watchPartySocketRef.current
+    if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+      return existing
+    }
+
+    setWatchPartyStatus('connecting')
+    setWatchPartyMessage('Conectando Watch Party...')
+    const socket = new WebSocket(`${watchPartyUrl()}?token=${encodeURIComponent(token)}`)
+    watchPartySocketRef.current = socket
+
+    socket.onopen = () => {
+      setWatchPartyStatus('connected')
+      setWatchPartyMessage('Watch Party conectado.')
+    }
+    socket.onerror = () => {
+      setWatchPartyStatus('error')
+      setWatchPartyMessage('No se pudo conectar Watch Party.')
+    }
+    socket.onclose = () => {
+      if (watchPartySocketRef.current === socket) watchPartySocketRef.current = null
+      setWatchPartyStatus('idle')
+    }
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data)
+      if (message.event === 'room:created') {
+        setWatchPartyRoomId(String(message.roomId ?? ''))
+        setWatchPartyMessage(`Sala creada: ${message.roomId}`)
+        return
+      }
+      if (message.event === 'room:joined') {
+        if (message.roomId) setWatchPartyRoomId(String(message.roomId))
+        setWatchPartyMessage(message.roomId ? `Unido a sala ${message.roomId}` : 'Conectado al servidor Watch Party.')
+        return
+      }
+      if (message.event === 'room:left') {
+        setWatchPartyMessage(message.closed ? 'La sala se cerró porque salió el creador.' : 'Un participante salió de la sala.')
+        if (message.closed) setWatchPartyRoomId('')
+        return
+      }
+      if (message.event === 'error') {
+        setWatchPartyMessage(String(message.message ?? 'Error de Watch Party'))
+        return
+      }
+      if (message.event === 'playback:play' || message.event === 'playback:pause' || message.event === 'playback:seek') {
+        void handleRemotePlayback(message)
+      }
+    }
+
+    return socket
+  }, [handleRemotePlayback])
+
+  const createWatchPartyRoom = useCallback(() => {
+    if (!contentId) return
+    const socket = connectWatchParty()
+    const create = () => sendWatchPartyEvent({ event: 'room:create', contentId })
+    if (socket?.readyState === WebSocket.OPEN) create()
+    else socket?.addEventListener('open', create, { once: true })
+  }, [connectWatchParty, contentId, sendWatchPartyEvent])
+
+  const joinWatchPartyRoom = useCallback(() => {
+    const roomId = watchPartyJoinCode.trim().toUpperCase()
+    if (!roomId) {
+      setWatchPartyMessage('Ingresa un código de sala.')
+      return
+    }
+    const socket = connectWatchParty()
+    const join = () => sendWatchPartyEvent({ event: 'room:join', roomId })
+    if (socket?.readyState === WebSocket.OPEN) join()
+    else socket?.addEventListener('open', join, { once: true })
+  }, [connectWatchParty, sendWatchPartyEvent, watchPartyJoinCode])
+
+  const handleDownload = useCallback(async () => {
+    if (!contentId) return
+    try {
+      const result = await authorizeDownload(contentId)
+      setDownloadMessage('Descarga autorizada por plan.')
+      if (result.downloadUrl) window.open(result.downloadUrl, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setDownloadMessage(error instanceof Error ? error.message : 'No se pudo autorizar la descarga.')
+    }
+  }, [contentId])
+
   const handlePlayToggle = useCallback(async () => {
     if (isPlaying) {
       videoRef.current?.pause()
       setIsPlaying(false)
+      if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
+        sendWatchPartyEvent({ event: 'playback:pause', roomId: watchPartyRoomId, positionSeconds: secondRef.current, timestamp: Date.now() })
+      }
       return
     }
     setPendingPlay(true)
@@ -160,8 +292,11 @@ export default function WatchPage() {
       setHasEnded(false)
       setIsPlaying(true)
       await videoRef.current?.play().catch(() => undefined)
+      if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
+        sendWatchPartyEvent({ event: 'playback:play', roomId: watchPartyRoomId, positionSeconds: secondRef.current, timestamp: Date.now() })
+      }
     }
-  }, [hasEnded, isPlaying, persist, seekTo])
+  }, [hasEnded, isPlaying, persist, seekTo, sendWatchPartyEvent, watchPartyRoomId])
 
   const persistResetProgress = useCallback(async () => {
     if (!contentId || !activeProfile) return
@@ -246,6 +381,10 @@ export default function WatchPage() {
 
   // Save on unmount
   useEffect(() => () => { persist() }, [persist])
+
+  useEffect(() => () => {
+    watchPartySocketRef.current?.close()
+  }, [])
 
   if (loading) {
     return (
@@ -368,6 +507,9 @@ export default function WatchPage() {
                 onChange={e => {
                   const val = Number(e.target.value)
                   seekTo(val)
+                  if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
+                    sendWatchPartyEvent({ event: 'playback:seek', roomId: watchPartyRoomId, positionSeconds: val, timestamp: Date.now() })
+                  }
                 }}
                 style={styles.scrubber}
                 aria-label="Progreso de reproducción"
@@ -413,8 +555,26 @@ export default function WatchPage() {
             </div>
 
             <div style={styles.rightControls}>
+              <button style={styles.watchPartyButton} type="button" onClick={() => void handleDownload()}>Descargar</button>
+              <button style={styles.watchPartyButton} type="button" onClick={createWatchPartyRoom}>Crear sala</button>
+              <input
+                style={styles.watchPartyInput}
+                value={watchPartyJoinCode}
+                onChange={event => setWatchPartyJoinCode(event.target.value.toUpperCase())}
+                placeholder="Código"
+                maxLength={12}
+                aria-label="Código de sala Watch Party"
+              />
+              <button style={styles.watchPartyButton} type="button" onClick={joinWatchPartyRoom}>Unirse</button>
               <button style={styles.iconControl} type="button" onClick={() => void document.documentElement.requestFullscreen?.()} aria-label="Pantalla completa"><FullscreenIcon /></button>
             </div>
+          </div>
+
+          <div style={styles.watchPartyStatus}>
+            <span style={{ ...styles.watchPartyDot, background: watchPartyStatus === 'connected' ? '#22c55e' : watchPartyStatus === 'error' ? '#ef4444' : '#a3a3a3' }} />
+            <span>{watchPartyRoomId ? `Watch Party: ${watchPartyRoomId}` : 'Watch Party sin sala'}</span>
+            {watchPartyMessage && <span style={styles.watchPartyMessage}>{watchPartyMessage}</span>}
+            {downloadMessage && <span style={styles.watchPartyMessage}>{downloadMessage}</span>}
           </div>
         </div>
       </div>
@@ -463,6 +623,27 @@ function getYoutubeEmbedUrl(url?: string) {
   } catch {
     return null
   }
+}
+
+function watchPartyUrl(): string {
+  const explicit = import.meta.env.VITE_WATCH_PARTY_WS_URL as string | undefined
+  if (explicit) return explicit
+
+  const apiUrl = import.meta.env.VITE_API_URL as string | undefined
+  if (apiUrl?.startsWith('http')) {
+    const url = new URL(apiUrl)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.pathname = '/watch-party'
+    url.search = ''
+    return url.toString().replace(/\/$/, '')
+  }
+
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'ws://localhost:3000/watch-party'
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/watch-party`
 }
 
 function formatTime(seconds: number): string {
@@ -738,6 +919,48 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.65rem',
+  },
+  watchPartyButton: {
+    border: '1px solid rgba(139,92,246,0.42)',
+    background: 'rgba(139,92,246,0.18)',
+    color: '#ede9fe',
+    borderRadius: '999px',
+    padding: '0.62rem 0.9rem',
+    fontSize: '0.76rem',
+    fontWeight: 800,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  watchPartyInput: {
+    width: '6.5rem',
+    border: '1px solid rgba(255,255,255,0.18)',
+    background: 'rgba(0,0,0,0.35)',
+    color: '#fff',
+    borderRadius: '999px',
+    padding: '0.58rem 0.8rem',
+    fontSize: '0.76rem',
+    fontWeight: 800,
+    textTransform: 'uppercase',
+    outline: 'none',
+  },
+  watchPartyStatus: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.55rem',
+    color: 'rgba(255,255,255,0.72)',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    minHeight: '1rem',
+  },
+  watchPartyDot: {
+    width: '8px',
+    height: '8px',
+    borderRadius: '50%',
+    flex: '0 0 auto',
+  },
+  watchPartyMessage: {
+    color: 'rgba(255,255,255,0.48)',
+    fontWeight: 600,
   },
   infoPanel: {
     padding: '1.5rem',

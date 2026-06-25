@@ -7,6 +7,7 @@ import { GrpcClientsModule } from './grpc/grpc-clients.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PlaybackModule } from './playback/playback.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { WatchPartyModule } from './watch-party/watch-party.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
     PlaybackModule,
     NotificationsModule,
     AuditModule,
+    WatchPartyModule,
   ],
 })
 export class AppModule {}

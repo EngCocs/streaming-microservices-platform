@@ -8,6 +8,7 @@ import { extname, join } from 'path';
 import { Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
+import { PlanGuard, RequirePremiumDownloadPlan } from '../common/plan.guard';
 import { CATALOG_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
 
 interface CatalogGrpcService {
@@ -150,6 +151,29 @@ export class CatalogController {
   @ApiParam({ name: 'contentId', example: '1' })
   recommendation(@Param('contentId') contentId: string) {
     return callGrpc(this.catalogService.getRecommendation({ contentId }));
+  }
+
+  @UseGuards(JwtAuthGuard, PlanGuard)
+  @RequirePremiumDownloadPlan()
+  @Get('catalog/:contentId/download')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Validar plan y obtener informacion de descarga simulada' })
+  @ApiParam({ name: 'contentId', example: '44444444-4444-4444-4444-444444444401' })
+  async download(@Param('contentId') contentId: string, @Req() req: any) {
+    const detail = await callGrpc(this.catalogService.getContentDetail({ contentId }));
+    if (!detail?.videoUrl && !detail?.video_url) {
+      throw new BadRequestException('Content does not have a downloadable video URL');
+    }
+
+    return {
+      allowed: true,
+      plan: req.user?.plan,
+      contentId: detail.contentId ?? detail.content_id ?? contentId,
+      title: detail.title,
+      downloadUrl: detail.videoUrl ?? detail.video_url,
+      mode: 'simulated-browser-download',
+      message: 'Download authorized by subscription plan',
+    };
   }
 
   @UseGuards(JwtAuthGuard)
