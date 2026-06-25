@@ -27,8 +27,8 @@ El workflow `cd-release-gke.yml` antiguo usa `GCP_SA_KEY`; debe tratarse como le
 
 ```bash
 npx --yes prettier@3.3.3 --check .github/workflows/release.yml
-bash scripts/smoke-tests.sh
-powershell -ExecutionPolicy Bypass -File scripts/smoke-tests.ps1
+BASE_URL=http://localhost:5173 bash scripts/smoke-tests.sh
+powershell -ExecutionPolicy Bypass -File scripts/smoke-tests.ps1 -BaseUrl "http://localhost:5173"
 ```
 
 ## Comandos que NO deben ejecutarse sin autorizacion
@@ -39,6 +39,8 @@ git push origin v1.0.0
 docker push
 kubectl apply -k k8s
 ```
+
+Los comandos anteriores modifican repositorio, registry o cluster. Solo ejecutarlos con autorizacion explicita.
 
 ## Capturas pendientes
 

@@ -1,53 +1,83 @@
 # Checklist Persona 3 - Fase 3
 
-## Infraestructura
+## Listo
 
-- [ ] Terraform validado con `terraform validate`.
-- [ ] Backend remoto de state definido.
-- [ ] VPC/subnet/firewall creados.
-- [ ] GKE creado o importado.
-- [ ] VM externa de PostgreSQL creada.
-- [ ] Buckets GCS media/backups creados.
-- [ ] Service accounts y Workload Identity configurados.
+- [x] Estructura Terraform base creada.
+- [x] Estructura Ansible base creada.
+- [x] Documentacion base de infraestructura creada.
+- [x] Smoke tests Linux/PowerShell creados.
+- [x] Plantillas Prometheus/Grafana creadas.
+- [x] Plantillas ELK creadas.
+- [x] Locust base creado.
+- [x] Documentacion de capturas creada.
+- [x] Documentacion `k8s/external-db` creada para futura DB externa.
+- [x] Manifests Kubernetes renderizan con `kubectl apply --dry-run=client -k k8s`.
 
-## Configuracion de VMs
+## Pendiente
 
-- [ ] Ansible syntax-check OK.
-- [ ] PostgreSQL instalado en VM externa.
-- [ ] DBs y usuarios creados.
-- [ ] Acceso PostgreSQL limitado a rangos privados.
-- [ ] node-exporter activo.
+- [ ] Instalar Terraform localmente.
+- [ ] Ejecutar `terraform fmt -recursive`.
+- [ ] Ejecutar `terraform validate`.
+- [ ] Definir backend remoto de Terraform state.
+- [ ] Instalar Ansible localmente.
+- [ ] Ejecutar syntax-check de playbooks.
+- [ ] Convertir DB interna de Kubernetes a DB externa en Compute Engine.
+- [ ] Definir ConfigMaps/Secrets reales para hosts de DB externa.
+- [ ] Crear Secrets reales fuera del repo.
+- [ ] Confirmar que Ingress sea el unico punto externo en release.
+- [ ] Ejecutar smoke tests contra entorno autorizado.
+- [ ] Ejecutar Locust y guardar reporte HTML.
 
-## Kubernetes
+## Requiere GCP encendido
 
-- [ ] Manifests renderizan con `kubectl apply --dry-run=client -k k8s`.
-- [ ] DBs internas retiradas del overlay release o marcadas legacy.
-- [ ] Deployments apuntan a DB externa.
-- [ ] Ingress es unico punto externo.
-- [ ] Secrets reales creados fuera del repo.
+- [ ] Ejecutar `terraform plan`.
+- [ ] Validar red, subredes y firewall.
+- [ ] Validar buckets GCS.
+- [ ] Validar service accounts.
+- [ ] Validar Terraform contra proyecto real sin aplicar cambios no autorizados.
 
-## CI/CD
+## Requiere VM encendida
 
-- [ ] Release workflow usa OIDC.
-- [ ] Imagenes versionadas por release.
-- [ ] Kubernetes pinneado a version, no `latest`.
-- [ ] Smoke tests ejecutados.
-- [ ] Rollback automatico validado.
+- [ ] Ejecutar Ansible contra VM de DB.
+- [ ] Instalar PostgreSQL.
+- [ ] Crear usuarios y bases.
+- [ ] Validar acceso privado PostgreSQL.
+- [ ] Validar node-exporter.
 
-## Observabilidad y carga
+## Requiere GKE con nodos
 
-- [ ] Prometheus desplegado.
-- [ ] Grafana desplegado.
-- [ ] ELK o alternativa desplegada.
-- [ ] Locust creado.
-- [ ] Reporte HTML de Locust generado.
+- [ ] Instalar Prometheus/Grafana con Helm.
+- [ ] Instalar ELK o alternativa.
+- [ ] Aplicar ServiceMonitors.
+- [ ] Validar Ingress publico.
+- [ ] Validar CI/CD release con imagen versionada.
+- [ ] Ejecutar smoke tests contra Ingress.
+- [ ] Ejecutar Locust contra IP/dominio autorizado.
 
-## Evidencia
+## Requiere capturas
 
-- [ ] Captura GKE workloads.
-- [ ] Captura Ingress.
-- [ ] Captura VM DB.
-- [ ] Captura buckets GCS.
-- [ ] Captura GitHub Actions release.
-- [ ] Captura dashboards.
-- [ ] Captura Locust.
+- [ ] Terraform plan.
+- [ ] Ansible playbook aplicado.
+- [ ] GKE workloads.
+- [ ] Ingress.
+- [ ] Workloads/deployments.
+- [ ] VM DB.
+- [ ] Buckets GCS.
+- [ ] GitHub Actions release.
+- [ ] Prometheus targets.
+- [ ] Grafana dashboards.
+- [ ] Kibana Discover.
+- [ ] Locust HTML.
+- [ ] Smoke tests exitosos.
+
+## Requiere integracion con Persona 1
+
+- [ ] Confirmar endpoints estables de playback.
+- [ ] Confirmar logs transaccionales esperados.
+- [ ] Confirmar si playback expone metricas.
+
+## Requiere integracion con Persona 2
+
+- [ ] Confirmar rutas finales del frontend para smoke tests visuales.
+- [ ] Confirmar flujos protegidos que pueden entrar en Locust con token.
+- [ ] Confirmar que perfil/control parental no requiere cambios de infraestructura adicionales.

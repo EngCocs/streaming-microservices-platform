@@ -44,7 +44,6 @@ This avoids extra Pods during rollout but allows one unavailable replica at a ti
 
 ```bash
 kubectl apply --dry-run=client -k k8s
-kubectl diff -k k8s
 ```
 
 Do not run `kubectl apply -k k8s` until approved.
