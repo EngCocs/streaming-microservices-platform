@@ -1,0 +1,32 @@
+---
+timezone: "America/Guatemala"
+
+postgres_version: "15"
+postgres_listen_addresses: "*"
+postgres_allowed_cidrs:
+  - "10.10.0.0/20"
+
+postgres_users:
+  - name: "postgres"
+    password: "REPLACE_WITH_POSTGRES_PASSWORD"
+  - name: "admin_sub"
+    password: "REPLACE_WITH_SUBSCRIPTION_DB_PASSWORD"
+  - name: "playback_user"
+    password: "REPLACE_WITH_PLAYBACK_DB_PASSWORD"
+  - name: "notification_user"
+    password: "REPLACE_WITH_NOTIFICATION_DB_PASSWORD"
+
+postgres_databases:
+  - name: "db_auth"
+    owner: "postgres"
+  - name: "db_catalog"
+    owner: "postgres"
+  - name: "subscription_fx_db"
+    owner: "admin_sub"
+  - name: "playback_db"
+    owner: "playback_user"
+  - name: "notification_db"
+    owner: "notification_user"
+
+node_exporter_version: "1.8.2"
+node_exporter_port: 9100

@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gateway-servicemonitor
+  namespace: monitoring
+  labels:
+    release: quetxal-monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - quetxal-tv-prod
+  selector:
+    matchLabels:
+      app: gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: microservices-servicemonitor
+  namespace: monitoring
+  labels:
+    release: quetxal-monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - quetxal-tv-prod
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - auth-service
+          - catalog-rating-service
+          - subscription-service
+          - playback-service
+          - notification-service
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
