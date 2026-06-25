@@ -12,6 +12,14 @@ export type WatchPartyEvent =
   | 'playback:seek'
   | 'error';
 
+/** Información de un participante serializada en los mensajes del servidor. */
+export interface WatchPartyParticipantInfo {
+  /** accountId del participante (string porque viene del JWT). */
+  userId: string;
+  /** true si este participante es el creador de la sala. */
+  isCreator: boolean;
+}
+
 export interface WatchPartyUser {
   accountId: string;
   email: string;

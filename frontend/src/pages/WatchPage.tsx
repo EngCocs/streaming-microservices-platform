@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
 import Modal from '../components/ui/Modal'
+import WatchPartyParticipantList from '../components/ui/WatchPartyParticipantList'
+import { useWatchPartyParticipants } from '../hooks/useWatchPartyParticipants'
 
 const SAVE_INTERVAL_MS = 10_000
 const WATCH_PARTY_TOKEN_KEY = 'qtv_access_token'
@@ -16,7 +18,10 @@ export default function WatchPage() {
   const { contentId } = useParams<{ contentId: string }>()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { activeProfile } = useAuth()
+  const { activeProfile, account } = useAuth()
+
+  // ── Watch Party — participantes ───────────────────────────────────────────
+  const { participants, handleRoomMessage, resetParticipants } = useWatchPartyParticipants()
 
   const [detail, setDetail] = useState<ContentDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -217,6 +222,16 @@ export default function WatchPage() {
     }
     socket.onmessage = event => {
       const message = JSON.parse(event.data)
+
+      // ── Eventos de sala: delegamos al hook de participantes ──────────────
+      if (
+        message.event === 'room:created' ||
+        message.event === 'room:joined' ||
+        message.event === 'room:left'
+      ) {
+        handleRoomMessage(message)
+      }
+
       if (message.event === 'room:created') {
         setWatchPartyRoomId(String(message.roomId ?? ''))
         setWatchPartyMessage(`Sala creada: ${message.roomId}`)
@@ -228,8 +243,13 @@ export default function WatchPage() {
         return
       }
       if (message.event === 'room:left') {
-        setWatchPartyMessage(message.closed ? 'La sala se cerró porque salió el creador.' : 'Un participante salió de la sala.')
-        if (message.closed) setWatchPartyRoomId('')
+        if (message.closed) {
+          setWatchPartyRoomId('')
+          resetParticipants()
+          setWatchPartyMessage('La sala se cerró porque salió el creador.')
+        } else {
+          setWatchPartyMessage('Un participante salió de la sala.')
+        }
         return
       }
       if (message.event === 'error') {
@@ -426,6 +446,12 @@ export default function WatchPage() {
 
       <div style={styles.playerWrap}>
         <div style={styles.playerMock} onClick={() => void handlePlayToggle()}>
+          {/* ── Panel de participantes Watch Party ──────────────────────── */}
+          <WatchPartyParticipantList
+            participants={participants}
+            roomId={watchPartyRoomId}
+            myUserId={String(account?.id ?? '')}
+          />
           {youtubeEmbedUrl ? (
             <iframe
               title={detail.title}

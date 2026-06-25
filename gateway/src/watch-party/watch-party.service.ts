@@ -8,6 +8,7 @@ import { callGrpc } from '../common/grpc';
 import type {
   WatchPartyClient,
   WatchPartyMessage,
+  WatchPartyParticipantInfo,
   WatchPartyPlan,
   WatchPartyRoom,
   WatchPartyUser,
@@ -151,7 +152,13 @@ export class WatchPartyService {
     };
     this.rooms.set(roomId, room);
 
-    client.send({ event: 'room:created', roomId, contentId: room.contentId, creatorAccountId: client.user.accountId });
+    client.send({
+      event: 'room:created',
+      roomId,
+      contentId: room.contentId,
+      creatorAccountId: client.user.accountId,
+      participants: this.serializeParticipants(room),
+    });
   }
 
   private joinRoom(client: WatchPartyClient, message: WatchPartyMessage): void {
@@ -163,7 +170,7 @@ export class WatchPartyService {
       event: 'room:joined',
       roomId: room.id,
       userId: client.user.accountId,
-      participants: room.participants.size,
+      participants: this.serializeParticipants(room),
     });
   }
 
@@ -216,11 +223,31 @@ export class WatchPartyService {
 
   private cleanupOrNotify(room: WatchPartyRoom, accountId: string): void {
     if (room.creatorClientId && !room.participants.has(room.creatorClientId)) {
-      this.broadcast(room, { event: 'room:left', roomId: room.id, userId: accountId, closed: true });
+      // El creador se fue: notificamos con lista vacía y cerramos la sala
+      this.broadcast(room, {
+        event: 'room:left',
+        roomId: room.id,
+        userId: accountId,
+        closed: true,
+        participants: [],
+      });
       this.rooms.delete(room.id);
       return;
     }
-    this.broadcast(room, { event: 'room:left', roomId: room.id, userId: accountId, participants: room.participants.size });
+    this.broadcast(room, {
+      event: 'room:left',
+      roomId: room.id,
+      userId: accountId,
+      participants: this.serializeParticipants(room),
+    });
+  }
+
+  /** Serializa la lista de participantes de una sala para enviarla a los clientes. */
+  private serializeParticipants(room: WatchPartyRoom): WatchPartyParticipantInfo[] {
+    return Array.from(room.participants.values()).map((p) => ({
+      userId: p.user.accountId,
+      isCreator: p.id === room.creatorClientId,
+    }));
   }
 
   private broadcast(room: WatchPartyRoom, payload: Record<string, unknown>, exceptClientId?: string): void {
