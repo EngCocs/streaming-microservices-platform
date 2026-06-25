@@ -7,6 +7,7 @@ export type WatchPartyEvent =
   | 'room:joined'
   | 'room:leave'
   | 'room:left'
+  | 'room:chat'
   | 'playback:play'
   | 'playback:pause'
   | 'playback:seek'
@@ -18,6 +19,8 @@ export interface WatchPartyParticipantInfo {
   userId: string;
   /** true si este participante es el creador de la sala. */
   isCreator: boolean;
+  profileId?: string;
+  profileName?: string;
 }
 
 export interface WatchPartyUser {
@@ -25,6 +28,8 @@ export interface WatchPartyUser {
   email: string;
   role: string;
   plan: WatchPartyPlan | null;
+  profileId?: string;
+  profileName?: string;
 }
 
 export interface WatchPartyClient {
@@ -39,6 +44,23 @@ export interface WatchPartyMessage {
   contentId?: string;
   positionSeconds?: number;
   timestamp?: number;
+  /** Texto de un mensaje de chat (event: room:chat). */
+  message?: string;
+}
+
+/**
+ * Payload que el servidor emite a todos los participantes de la sala
+ * cuando se recibe un evento room:chat.
+ */
+export interface WatchPartyChatPayload {
+  event: 'room:chat';
+  roomId: string;
+  /** accountId del remitente. */
+  userId: string;
+  /** Parte del email antes del @ (nombre visible). */
+  username: string;
+  message: string;
+  timestamp: number;
 }
 
 export interface WatchPartyRoom {

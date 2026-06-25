@@ -1,15 +1,4 @@
-/**
- * useWatchPartyParticipants
- *
- * Hook con responsabilidad única (SRP): gestiona el estado de la lista de
- * participantes de una sala Watch Party a partir de los mensajes del servidor.
- *
- * Contrato de mensajes esperados del servidor:
- *
- * room:created → { event, roomId, creatorAccountId, participants: WatchPartyParticipantInfo[] }
- * room:joined  → { event, roomId, userId, participants: WatchPartyParticipantInfo[] }
- * room:left    → { event, roomId, userId, participants: WatchPartyParticipantInfo[], closed?: boolean }
- */
+
 import { useState, useCallback } from 'react'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -19,6 +8,8 @@ export interface WatchPartyParticipant {
   userId: string
   /** true si este participante es el creador y puede controlar la reproducción. */
   isCreator: boolean
+  profileId?: string
+  profileName?: string
 }
 
 /** Mensajes de sala que el hook sabe procesar. */
@@ -31,7 +22,7 @@ interface RoomMessage {
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export interface UseWatchPartyParticipantsReturn {
-  /** Lista ordenada: el creador aparece primero. */
+
   participants: WatchPartyParticipant[]
   /** Procesa un mensaje WebSocket de sala y actualiza el estado. */
   handleRoomMessage: (message: RoomMessage) => void

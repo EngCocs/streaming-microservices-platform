@@ -59,7 +59,7 @@ export class WatchPartyService {
     this.logger.log('Watch Party WebSocket server mounted at /watch-party');
   }
 
-  async authenticate(accessToken: string): Promise<WatchPartyUser> {
+  async authenticate(accessToken: string, profileId?: string, profileName?: string): Promise<WatchPartyUser> {
     const validation = await callGrpc(this.authService.validateToken({ accessToken }));
     if (!validation?.valid) {
       throw new Error('Invalid token');
@@ -74,6 +74,8 @@ export class WatchPartyService {
       email: String(validation.email ?? ''),
       role: String(validation.role ?? ''),
       plan: currentPlan,
+      profileId,
+      profileName,
     };
   }
 
@@ -87,6 +89,9 @@ export class WatchPartyService {
         return;
       case 'room:leave':
         this.leaveRoom(client, message.roomId);
+        return;
+      case 'room:chat':
+        this.forwardChatMessage(client, message);
         return;
       case 'playback:play':
       case 'playback:pause':
@@ -109,8 +114,12 @@ export class WatchPartyService {
       return;
     }
 
+    const url = new URL(requestUrl, 'http://localhost');
+    const profileId = url.searchParams.get('profileId') ?? undefined;
+    const profileName = url.searchParams.get('profileName') ?? undefined;
+
     try {
-      const user = await this.authenticate(token);
+      const user = await this.authenticate(token, profileId, profileName);
       const client: WatchPartyClient = {
         id: randomUUID(),
         user,
@@ -242,11 +251,40 @@ export class WatchPartyService {
     });
   }
 
+  /** Retransmite un mensaje de chat a todos los participantes de la sala. */
+  private forwardChatMessage(client: WatchPartyClient, message: WatchPartyMessage): void {
+    const room = this.requiredRoom(client, message.roomId);
+    if (!room) return;
+
+    const text = String(message.message ?? '').trim().slice(0, 280);
+    if (!text) {
+      client.send({ event: 'error', code: 'EMPTY_MESSAGE', message: 'Message cannot be empty' });
+      return;
+    }
+
+    // Broadcast incluyendo al remitente (confirma entrega)
+    this.broadcast(room, {
+      event: 'room:chat',
+      roomId: room.id,
+      userId: client.user.accountId,
+      username: client.user.profileName || this.extractUsername(client.user.email),
+      message: text,
+      timestamp: Date.now(),
+    });
+  }
+
+  /** Extrae el nombre de usuario a partir del email (parte antes del @). */
+  private extractUsername(email: string): string {
+    return email.split('@')[0] ?? email;
+  }
+
   /** Serializa la lista de participantes de una sala para enviarla a los clientes. */
   private serializeParticipants(room: WatchPartyRoom): WatchPartyParticipantInfo[] {
     return Array.from(room.participants.values()).map((p) => ({
       userId: p.user.accountId,
       isCreator: p.id === room.creatorClientId,
+      profileId: p.user.profileId,
+      profileName: p.user.profileName,
     }));
   }
 

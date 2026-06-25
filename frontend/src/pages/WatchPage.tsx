@@ -6,8 +6,9 @@ import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
 import Modal from '../components/ui/Modal'
-import WatchPartyParticipantList from '../components/ui/WatchPartyParticipantList'
+import WatchPartyPanel from '../components/ui/WatchPartyPanel'
 import { useWatchPartyParticipants } from '../hooks/useWatchPartyParticipants'
+import { useWatchPartyChat } from '../hooks/useWatchPartyChat'
 
 const SAVE_INTERVAL_MS = 10_000
 const WATCH_PARTY_TOKEN_KEY = 'qtv_access_token'
@@ -22,6 +23,9 @@ export default function WatchPage() {
 
   // ── Watch Party — participantes ───────────────────────────────────────────
   const { participants, handleRoomMessage, resetParticipants } = useWatchPartyParticipants()
+
+  // ── Watch Party — chat ────────────────────────────────────────────────────
+  const { messages: chatMessages, handleChatMessage, clearMessages } = useWatchPartyChat()
 
   const [detail, setDetail] = useState<ContentDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -45,6 +49,11 @@ export default function WatchPage() {
   const [watchPartyJoinCode, setWatchPartyJoinCode] = useState('')
   const [watchPartyMessage, setWatchPartyMessage] = useState<string | null>(null)
   const [downloadMessage, setDownloadMessage] = useState<string | null>(null)
+
+  const isGuestInRoom = Boolean(
+    watchPartyRoomId &&
+    !participants.find(p => p.userId === String(account?.id ?? ''))?.isCreator
+  )
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -91,6 +100,10 @@ export default function WatchPage() {
       getResume(contentId).catch(() => null),
     ]).then(([det, resume]) => {
       setDetail(det)
+      if (det.contentType === 2) {
+        setSeason(resume?.season || 1)
+        setEpisode(resume?.episode || 1)
+      }
       if (searchParams.get('start') === '0') {
         setCurrentMinute(0)
         setCurrentSecond(0)
@@ -146,21 +159,6 @@ export default function WatchPage() {
     }
   }, [contentId, detail, season, episode, activeProfile])
 
-  const seekTo = useCallback((second: number) => {
-    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
-    if (videoRef.current) videoRef.current.currentTime = nextSecond
-    secondRef.current = nextSecond
-    setCurrentSecond(nextSecond)
-    const minute = Math.floor(nextSecond / 60)
-    minuteRef.current = minute
-    setCurrentMinute(minute)
-    if (nextSecond < totalSeconds) setHasEnded(false)
-  }, [totalSeconds])
-
-  const seekBy = useCallback((delta: number) => {
-    seekTo(secondRef.current + delta)
-  }, [seekTo])
-
   const sendWatchPartyEvent = useCallback((payload: Record<string, unknown>) => {
     const socket = watchPartySocketRef.current
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -170,6 +168,34 @@ export default function WatchPage() {
     socket.send(JSON.stringify(payload))
     return true
   }, [])
+
+  const seekTo = useCallback((second: number) => {
+    // Si somos invitado y no es un evento de red, bloquear el seek
+    if (isGuestInRoom && !applyingRemotePlaybackRef.current) {
+      return
+    }
+
+    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
+    if (videoRef.current) videoRef.current.currentTime = nextSecond
+    secondRef.current = nextSecond
+    setCurrentSecond(nextSecond)
+    const minute = Math.floor(nextSecond / 60)
+    minuteRef.current = minute
+    setCurrentMinute(minute)
+    if (nextSecond < totalSeconds) setHasEnded(false)
+
+    // Si somos el creador y no viene de red, enviar evento para sincronizar a todos (incluyendo botones +10/-10 y teclas)
+    if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
+      const isCreator = participants.find(p => p.userId === String(account?.id ?? ''))?.isCreator
+      if (isCreator) {
+        sendWatchPartyEvent({ event: 'playback:seek', roomId: watchPartyRoomId, positionSeconds: nextSecond, timestamp: Date.now() })
+      }
+    }
+  }, [totalSeconds, watchPartyRoomId, participants, account, sendWatchPartyEvent, isGuestInRoom])
+
+  const seekBy = useCallback((delta: number) => {
+    seekTo(secondRef.current + delta)
+  }, [seekTo])
 
   const handleRemotePlayback = useCallback(async (message: any) => {
     applyingRemotePlaybackRef.current = true
@@ -205,7 +231,11 @@ export default function WatchPage() {
 
     setWatchPartyStatus('connecting')
     setWatchPartyMessage('Conectando Watch Party...')
-    const socket = new WebSocket(`${watchPartyUrl()}?token=${encodeURIComponent(token)}`)
+    const pId = activeProfile?.id ? String(activeProfile.id) : ''
+    const pName = activeProfile?.name || ''
+    const socket = new WebSocket(
+      `${watchPartyUrl()}?token=${encodeURIComponent(token)}&profileId=${encodeURIComponent(pId)}&profileName=${encodeURIComponent(pName)}`
+    )
     watchPartySocketRef.current = socket
 
     socket.onopen = () => {
@@ -246,10 +276,15 @@ export default function WatchPage() {
         if (message.closed) {
           setWatchPartyRoomId('')
           resetParticipants()
+          clearMessages()
           setWatchPartyMessage('La sala se cerró porque salió el creador.')
         } else {
           setWatchPartyMessage('Un participante salió de la sala.')
         }
+        return
+      }
+      if (message.event === 'room:chat') {
+        handleChatMessage(message, String(account?.id ?? ''))
         return
       }
       if (message.event === 'error') {
@@ -262,7 +297,15 @@ export default function WatchPage() {
     }
 
     return socket
-  }, [handleRemotePlayback])
+  }, [
+    handleRemotePlayback,
+    activeProfile,
+    account,
+    handleRoomMessage,
+    handleChatMessage,
+    resetParticipants,
+    clearMessages,
+  ])
 
   const createWatchPartyRoom = useCallback(() => {
     if (!contentId) return
@@ -284,6 +327,12 @@ export default function WatchPage() {
     else socket?.addEventListener('open', join, { once: true })
   }, [connectWatchParty, sendWatchPartyEvent, watchPartyJoinCode])
 
+  /** Envía un mensaje de chat a todos los participantes de la sala activa. */
+  const sendChatMessage = useCallback((text: string) => {
+    if (!watchPartyRoomId) return
+    sendWatchPartyEvent({ event: 'room:chat', roomId: watchPartyRoomId, message: text })
+  }, [sendWatchPartyEvent, watchPartyRoomId])
+
   const handleDownload = useCallback(async () => {
     if (!contentId) return
     try {
@@ -296,6 +345,7 @@ export default function WatchPage() {
   }, [contentId])
 
   const handlePlayToggle = useCallback(async () => {
+    if (isGuestInRoom) return
     if (isPlaying) {
       videoRef.current?.pause()
       setIsPlaying(false)
@@ -316,7 +366,7 @@ export default function WatchPage() {
         sendWatchPartyEvent({ event: 'playback:play', roomId: watchPartyRoomId, positionSeconds: secondRef.current, timestamp: Date.now() })
       }
     }
-  }, [hasEnded, isPlaying, persist, seekTo, sendWatchPartyEvent, watchPartyRoomId])
+  }, [hasEnded, isPlaying, persist, seekTo, sendWatchPartyEvent, watchPartyRoomId, isGuestInRoom])
 
   const persistResetProgress = useCallback(async () => {
     if (!contentId || !activeProfile) return
@@ -445,12 +495,14 @@ export default function WatchPage() {
       </div>
 
       <div style={styles.playerWrap}>
-        <div style={styles.playerMock} onClick={() => void handlePlayToggle()}>
-          {/* ── Panel de participantes Watch Party ──────────────────────── */}
-          <WatchPartyParticipantList
-            participants={participants}
+        <div style={styles.playerMock} onClick={() => { if (!isGuestInRoom) void handlePlayToggle() }}>
+          {/* ── Panel unificado Watch Party (participantes + chat) ──── */}
+          <WatchPartyPanel
             roomId={watchPartyRoomId}
             myUserId={String(account?.id ?? '')}
+            participants={participants}
+            messages={chatMessages}
+            onSendMessage={sendChatMessage}
           />
           {youtubeEmbedUrl ? (
             <iframe
@@ -504,7 +556,11 @@ export default function WatchPage() {
           ) : null}
 
           {(!isPlaying || hasEnded) && (
-            <button style={styles.centerPlayButton} onClick={event => { event.stopPropagation(); void handlePlayToggle() }} aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}>
+            <button
+              style={{ ...styles.centerPlayButton, display: isGuestInRoom ? 'none' : 'grid' }}
+              onClick={event => { event.stopPropagation(); if (!isGuestInRoom) void handlePlayToggle() }}
+              aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}
+            >
               <PlayIcon />
             </button>
           )}
@@ -533,11 +589,12 @@ export default function WatchPage() {
                 onChange={e => {
                   const val = Number(e.target.value)
                   seekTo(val)
-                  if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
-                    sendWatchPartyEvent({ event: 'playback:seek', roomId: watchPartyRoomId, positionSeconds: val, timestamp: Date.now() })
-                  }
                 }}
-                style={styles.scrubber}
+                style={{
+                  ...styles.scrubber,
+                  cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+                }}
+                disabled={isGuestInRoom}
                 aria-label="Progreso de reproducción"
               />
             </div>
@@ -547,20 +604,44 @@ export default function WatchPage() {
           <div style={styles.controlButtons}>
             <button
               id="watch-play-pause"
-              style={styles.primaryControl}
-              onClick={() => void handlePlayToggle()}
-              disabled={pendingPlay}
+              style={{
+                ...styles.primaryControl,
+                opacity: isGuestInRoom ? 0.5 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              onClick={() => { if (!isGuestInRoom) void handlePlayToggle() }}
+              disabled={pendingPlay || isGuestInRoom}
               aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
             >
               {pendingPlay ? <Spinner size="sm" /> : isPlaying ? <PauseIcon /> : <SmallPlayIcon />}
             </button>
 
-            <button style={styles.iconControl} type="button" onClick={() => seekBy(-10)} aria-label="Retroceder 10 segundos">
+            <button
+              style={{
+                ...styles.iconControl,
+                opacity: isGuestInRoom ? 0.4 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+              onClick={() => { if (!isGuestInRoom) seekBy(-10) }}
+              disabled={isGuestInRoom}
+              aria-label="Retroceder 10 segundos"
+            >
               <ReplayIcon />
               <span style={styles.iconControlText}>10</span>
             </button>
 
-            <button style={styles.iconControl} type="button" onClick={() => seekBy(10)} aria-label="Avanzar 10 segundos">
+            <button
+              style={{
+                ...styles.iconControl,
+                opacity: isGuestInRoom ? 0.4 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+              onClick={() => { if (!isGuestInRoom) seekBy(10) }}
+              disabled={isGuestInRoom}
+              aria-label="Avanzar 10 segundos"
+            >
               <ForwardIcon />
               <span style={styles.iconControlText}>10</span>
             </button>
@@ -599,6 +680,33 @@ export default function WatchPage() {
           <div style={styles.watchPartyStatus}>
             <span style={{ ...styles.watchPartyDot, background: watchPartyStatus === 'connected' ? '#22c55e' : watchPartyStatus === 'error' ? '#ef4444' : '#a3a3a3' }} />
             <span>{watchPartyRoomId ? `Watch Party: ${watchPartyRoomId}` : 'Watch Party sin sala'}</span>
+            {watchPartyRoomId && (
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation()
+                  try {
+                    await navigator.clipboard.writeText(watchPartyRoomId)
+                    setWatchPartyMessage('¡Código de sala copiado!')
+                    setTimeout(() => setWatchPartyMessage(null), 2000)
+                  } catch (err) {
+                    console.error(err)
+                  }
+                }}
+                style={{
+                  background: 'rgba(255,255,255,0.1)',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  borderRadius: '4px',
+                  color: '#fff',
+                  marginLeft: '0.5rem',
+                  padding: '2px 6px',
+                  fontSize: '0.65rem',
+                  cursor: 'pointer',
+                }}
+                type="button"
+              >
+                Copiar
+              </button>
+            )}
             {watchPartyMessage && <span style={styles.watchPartyMessage}>{watchPartyMessage}</span>}
             {downloadMessage && <span style={styles.watchPartyMessage}>{downloadMessage}</span>}
           </div>
