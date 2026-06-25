@@ -9,7 +9,7 @@ export const REQUIRED_PLANS_KEY = 'requiredPlans';
 export type SubscriptionPlan = 'BASIC' | 'STANDARD' | 'PREMIUM';
 
 export const RequirePlan = (...plans: SubscriptionPlan[]) => SetMetadata(REQUIRED_PLANS_KEY, plans);
-export const RequireStandardDownloadPlan = () => RequirePlan('STANDARD');
+export const RequirePremiumDownloadPlan = () => RequirePlan('PREMIUM');
 export const RequirePremiumWatchPartyPlan = () => RequirePlan('PREMIUM');
 
 interface SubscriptionGrpcService {

@@ -8,9 +8,19 @@ psycopg2_extras_module = types.ModuleType("psycopg2.extras")
 psycopg2_extras_module.RealDictCursor = object
 dotenv_module = types.ModuleType("dotenv")
 dotenv_module.load_dotenv = lambda *args, **kwargs: None
+grpc_module = types.ModuleType("grpc")
+grpc_module.__version__ = "1.81.1"
+grpc_module.StatusCode = types.SimpleNamespace(UNIMPLEMENTED="UNIMPLEMENTED")
+grpc_module.unary_unary_rpc_method_handler = lambda *args, **kwargs: None
+grpc_module.method_handlers_generic_handler = lambda *args, **kwargs: None
+grpc_module.experimental = types.SimpleNamespace(unary_unary=lambda *args, **kwargs: None)
+grpc_utilities_module = types.ModuleType("grpc._utilities")
+grpc_utilities_module.first_version_is_lower = lambda current, generated: False
 sys.modules.setdefault("psycopg2", psycopg2_module)
 sys.modules.setdefault("psycopg2.extras", psycopg2_extras_module)
 sys.modules.setdefault("dotenv", dotenv_module)
+sys.modules.setdefault("grpc", grpc_module)
+sys.modules.setdefault("grpc._utilities", grpc_utilities_module)
 
 from app.domain.recommendation_service import RecommendationService
 
@@ -112,6 +122,46 @@ class RecommendationServiceTest(unittest.TestCase):
         result = self.service.get_personalized_recommendations("1", [], 1)
 
         self.assertEqual(result["items"], [])
+
+    def test_negative_rating_blocks_similar_content(self):
+        rated = item("44444444-4444-4444-4444-444444444409", "Terror rechazado", genres=["Terror"], categories=["Adultos"])
+        rated["rating_type"] = "THUMB"
+        rated["recommended"] = False
+        self.repository.rated = [rated]
+        self.repository.candidates = [
+            item("44444444-4444-4444-4444-444444444410", "Otro terror", genres=["Terror"], categories=["Adultos"], recommendation_percentage=100),
+            item("44444444-4444-4444-4444-444444444411", "Comedia neutra", genres=["Comedia"], categories=["Familia"], recommendation_percentage=100),
+        ]
+
+        result = self.service.get_personalized_recommendations("1", [], 10)
+
+        self.assertEqual(result["items"], [])
+
+    def test_grpc_handler_returns_personalized_recommendations(self):
+        try:
+            from app.grpc_server import CatalogRatingServicer
+            from app.generated import catalog_rating_pb2 as pb2
+        except RuntimeError as exc:
+            self.skipTest(f"gRPC generated dependencies are unavailable: {exc}")
+
+        self.repository.candidates = [
+            item("44444444-4444-4444-4444-444444444402", "Nueva aventura", genres=["Aventura"], categories=["Familia"]),
+        ]
+        servicer = CatalogRatingServicer(
+            catalog_service=object(),
+            rating_service=object(),
+            recommendation_service=self.service,
+        )
+        request = pb2.PersonalizedRecommendationsRequest(
+            profile_id="1",
+            recent_content_ids=["44444444-4444-4444-4444-444444444401"],
+            limit=1,
+        )
+
+        response = servicer.GetPersonalizedRecommendations(request, context=None)
+
+        self.assertEqual(len(response.items), 1)
+        self.assertEqual(response.items[0].title, "Nueva aventura")
 
 
 if __name__ == "__main__":

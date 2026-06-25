@@ -6,6 +6,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { WatchPartyService } from './watch-party/watch-party.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -38,6 +39,8 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, document, {
     swaggerOptions: { persistAuthorization: true },
   });
+
+  app.get(WatchPartyService).attach(app.getHttpServer());
 
   await app.listen(process.env.PORT ?? 3000);
 }

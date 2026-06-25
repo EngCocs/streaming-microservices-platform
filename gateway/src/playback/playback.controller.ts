@@ -60,7 +60,7 @@ export class PlaybackController {
   async saveProgress(@Body() body: any, @Req() req: any) {
     const profileId = this.profileId(req, body);
     const contentId = this.contentId(body.contentId);
-    await this.ensureParentalAccess(req, profileId, contentId, body.parentalPin ?? body.pin);
+    const parentalContext = await this.ensureParentalAccess(req, profileId, contentId, body.parentalPin ?? body.pin);
 
     return callGrpc(this.playbackService.saveProgress({
       profileId,
@@ -69,6 +69,8 @@ export class PlaybackController {
       minuteStopped: Number(body.minuteStopped ?? body.minute_stopped ?? 0),
       season: Number(body.season ?? 0),
       episode: Number(body.episode ?? 0),
+      accountId: Number(req.user.accountId),
+      ...parentalContext,
     }));
   }
 
@@ -125,22 +127,29 @@ export class PlaybackController {
     return value.trim();
   }
 
-  private async ensureParentalAccess(req: any, profileId: number, contentId: string, parentalPin?: string): Promise<void> {
+  private async ensureParentalAccess(req: any, profileId: number, contentId: string, parentalPin?: string): Promise<Record<string, unknown>> {
     const restrictions = await callGrpc(this.profileService.getProfileRestrictions({
       accountId: String(req.user.accountId),
       profileId: String(profileId),
     }));
 
+    const baseContext = {
+      isChildProfile: Boolean(restrictions?.isChild),
+      maxAllowedRating: String(restrictions?.maxAllowedRating ?? restrictions?.max_allowed_rating ?? 'ALL'),
+      parentalPinValidated: false,
+    };
+
     if (!restrictions?.parentalControlEnabled || !restrictions?.isChild) {
-      return;
+      return baseContext;
     }
 
     const detail = await callGrpc(this.catalogService.getContentDetail({ contentId }));
     const contentRating = this.ratingLevel(detail?.ageRating ?? detail?.age_rating);
     const allowedRating = this.ratingLevel(restrictions.maxAllowedRating ?? restrictions.max_allowed_rating);
+    const contentAgeRating = String(detail?.ageRating ?? detail?.age_rating ?? 'ALL');
 
     if (contentRating <= allowedRating) {
-      return;
+      return { ...baseContext, contentAgeRating };
     }
 
     if (!parentalPin) {
@@ -156,6 +165,8 @@ export class PlaybackController {
     if (!validation?.valid) {
       throw new ForbiddenException('Invalid parental PIN');
     }
+
+    return { ...baseContext, contentAgeRating, parentalPinValidated: true };
   }
 
   private ratingLevel(value: unknown): number {
