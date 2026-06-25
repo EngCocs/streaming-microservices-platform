@@ -50,6 +50,7 @@ spec:
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/005_create_audit.sql
+          PGPASSWORD=postgres psql -h db-server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/006_add_parental_control_to_profiles.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit.sql
           PGPASSWORD=postgres psql -h db-server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit_fix.sql
