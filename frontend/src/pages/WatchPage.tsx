@@ -51,6 +51,16 @@ export default function WatchPage() {
   const [watchPartyJoinCode, setWatchPartyJoinCode] = useState('')
   const [watchPartyMessage, setWatchPartyMessage] = useState<string | null>(null)
   const [downloadMessage, setDownloadMessage] = useState<string | null>(null)
+  const [volume, setVolume] = useState(1)
+  const [isMuted, setIsMuted] = useState(false)
+
+  // Sincronizar el volumen con el elemento de video cuando cambie el estado
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volume
+      videoRef.current.muted = isMuted
+    }
+  }, [volume, isMuted])
 
   const isGuestInRoom = Boolean(
     watchPartyRoomId &&
@@ -456,9 +466,28 @@ export default function WatchPage() {
 
   useEffect(() => {
     if (loading || !detail || autoStartRef.current) return
+
+    const ratingLevel = (val?: string) => {
+      const normalized = String(val ?? 'ALL').trim().toUpperCase().replace('-', '');
+      if (normalized === 'R') return 2;
+      if (normalized === 'PG13') return 1;
+      return 0;
+    };
+
+    const requiresPin = Boolean(
+      activeProfile?.parentalControlEnabled &&
+      activeProfile?.isChild &&
+      ratingLevel(detail.ageRating) > ratingLevel(activeProfile?.maxAllowedRating)
+    );
+
+    if (requiresPin && !parentalPinRef.current) {
+      setPinModalOpen(true)
+      return
+    }
+
     autoStartRef.current = true
     void handlePlayToggle()
-  }, [loading, detail, handlePlayToggle])
+  }, [loading, detail, activeProfile, handlePlayToggle])
 
   const handlePinSubmit = async () => {
     if (!/^\d{4}$/.test(pinValue)) { setPinError('Ingresa un PIN de 4 dígitos.'); return }
@@ -596,6 +625,8 @@ export default function WatchPage() {
               style={styles.videoFrame}
               onLoadedMetadata={event => {
                 const video = event.currentTarget
+                video.volume = volume
+                video.muted = isMuted
                 const duration = Number.isFinite(video.duration) ? video.duration : 0
                 if (duration > 0) setDurationSeconds(duration)
                 if (duration > 0 && secondRef.current >= duration - 1) {
@@ -722,9 +753,34 @@ export default function WatchPage() {
               <span style={styles.iconControlText}>10</span>
             </button>
 
-            <button style={styles.iconControl} type="button" aria-label="Volumen">
-              <VolumeIcon />
-            </button>
+            <div style={styles.volumeContainer}>
+              <button
+                style={styles.iconControl}
+                type="button"
+                onClick={() => setIsMuted(prev => !prev)}
+                aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
+              >
+                {isMuted || volume === 0 ? <MuteIcon /> : <VolumeIcon />}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={isMuted ? 0 : volume}
+                onChange={e => {
+                  const val = parseFloat(e.target.value)
+                  setVolume(val)
+                  if (val > 0) {
+                    setIsMuted(false)
+                  } else {
+                    setIsMuted(true)
+                  }
+                }}
+                style={styles.volumeSlider}
+                aria-label="Control de volumen"
+              />
+            </div>
 
             {isSeries && (
               <div style={styles.episodePicker}>
@@ -890,6 +946,7 @@ function BackIcon() { return <svg width="34" height="34" viewBox="0 0 24 24" fil
 function ReplayIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v6h6" /></svg> }
 function ForwardIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v6h-6" /></svg> }
 function VolumeIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg> }
+function MuteIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></svg> }
 function FullscreenIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg> }
 
 const styles: Record<string, React.CSSProperties> = {
@@ -1202,5 +1259,20 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '0.9rem',
     lineHeight: 1.6,
     margin: 0,
+  },
+  volumeContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+  },
+  volumeSlider: {
+    width: '64px',
+    height: '4px',
+    cursor: 'pointer',
+    accentColor: '#8b5cf6',
+    background: 'rgba(255, 255, 255, 0.28)',
+    borderRadius: '2px',
+    appearance: 'none',
+    outline: 'none',
   },
 }
