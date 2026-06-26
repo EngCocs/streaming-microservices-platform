@@ -105,6 +105,38 @@ formulario o el listado, se modifica `AdminCatalogPage`.
 
 ---
 
+### Ejemplo 4 — `RecommendationService` solo calcula recomendaciones (*NUEVO*)
+
+**Archivo:** `catalog_rating_service/app/domain/recommendation_service.py`
+
+```python
+class RecommendationService:
+    def get_personalized_recommendations(
+        self,
+        profile_id: str,
+        recent_content_ids: list[str] | None,
+        limit: int | None,
+    ) -> dict:
+        recent_ids = self._validate_recent_content_ids(recent_content_ids or [])
+        recent_items = self.catalog_repository.list_contents_by_ids(recent_ids)
+        rated_items = self.catalog_repository.list_profile_rated_content(profile_id)
+        candidates = self.catalog_repository.list_recommendation_candidates()
+        # calcula pesos, puntajes y devuelve recomendaciones
+```
+
+**Como se aplico:**
+`RecommendationService` se encarga solamente de la logica del algoritmo: validar la
+entrada, construir los pesos por genero/categoria, calcular puntajes y filtrar los
+resultados.
+
+**Por que se aplico:**
+El servicio no define rutas HTTP, no arma respuestas del frontend y no escribe SQL
+directamente. Las consultas quedan en `CatalogRepository`, el transporte gRPC queda en
+`grpc_server.py` y el gateway solo expone el endpoint. Asi cada parte cambia por una
+razon distinta.
+
+---
+
 ## O — Open/Closed Principle
 > *El software debe estar abierto para extension, pero cerrado para modificacion.*
 
@@ -224,6 +256,41 @@ riesgo de que crear y editar terminen enviando contratos distintos.
 
 ---
 
+### Ejemplo 4 — `PlanGuard` permite agregar reglas de plan por metadata (*NUEVO*)
+
+**Archivo:** `gateway/src/common/plan.guard.ts`
+
+```typescript
+export const REQUIRED_PLANS_KEY = 'requiredPlans';
+export type SubscriptionPlan = 'BASIC' | 'STANDARD' | 'PREMIUM';
+
+export const RequirePlan = (...plans: SubscriptionPlan[]) =>
+  SetMetadata(REQUIRED_PLANS_KEY, plans);
+
+@Injectable()
+export class PlanGuard implements CanActivate {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const requiredPlans = this.reflector.getAllAndOverride<SubscriptionPlan[]>(
+      REQUIRED_PLANS_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    // valida el plan actual contra requiredPlans
+  }
+}
+```
+
+**Como se aplico:**
+La regla de plan no queda escrita dentro de cada endpoint. El endpoint solo declara que
+planes acepta usando `@RequirePlan(...)`, y `PlanGuard` lee esa configuracion antes de
+permitir la peticion.
+
+**Por que se aplico:**
+Si despues se agrega una nueva ruta que requiere `STANDARD` o `PREMIUM`, no hay que
+modificar la logica interna del guard. Solo se agrega la metadata al endpoint. El guard se
+mantiene cerrado a cambios y las reglas se extienden desde los decoradores.
+
+---
+
 ## L — Liskov Substitution Principle
 > *Los subtipos deben poder sustituir a su tipo base sin alterar el comportamiento.*
 
@@ -324,6 +391,37 @@ de la misma forma mediante `@UseGuards(...)`.
 El controlador no necesita conocer los detalles internos de cada guard. Mientras cumplan
 el contrato de `CanActivate`, pueden combinarse o reemplazarse sin cambiar la estructura
 de los endpoints protegidos.
+
+---
+
+### Ejemplo 4 — Interceptor gRPC sustituible como `NestInterceptor` (*NUEVO*)
+
+**Archivo:** `playback_notification_service/service_playback/backend/src/playback/grpc-business-rules.interceptor.ts`
+
+```typescript
+@Injectable()
+export class GrpcBusinessRulesInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const data = context.switchToRpc().getData<Record<string, unknown>>();
+
+    if (this.isSaveProgress(data)) {
+      this.requireAuthorizedPlaybackContext(data);
+      this.enforceParentalPolicy(data);
+    }
+
+    return next.handle();
+  }
+}
+```
+
+**Como se aplico:**
+`GrpcBusinessRulesInterceptor` cumple el contrato de `NestInterceptor`: recibe el
+contexto, valida la peticion y luego continua con `next.handle()` si todo esta correcto.
+
+**Por que se aplico:**
+NestJS puede usar este interceptor igual que cualquier otro interceptor del framework. Si
+se reemplaza por otro interceptor que implemente el mismo contrato, el flujo gRPC no tiene
+que cambiar. La regla de control parental queda conectada al mecanismo estandar de NestJS.
 
 ---
 
@@ -474,6 +572,34 @@ aplican para todas las operaciones.
 
 ---
 
+### Ejemplo 4 — Contrato gRPC pequeno para recomendaciones personalizadas (*NUEVO*)
+
+**Archivo:** `catalog_rating_service/proto/catalog_rating.proto`
+
+```proto
+message PersonalizedRecommendationsRequest {
+  string profile_id = 1;
+  repeated string recent_content_ids = 2;
+  int32 limit = 3;
+}
+
+message PersonalizedRecommendationsResponse {
+  repeated CatalogItem items = 1;
+}
+```
+
+**Como se aplico:**
+El metodo de recomendaciones recibe solo los datos que necesita: perfil, contenidos
+recientes y limite. No usa una solicitud grande de catalogo ni mezcla filtros de busqueda,
+datos administrativos o campos de calificacion.
+
+**Por que se aplico:**
+El cliente que pide **"Recomendados para ti"** no queda obligado a llenar campos que no
+tienen relacion con esta operacion. Esto deja el contrato mas claro y reduce errores al
+consumir el metodo gRPC desde el gateway.
+
+---
+
 ## D — Dependency Inversion Principle
 > *Los modulos de alto nivel no deben depender de los de bajo nivel; ambos deben
 > depender de abstracciones.*
@@ -603,12 +729,41 @@ reescribir las validaciones del catalogo.
 
 ---
 
+### Ejemplo 4 — `RecommendationService` recibe el repositorio por constructor (*NUEVO*)
+
+**Archivo:** `catalog_rating_service/app/domain/recommendation_service.py`
+
+```python
+class RecommendationService:
+    def __init__(self, catalog_repository: CatalogRepository | None = None):
+        self.catalog_repository = catalog_repository or CatalogRepository()
+
+    def get_personalized_recommendations(self, profile_id, recent_content_ids, limit):
+        recent_ids = self._validate_recent_content_ids(recent_content_ids or [])
+        recent_items = self.catalog_repository.list_contents_by_ids(recent_ids)
+        rated_items = self.catalog_repository.list_profile_rated_content(profile_id)
+        candidates = self.catalog_repository.list_recommendation_candidates()
+```
+
+**Como se aplico:**
+El servicio de recomendaciones no crea obligatoriamente su dependencia interna. Puede
+recibir un repositorio desde afuera o usar `CatalogRepository` como implementacion por
+defecto.
+
+**Por que se aplico:**
+La logica del algoritmo queda separada de la forma en que se consultan los datos. Esto
+permite probar el algoritmo con un repositorio falso, como se hace en
+`catalog_rating_service/tests/test_recommendation_service.py`, sin depender de una base de
+datos real para validar los pesos, filtros y ordenamiento.
+
+---
+
 ## Resumen
 
-| Principio | Archivo 1 | Archivo 2 | Archivo admin |
-|-----------|-----------|-----------|---------------|
-| **SRP** | `auth_service/.../auth.service.ts` | `service_notification/.../notification.service.ts` | `frontend/src/components/AdminRoute.tsx` |
-| **OCP** | `catalog_rating_service/.../catalog_repository.py` | `auth_service/.../account.repository.ts` | `gateway/src/catalog/catalog.controller.ts` |
-| **LSP** | `catalog_rating_service/app/utils/errors.py` | `catalog_rating_service/app/grpc_server.py` | `gateway/src/common/auth.guard.ts` |
-| **ISP** | `auth_service/.../auth-grpc.interface.ts` | `auth_service/.../auth-response.interface.ts` | `frontend/src/api/adminCatalog.ts` |
-| **DIP** | `subscription-fx-service/.../subscription_service.go` | `service_notification/.../event-processor.service.ts` | `catalog_rating_service/app/domain/catalog_service.py` |
+| Principio | Archivo 1 | Archivo 2 | Archivo admin | Archivo fase 3 |
+|-----------|-----------|-----------|---------------|----------------|
+| **SRP** | `auth_service/.../auth.service.ts` | `service_notification/.../notification.service.ts` | `frontend/src/components/AdminRoute.tsx` | `catalog_rating_service/app/domain/recommendation_service.py` |
+| **OCP** | `catalog_rating_service/.../catalog_repository.py` | `auth_service/.../account.repository.ts` | `gateway/src/catalog/catalog.controller.ts` | `gateway/src/common/plan.guard.ts` |
+| **LSP** | `catalog_rating_service/app/utils/errors.py` | `catalog_rating_service/app/grpc_server.py` | `gateway/src/common/auth.guard.ts` | `playback_notification_service/.../grpc-business-rules.interceptor.ts` |
+| **ISP** | `auth_service/.../auth-grpc.interface.ts` | `auth_service/.../auth-response.interface.ts` | `frontend/src/api/adminCatalog.ts` | `catalog_rating_service/proto/catalog_rating.proto` |
+| **DIP** | `subscription-fx-service/.../subscription_service.go` | `service_notification/.../event-processor.service.ts` | `catalog_rating_service/app/domain/catalog_service.py` | `catalog_rating_service/app/domain/recommendation_service.py` |
