@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { getResume, saveProgress } from '../api/playback'
-import { authorizeDownload, getContentDetail } from '../api/catalog'
+import { getContentDetail } from '../api/catalog'
 import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
@@ -9,6 +9,8 @@ import Modal from '../components/ui/Modal'
 import WatchPartyPanel from '../components/ui/WatchPartyPanel'
 import { useWatchPartyParticipants } from '../hooks/useWatchPartyParticipants'
 import { useWatchPartyChat } from '../hooks/useWatchPartyChat'
+import { getCurrentSubscription } from '../api/subscriptions'
+import { useVideoDownload } from '../hooks/useVideoDownload'
 
 const SAVE_INTERVAL_MS = 10_000
 const WATCH_PARTY_TOKEN_KEY = 'qtv_access_token'
@@ -54,6 +56,56 @@ export default function WatchPage() {
     watchPartyRoomId &&
     !participants.find(p => p.userId === String(account?.id ?? ''))?.isCreator
   )
+
+  // ── Offline Video Download states & hook ──────────────────────────────────
+  const [isPremium, setIsPremium] = useState<boolean>(false)
+  const [isOfflineAvailable, setIsOfflineAvailable] = useState<boolean>(false)
+  const {
+    downloadVideo,
+    downloadProgress,
+    isDownloading,
+    downloadError,
+    deleteDownloadedVideo,
+    checkIfDownloaded,
+  } = useVideoDownload()
+
+  // 1. Verify user subscription plan
+  useEffect(() => {
+    getCurrentSubscription()
+      .then((res) => {
+        setIsPremium(res.hasSubscription && res.subscription.plan.name.toUpperCase() === 'PREMIUM')
+      })
+      .catch((err) => {
+        console.error('Error fetching subscription in WatchPage:', err)
+        setIsPremium(false)
+      })
+  }, [])
+
+  // 2. Check if this content is already downloaded locally
+  useEffect(() => {
+    if (contentId) {
+      checkIfDownloaded(contentId).then(setIsOfflineAvailable)
+    }
+  }, [contentId, checkIfDownloaded])
+
+  // 3. React to download progress changes
+  useEffect(() => {
+    if (isDownloading) {
+      setDownloadMessage(`Descargando de forma segura... ${downloadProgress}%`)
+    } else if (downloadProgress === 100) {
+      setIsOfflineAvailable(true)
+      setDownloadMessage('¡Descarga completada y cifrada en IndexedDB! (Listo para modo offline)')
+      setTimeout(() => setDownloadMessage(null), 4000)
+    }
+  }, [isDownloading, downloadProgress])
+
+  // 4. React to download errors
+  useEffect(() => {
+    if (downloadError) {
+      setDownloadMessage(`Error en la descarga: ${downloadError}`)
+      setTimeout(() => setDownloadMessage(null), 4000)
+    }
+  }, [downloadError])
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -334,15 +386,36 @@ export default function WatchPage() {
   }, [sendWatchPartyEvent, watchPartyRoomId])
 
   const handleDownload = useCallback(async () => {
-    if (!contentId) return
-    try {
-      const result = await authorizeDownload(contentId)
-      setDownloadMessage('Descarga autorizada por plan.')
-      if (result.downloadUrl) window.open(result.downloadUrl, '_blank', 'noopener,noreferrer')
-    } catch (error) {
-      setDownloadMessage(error instanceof Error ? error.message : 'No se pudo autorizar la descarga.')
+    if (!contentId || !detail) return
+
+    // Verificación de plan Premium
+    if (!isPremium) {
+      setDownloadMessage('Lo sentimos, la descarga de contenido solo está disponible para usuarios con Plan Premium.')
+      setTimeout(() => setDownloadMessage(null), 4000)
+      return
     }
-  }, [contentId])
+
+    if (isOfflineAvailable) {
+      // Si ya está descargado, se puede eliminar para liberar espacio
+      try {
+        await deleteDownloadedVideo(contentId)
+        setIsOfflineAvailable(false)
+        setDownloadMessage('Descarga eliminada correctamente.')
+        setTimeout(() => setDownloadMessage(null), 2500)
+      } catch (err) {
+        setDownloadMessage('Error al eliminar la descarga.')
+      }
+      return
+    }
+
+    // Iniciar descarga cifrada
+    setDownloadMessage('Iniciando descarga segura offline...')
+    try {
+      await downloadVideo(contentId, detail.title, detail.posterUrl)
+    } catch (err) {
+      setDownloadMessage('Error al completar la descarga.')
+    }
+  }, [contentId, detail, isPremium, isOfflineAvailable, downloadVideo, deleteDownloadedVideo])
 
   const handlePlayToggle = useCallback(async () => {
     if (isGuestInRoom) return
@@ -475,7 +548,10 @@ export default function WatchPage() {
 
   const isSeries = detail.contentType === 2
   const progress = Math.min(100, (currentSecond / totalSeconds) * 100)
-  const playbackUrl = detail.videoUrl || detail.trailerUrl || ''
+  
+  // Si está disponible offline, reproducir a través del Service Worker descifrado en tiempo real
+  const offlineVideoUrl = `/offline-video/${contentId}`
+  const playbackUrl = isOfflineAvailable ? offlineVideoUrl : (detail.videoUrl || detail.trailerUrl || '')
   const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   return (
@@ -662,7 +738,20 @@ export default function WatchPage() {
             </div>
 
             <div style={styles.rightControls}>
-              <button style={styles.watchPartyButton} type="button" onClick={() => void handleDownload()}>Descargar</button>
+              <button
+                style={{
+                  ...styles.watchPartyButton,
+                  background: isOfflineAvailable ? 'rgba(239, 68, 68, 0.28)' : (isPremium ? 'rgba(139, 92, 246, 0.7)' : 'rgba(255,255,255,0.08)'),
+                  border: isOfflineAvailable ? '1px solid rgba(239, 68, 68, 0.5)' : (isPremium ? '1px solid rgba(139, 92, 246, 0.5)' : '1px solid rgba(255,255,255,0.12)'),
+                  color: isOfflineAvailable ? '#fca5a5' : '#fff',
+                  cursor: isDownloading ? 'wait' : 'pointer',
+                }}
+                disabled={isDownloading}
+                type="button"
+                onClick={() => void handleDownload()}
+              >
+                {isDownloading ? `Cifrando ${downloadProgress}%` : isOfflineAvailable ? 'Borrar descarga' : 'Descargar'}
+              </button>
               <button style={styles.watchPartyButton} type="button" onClick={createWatchPartyRoom}>Crear sala</button>
               <input
                 style={styles.watchPartyInput}
