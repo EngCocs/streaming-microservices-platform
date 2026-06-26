@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { getResume, saveProgress } from '../api/playback'
-import { authorizeDownload, getContentDetail } from '../api/catalog'
+import { getContentDetail } from '../api/catalog'
 import { useAuth } from '../context/AuthContext'
 import type { ContentDetail } from '../types'
 import Spinner from '../components/ui/Spinner'
 import Modal from '../components/ui/Modal'
+import WatchPartyPanel from '../components/ui/WatchPartyPanel'
+import { useWatchPartyParticipants } from '../hooks/useWatchPartyParticipants'
+import { useWatchPartyChat } from '../hooks/useWatchPartyChat'
+import { getCurrentSubscription } from '../api/subscriptions'
+import { useVideoDownload } from '../hooks/useVideoDownload'
 
 const SAVE_INTERVAL_MS = 10_000
 const WATCH_PARTY_TOKEN_KEY = 'qtv_access_token'
@@ -16,7 +21,13 @@ export default function WatchPage() {
   const { contentId } = useParams<{ contentId: string }>()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { activeProfile } = useAuth()
+  const { activeProfile, account } = useAuth()
+
+  // ── Watch Party — participantes ───────────────────────────────────────────
+  const { participants, handleRoomMessage, resetParticipants } = useWatchPartyParticipants()
+
+  // ── Watch Party — chat ────────────────────────────────────────────────────
+  const { messages: chatMessages, handleChatMessage, clearMessages } = useWatchPartyChat()
 
   const [detail, setDetail] = useState<ContentDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,6 +51,71 @@ export default function WatchPage() {
   const [watchPartyJoinCode, setWatchPartyJoinCode] = useState('')
   const [watchPartyMessage, setWatchPartyMessage] = useState<string | null>(null)
   const [downloadMessage, setDownloadMessage] = useState<string | null>(null)
+  const [volume, setVolume] = useState(1)
+  const [isMuted, setIsMuted] = useState(false)
+
+  // Sincronizar el volumen con el elemento de video cuando cambie el estado
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volume
+      videoRef.current.muted = isMuted
+    }
+  }, [volume, isMuted])
+
+  const isGuestInRoom = Boolean(
+    watchPartyRoomId &&
+    !participants.find(p => p.userId === String(account?.id ?? ''))?.isCreator
+  )
+
+  // ── Offline Video Download states & hook ──────────────────────────────────
+  const [isPremium, setIsPremium] = useState<boolean>(false)
+  const [isOfflineAvailable, setIsOfflineAvailable] = useState<boolean>(false)
+  const {
+    downloadVideo,
+    downloadProgress,
+    isDownloading,
+    downloadError,
+    deleteDownloadedVideo,
+    checkIfDownloaded,
+  } = useVideoDownload()
+
+  // 1. Verify user subscription plan
+  useEffect(() => {
+    getCurrentSubscription()
+      .then((res) => {
+        setIsPremium(res.hasSubscription && res.subscription.plan.name.toUpperCase() === 'PREMIUM')
+      })
+      .catch((err) => {
+        console.error('Error fetching subscription in WatchPage:', err)
+        setIsPremium(false)
+      })
+  }, [])
+
+  // 2. Check if this content is already downloaded locally
+  useEffect(() => {
+    if (contentId) {
+      checkIfDownloaded(contentId).then(setIsOfflineAvailable)
+    }
+  }, [contentId, checkIfDownloaded])
+
+  // 3. React to download progress changes
+  useEffect(() => {
+    if (isDownloading) {
+      setDownloadMessage(`Descargando de forma segura... ${downloadProgress}%`)
+    } else if (downloadProgress === 100) {
+      setIsOfflineAvailable(true)
+      setDownloadMessage('¡Descarga completada y cifrada en IndexedDB! (Listo para modo offline)')
+      setTimeout(() => setDownloadMessage(null), 4000)
+    }
+  }, [isDownloading, downloadProgress])
+
+  // 4. React to download errors
+  useEffect(() => {
+    if (downloadError) {
+      setDownloadMessage(`Error en la descarga: ${downloadError}`)
+      setTimeout(() => setDownloadMessage(null), 4000)
+    }
+  }, [downloadError])
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -86,6 +162,10 @@ export default function WatchPage() {
       getResume(contentId).catch(() => null),
     ]).then(([det, resume]) => {
       setDetail(det)
+      if (det.contentType === 2) {
+        setSeason(resume?.season || 1)
+        setEpisode(resume?.episode || 1)
+      }
       if (searchParams.get('start') === '0') {
         setCurrentMinute(0)
         setCurrentSecond(0)
@@ -141,21 +221,6 @@ export default function WatchPage() {
     }
   }, [contentId, detail, season, episode, activeProfile])
 
-  const seekTo = useCallback((second: number) => {
-    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
-    if (videoRef.current) videoRef.current.currentTime = nextSecond
-    secondRef.current = nextSecond
-    setCurrentSecond(nextSecond)
-    const minute = Math.floor(nextSecond / 60)
-    minuteRef.current = minute
-    setCurrentMinute(minute)
-    if (nextSecond < totalSeconds) setHasEnded(false)
-  }, [totalSeconds])
-
-  const seekBy = useCallback((delta: number) => {
-    seekTo(secondRef.current + delta)
-  }, [seekTo])
-
   const sendWatchPartyEvent = useCallback((payload: Record<string, unknown>) => {
     const socket = watchPartySocketRef.current
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -165,6 +230,34 @@ export default function WatchPage() {
     socket.send(JSON.stringify(payload))
     return true
   }, [])
+
+  const seekTo = useCallback((second: number) => {
+    // Si somos invitado y no es un evento de red, bloquear el seek
+    if (isGuestInRoom && !applyingRemotePlaybackRef.current) {
+      return
+    }
+
+    const nextSecond = Math.min(totalSeconds, Math.max(0, second))
+    if (videoRef.current) videoRef.current.currentTime = nextSecond
+    secondRef.current = nextSecond
+    setCurrentSecond(nextSecond)
+    const minute = Math.floor(nextSecond / 60)
+    minuteRef.current = minute
+    setCurrentMinute(minute)
+    if (nextSecond < totalSeconds) setHasEnded(false)
+
+    // Si somos el creador y no viene de red, enviar evento para sincronizar a todos (incluyendo botones +10/-10 y teclas)
+    if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
+      const isCreator = participants.find(p => p.userId === String(account?.id ?? ''))?.isCreator
+      if (isCreator) {
+        sendWatchPartyEvent({ event: 'playback:seek', roomId: watchPartyRoomId, positionSeconds: nextSecond, timestamp: Date.now() })
+      }
+    }
+  }, [totalSeconds, watchPartyRoomId, participants, account, sendWatchPartyEvent, isGuestInRoom])
+
+  const seekBy = useCallback((delta: number) => {
+    seekTo(secondRef.current + delta)
+  }, [seekTo])
 
   const handleRemotePlayback = useCallback(async (message: any) => {
     applyingRemotePlaybackRef.current = true
@@ -200,7 +293,11 @@ export default function WatchPage() {
 
     setWatchPartyStatus('connecting')
     setWatchPartyMessage('Conectando Watch Party...')
-    const socket = new WebSocket(`${watchPartyUrl()}?token=${encodeURIComponent(token)}`)
+    const pId = activeProfile?.id ? String(activeProfile.id) : ''
+    const pName = activeProfile?.name || ''
+    const socket = new WebSocket(
+      `${watchPartyUrl()}?token=${encodeURIComponent(token)}&profileId=${encodeURIComponent(pId)}&profileName=${encodeURIComponent(pName)}`
+    )
     watchPartySocketRef.current = socket
 
     socket.onopen = () => {
@@ -217,6 +314,16 @@ export default function WatchPage() {
     }
     socket.onmessage = event => {
       const message = JSON.parse(event.data)
+
+      // ── Eventos de sala: delegamos al hook de participantes ──────────────
+      if (
+        message.event === 'room:created' ||
+        message.event === 'room:joined' ||
+        message.event === 'room:left'
+      ) {
+        handleRoomMessage(message)
+      }
+
       if (message.event === 'room:created') {
         setWatchPartyRoomId(String(message.roomId ?? ''))
         setWatchPartyMessage(`Sala creada: ${message.roomId}`)
@@ -228,8 +335,18 @@ export default function WatchPage() {
         return
       }
       if (message.event === 'room:left') {
-        setWatchPartyMessage(message.closed ? 'La sala se cerró porque salió el creador.' : 'Un participante salió de la sala.')
-        if (message.closed) setWatchPartyRoomId('')
+        if (message.closed) {
+          setWatchPartyRoomId('')
+          resetParticipants()
+          clearMessages()
+          setWatchPartyMessage('La sala se cerró porque salió el creador.')
+        } else {
+          setWatchPartyMessage('Un participante salió de la sala.')
+        }
+        return
+      }
+      if (message.event === 'room:chat') {
+        handleChatMessage(message, String(account?.id ?? ''))
         return
       }
       if (message.event === 'error') {
@@ -242,7 +359,15 @@ export default function WatchPage() {
     }
 
     return socket
-  }, [handleRemotePlayback])
+  }, [
+    handleRemotePlayback,
+    activeProfile,
+    account,
+    handleRoomMessage,
+    handleChatMessage,
+    resetParticipants,
+    clearMessages,
+  ])
 
   const createWatchPartyRoom = useCallback(() => {
     if (!contentId) return
@@ -264,18 +389,46 @@ export default function WatchPage() {
     else socket?.addEventListener('open', join, { once: true })
   }, [connectWatchParty, sendWatchPartyEvent, watchPartyJoinCode])
 
+  /** Envía un mensaje de chat a todos los participantes de la sala activa. */
+  const sendChatMessage = useCallback((text: string) => {
+    if (!watchPartyRoomId) return
+    sendWatchPartyEvent({ event: 'room:chat', roomId: watchPartyRoomId, message: text })
+  }, [sendWatchPartyEvent, watchPartyRoomId])
+
   const handleDownload = useCallback(async () => {
-    if (!contentId) return
-    try {
-      const result = await authorizeDownload(contentId)
-      setDownloadMessage('Descarga autorizada por plan.')
-      if (result.downloadUrl) window.open(result.downloadUrl, '_blank', 'noopener,noreferrer')
-    } catch (error) {
-      setDownloadMessage(error instanceof Error ? error.message : 'No se pudo autorizar la descarga.')
+    if (!contentId || !detail) return
+
+    // Verificación de plan Premium
+    if (!isPremium) {
+      setDownloadMessage('Lo sentimos, la descarga de contenido solo está disponible para usuarios con Plan Premium.')
+      setTimeout(() => setDownloadMessage(null), 4000)
+      return
     }
-  }, [contentId])
+
+    if (isOfflineAvailable) {
+      // Si ya está descargado, se puede eliminar para liberar espacio
+      try {
+        await deleteDownloadedVideo(contentId)
+        setIsOfflineAvailable(false)
+        setDownloadMessage('Descarga eliminada correctamente.')
+        setTimeout(() => setDownloadMessage(null), 2500)
+      } catch (err) {
+        setDownloadMessage('Error al eliminar la descarga.')
+      }
+      return
+    }
+
+    // Iniciar descarga cifrada
+    setDownloadMessage('Iniciando descarga segura offline...')
+    try {
+      await downloadVideo(contentId, detail.title, detail.posterUrl)
+    } catch (err) {
+      setDownloadMessage('Error al completar la descarga.')
+    }
+  }, [contentId, detail, isPremium, isOfflineAvailable, downloadVideo, deleteDownloadedVideo])
 
   const handlePlayToggle = useCallback(async () => {
+    if (isGuestInRoom) return
     if (isPlaying) {
       videoRef.current?.pause()
       setIsPlaying(false)
@@ -296,7 +449,7 @@ export default function WatchPage() {
         sendWatchPartyEvent({ event: 'playback:play', roomId: watchPartyRoomId, positionSeconds: secondRef.current, timestamp: Date.now() })
       }
     }
-  }, [hasEnded, isPlaying, persist, seekTo, sendWatchPartyEvent, watchPartyRoomId])
+  }, [hasEnded, isPlaying, persist, seekTo, sendWatchPartyEvent, watchPartyRoomId, isGuestInRoom])
 
   const persistResetProgress = useCallback(async () => {
     if (!contentId || !activeProfile) return
@@ -313,9 +466,28 @@ export default function WatchPage() {
 
   useEffect(() => {
     if (loading || !detail || autoStartRef.current) return
+
+    const ratingLevel = (val?: string) => {
+      const normalized = String(val ?? 'ALL').trim().toUpperCase().replace('-', '');
+      if (normalized === 'R') return 2;
+      if (normalized === 'PG13') return 1;
+      return 0;
+    };
+
+    const requiresPin = Boolean(
+      activeProfile?.parentalControlEnabled &&
+      activeProfile?.isChild &&
+      ratingLevel(detail.ageRating) > ratingLevel(activeProfile?.maxAllowedRating)
+    );
+
+    if (requiresPin && !parentalPinRef.current) {
+      setPinModalOpen(true)
+      return
+    }
+
     autoStartRef.current = true
     void handlePlayToggle()
-  }, [loading, detail, handlePlayToggle])
+  }, [loading, detail, activeProfile, handlePlayToggle])
 
   const handlePinSubmit = async () => {
     if (!/^\d{4}$/.test(pinValue)) { setPinError('Ingresa un PIN de 4 dígitos.'); return }
@@ -405,7 +577,10 @@ export default function WatchPage() {
 
   const isSeries = detail.contentType === 2
   const progress = Math.min(100, (currentSecond / totalSeconds) * 100)
-  const playbackUrl = detail.videoUrl || detail.trailerUrl || ''
+  
+  // Si está disponible offline, reproducir a través del Service Worker descifrado en tiempo real
+  const offlineVideoUrl = `/offline-video/${contentId}`
+  const playbackUrl = isOfflineAvailable ? offlineVideoUrl : (detail.videoUrl || detail.trailerUrl || '')
   const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   return (
@@ -425,7 +600,15 @@ export default function WatchPage() {
       </div>
 
       <div style={styles.playerWrap}>
-        <div style={styles.playerMock} onClick={() => void handlePlayToggle()}>
+        <div style={styles.playerMock} onClick={() => { if (!isGuestInRoom) void handlePlayToggle() }}>
+          {/* ── Panel unificado Watch Party (participantes + chat) ──── */}
+          <WatchPartyPanel
+            roomId={watchPartyRoomId}
+            myUserId={String(account?.id ?? '')}
+            participants={participants}
+            messages={chatMessages}
+            onSendMessage={sendChatMessage}
+          />
           {youtubeEmbedUrl ? (
             <iframe
               title={detail.title}
@@ -442,6 +625,8 @@ export default function WatchPage() {
               style={styles.videoFrame}
               onLoadedMetadata={event => {
                 const video = event.currentTarget
+                video.volume = volume
+                video.muted = isMuted
                 const duration = Number.isFinite(video.duration) ? video.duration : 0
                 if (duration > 0) setDurationSeconds(duration)
                 if (duration > 0 && secondRef.current >= duration - 1) {
@@ -478,7 +663,11 @@ export default function WatchPage() {
           ) : null}
 
           {(!isPlaying || hasEnded) && (
-            <button style={styles.centerPlayButton} onClick={event => { event.stopPropagation(); void handlePlayToggle() }} aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}>
+            <button
+              style={{ ...styles.centerPlayButton, display: isGuestInRoom ? 'none' : 'grid' }}
+              onClick={event => { event.stopPropagation(); if (!isGuestInRoom) void handlePlayToggle() }}
+              aria-label={hasEnded ? 'Reproducir desde el inicio' : 'Reproducir'}
+            >
               <PlayIcon />
             </button>
           )}
@@ -507,11 +696,12 @@ export default function WatchPage() {
                 onChange={e => {
                   const val = Number(e.target.value)
                   seekTo(val)
-                  if (!applyingRemotePlaybackRef.current && watchPartyRoomId) {
-                    sendWatchPartyEvent({ event: 'playback:seek', roomId: watchPartyRoomId, positionSeconds: val, timestamp: Date.now() })
-                  }
                 }}
-                style={styles.scrubber}
+                style={{
+                  ...styles.scrubber,
+                  cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+                }}
+                disabled={isGuestInRoom}
                 aria-label="Progreso de reproducción"
               />
             </div>
@@ -521,27 +711,76 @@ export default function WatchPage() {
           <div style={styles.controlButtons}>
             <button
               id="watch-play-pause"
-              style={styles.primaryControl}
-              onClick={() => void handlePlayToggle()}
-              disabled={pendingPlay}
+              style={{
+                ...styles.primaryControl,
+                opacity: isGuestInRoom ? 0.5 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              onClick={() => { if (!isGuestInRoom) void handlePlayToggle() }}
+              disabled={pendingPlay || isGuestInRoom}
               aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
             >
               {pendingPlay ? <Spinner size="sm" /> : isPlaying ? <PauseIcon /> : <SmallPlayIcon />}
             </button>
 
-            <button style={styles.iconControl} type="button" onClick={() => seekBy(-10)} aria-label="Retroceder 10 segundos">
+            <button
+              style={{
+                ...styles.iconControl,
+                opacity: isGuestInRoom ? 0.4 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+              onClick={() => { if (!isGuestInRoom) seekBy(-10) }}
+              disabled={isGuestInRoom}
+              aria-label="Retroceder 10 segundos"
+            >
               <ReplayIcon />
               <span style={styles.iconControlText}>10</span>
             </button>
 
-            <button style={styles.iconControl} type="button" onClick={() => seekBy(10)} aria-label="Avanzar 10 segundos">
+            <button
+              style={{
+                ...styles.iconControl,
+                opacity: isGuestInRoom ? 0.4 : 1,
+                cursor: isGuestInRoom ? 'not-allowed' : 'pointer',
+              }}
+              type="button"
+              onClick={() => { if (!isGuestInRoom) seekBy(10) }}
+              disabled={isGuestInRoom}
+              aria-label="Avanzar 10 segundos"
+            >
               <ForwardIcon />
               <span style={styles.iconControlText}>10</span>
             </button>
 
-            <button style={styles.iconControl} type="button" aria-label="Volumen">
-              <VolumeIcon />
-            </button>
+            <div style={styles.volumeContainer}>
+              <button
+                style={styles.iconControl}
+                type="button"
+                onClick={() => setIsMuted(prev => !prev)}
+                aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
+              >
+                {isMuted || volume === 0 ? <MuteIcon /> : <VolumeIcon />}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={isMuted ? 0 : volume}
+                onChange={e => {
+                  const val = parseFloat(e.target.value)
+                  setVolume(val)
+                  if (val > 0) {
+                    setIsMuted(false)
+                  } else {
+                    setIsMuted(true)
+                  }
+                }}
+                style={styles.volumeSlider}
+                aria-label="Control de volumen"
+              />
+            </div>
 
             {isSeries && (
               <div style={styles.episodePicker}>
@@ -555,7 +794,20 @@ export default function WatchPage() {
             </div>
 
             <div style={styles.rightControls}>
-              <button style={styles.watchPartyButton} type="button" onClick={() => void handleDownload()}>Descargar</button>
+              <button
+                style={{
+                  ...styles.watchPartyButton,
+                  background: isOfflineAvailable ? 'rgba(239, 68, 68, 0.28)' : (isPremium ? 'rgba(139, 92, 246, 0.7)' : 'rgba(255,255,255,0.08)'),
+                  border: isOfflineAvailable ? '1px solid rgba(239, 68, 68, 0.5)' : (isPremium ? '1px solid rgba(139, 92, 246, 0.5)' : '1px solid rgba(255,255,255,0.12)'),
+                  color: isOfflineAvailable ? '#fca5a5' : '#fff',
+                  cursor: isDownloading ? 'wait' : 'pointer',
+                }}
+                disabled={isDownloading}
+                type="button"
+                onClick={() => void handleDownload()}
+              >
+                {isDownloading ? `Cifrando ${downloadProgress}%` : isOfflineAvailable ? 'Borrar descarga' : 'Descargar'}
+              </button>
               <button style={styles.watchPartyButton} type="button" onClick={createWatchPartyRoom}>Crear sala</button>
               <input
                 style={styles.watchPartyInput}
@@ -573,6 +825,33 @@ export default function WatchPage() {
           <div style={styles.watchPartyStatus}>
             <span style={{ ...styles.watchPartyDot, background: watchPartyStatus === 'connected' ? '#22c55e' : watchPartyStatus === 'error' ? '#ef4444' : '#a3a3a3' }} />
             <span>{watchPartyRoomId ? `Watch Party: ${watchPartyRoomId}` : 'Watch Party sin sala'}</span>
+            {watchPartyRoomId && (
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation()
+                  try {
+                    await navigator.clipboard.writeText(watchPartyRoomId)
+                    setWatchPartyMessage('¡Código de sala copiado!')
+                    setTimeout(() => setWatchPartyMessage(null), 2000)
+                  } catch (err) {
+                    console.error(err)
+                  }
+                }}
+                style={{
+                  background: 'rgba(255,255,255,0.1)',
+                  border: '1px solid rgba(255,255,255,0.2)',
+                  borderRadius: '4px',
+                  color: '#fff',
+                  marginLeft: '0.5rem',
+                  padding: '2px 6px',
+                  fontSize: '0.65rem',
+                  cursor: 'pointer',
+                }}
+                type="button"
+              >
+                Copiar
+              </button>
+            )}
             {watchPartyMessage && <span style={styles.watchPartyMessage}>{watchPartyMessage}</span>}
             {downloadMessage && <span style={styles.watchPartyMessage}>{downloadMessage}</span>}
           </div>
@@ -667,6 +946,7 @@ function BackIcon() { return <svg width="34" height="34" viewBox="0 0 24 24" fil
 function ReplayIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v6h6" /></svg> }
 function ForwardIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v6h-6" /></svg> }
 function VolumeIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg> }
+function MuteIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" /><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></svg> }
 function FullscreenIcon() { return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg> }
 
 const styles: Record<string, React.CSSProperties> = {
@@ -979,5 +1259,20 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '0.9rem',
     lineHeight: 1.6,
     margin: 0,
+  },
+  volumeContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+  },
+  volumeSlider: {
+    width: '64px',
+    height: '4px',
+    cursor: 'pointer',
+    accentColor: '#8b5cf6',
+    background: 'rgba(255, 255, 255, 0.28)',
+    borderRadius: '2px',
+    appearance: 'none',
+    outline: 'none',
   },
 }

@@ -126,7 +126,12 @@ describe('WatchPartyService', () => {
     service.processMessage(premium, { event: 'room:leave', roomId });
 
     expect(guest.sent).toContainEqual(expect.objectContaining({ event: 'room:left', roomId }));
-    expect(premium.sent).toContainEqual(expect.objectContaining({ event: 'room:left', roomId, userId: '2', participants: 1 }));
+    expect(premium.sent).toContainEqual(expect.objectContaining({
+      event: 'room:left',
+      roomId,
+      userId: '2',
+      participants: expect.arrayContaining([expect.objectContaining({ userId: '1', isCreator: true })]),
+    }));
     expect(service.getRoom(roomId)).toBeUndefined();
   });
 
@@ -141,7 +146,12 @@ describe('WatchPartyService', () => {
     (service as any).removeClientFromRooms('guest');
 
     expect(service.getRoom(roomId)?.participants.size).toBe(1);
-    expect(premium.sent).toContainEqual(expect.objectContaining({ event: 'room:left', roomId, userId: '2', participants: 1 }));
+    expect(premium.sent).toContainEqual(expect.objectContaining({
+      event: 'room:left',
+      roomId,
+      userId: '2',
+      participants: expect.arrayContaining([expect.objectContaining({ userId: '1', isCreator: true })]),
+    }));
   });
 
   it('parses access_token query parameter and rejects empty URLs', () => {
