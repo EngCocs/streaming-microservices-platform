@@ -9,6 +9,7 @@ resources:
   - 03-microservices.yaml
   - 04-frontend-gateway.yaml
   - 05-ingress.yaml
+  - 06-inactive-accounts-cronjob.yaml
 
 generatorOptions:
   disableNameSuffixHash: true
