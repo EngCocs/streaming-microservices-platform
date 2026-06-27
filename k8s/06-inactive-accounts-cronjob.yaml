@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: inactive-accounts-cleanup
+  namespace: quetxal-tv-prod
+spec:
+  # 30 dias de inactividad
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: inactive-accounts-cleanup
+        spec:
+          restartPolicy: OnFailure
+          imagePullSecrets:
+            - name: ghcr-secret
+          containers:
+            - name: inactive-accounts-cleanup
+              image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
+              imagePullPolicy: Always
+              command: ["node", "dist/cleanup/run-inactive-accounts-cleanup.js"]
+              env:
+                - name: DATABASE_URL
+                  value: "postgresql://postgres:postgres@db-server:5432/db_auth"
+                - name: INACTIVITY_DAYS
+                  value: "30"
+              envFrom:
+                - configMapRef:
+                    name: quetxal-config
+                - secretRef:
+                    name: quetxal-secrets
+              resources:
+                requests:
+                  cpu: "50m"
+                  memory: "96Mi"
+                limits:
+                  cpu: "200m"
+                  memory: "192Mi"
