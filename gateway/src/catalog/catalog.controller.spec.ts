@@ -17,6 +17,7 @@ describe('CatalogController recommendations', () => {
       { getService: jest.fn().mockReturnValue({ getPersonalizedRecommendations }) } as never,
       { getService: jest.fn().mockReturnValue({ getRecentPlayback }) } as never,
       { getService: jest.fn().mockReturnValue({}) } as never,
+      { getService: jest.fn().mockReturnValue({}) } as never,
     );
     controller.onModuleInit();
 
