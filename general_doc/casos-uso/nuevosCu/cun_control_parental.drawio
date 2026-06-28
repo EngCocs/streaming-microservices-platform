@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Control Parental" id="quetxaltv-parental">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Título -->
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#2C3E50;" value="Caso de Uso: Módulo de Control Parental" vertex="1">
+          <mxGeometry height="30" width="450" x="180" y="30" as="geometry" />
+        </mxCell>
+        
+        <!-- Caja Sistema -->
+        <mxCell id="sys_box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFB;strokeColor=#E74C3C;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;fontStyle=1;fontColor=#2C3E50;" value="Sistema: Quetxal TV (Control Parental)" vertex="1">
+          <mxGeometry height="420" width="420" x="220" y="80" as="geometry" />
+        </mxCell>
+
+        <!-- ACTORES -->
+        <mxCell id="act_parent" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EBF5FB;strokeColor=#2980B9;" value="Usuario / Padre&#xa;de Familia" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_child" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FDEDEC;strokeColor=#E74C3C;" value="Perfil Infantil" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="340" as="geometry" />
+        </mxCell>
+
+        <!-- CASOS DE USO -->
+        <mxCell id="cu_config_pin" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAFAF1;strokeColor=#2ECC71;fontSize=10;align=center;" value="UC-PARENT-01&#xa;Configurar PIN de 4 dígitos&#xa;para Perfil Específico" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_play_restricted" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FDEDEC;strokeColor=#E74C3C;fontSize=10;align=center;" value="UC-PARENT-02&#xa;Reproducir Contenido&#xa;Restringido (PG-13, R)" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="210" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_require_pin" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FADBD8;strokeColor=#E74C3C;fontSize=10;align=center;" value="UC-PARENT-03&#xa;Solicitar PIN de Seguridad" vertex="1">
+          <mxGeometry height="70" width="160" x="460" y="210" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_unlock_playback" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAFAF1;strokeColor=#2ECC71;fontSize=10;align=center;" value="UC-PARENT-04&#xa;Validar PIN y&#xa;Desbloquear Reproducción" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="310" as="geometry" />
+        </mxCell>
+
+        <!-- RELACIONES -->
+        <mxCell id="rel_parent_config" edge="1" parent="1" source="act_parent" target="cu_config_pin" style="endArrow=none;html=1;strokeColor=#2980B9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_parent_unlock" edge="1" parent="1" source="act_parent" target="cu_unlock_playback" style="endArrow=none;html=1;strokeColor=#2980B9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_child_play" edge="1" parent="1" source="act_child" target="cu_play_restricted" style="endArrow=none;html=1;strokeColor=#E74C3C;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Include/Extend Relaciones -->
+        <mxCell id="ext_require" edge="1" parent="1" source="cu_require_pin" target="cu_play_restricted" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#E74C3C;" value="«extend»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inc_unlock" edge="1" parent="1" source="cu_unlock_playback" target="cu_require_pin" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#7F8C8D;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
