@@ -1,0 +1,7 @@
+# External DB config preview. Do not apply until dumps are restored and approved.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: quetxal-tv-prod
+resources:
+  - configmap.example.yaml
+  - secrets.example.yaml

@@ -1,0 +1,28 @@
+Tag planned: fase3-ba57ae4-20260628
+
+Container names verified:
+frontend=frontend
+gateway=gateway
+auth-service=auth-service
+catalog-rating-service=catalog-rating-service
+subscription-service=subscription-service
+playback-service=playback-service
+notification-service=notification-service
+
+Do not run until all images are pushed successfully to GHCR.
+
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/auth-service auth-service=ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/catalog-rating-service catalog-rating-service=ghcr.io/dangal159/quetzal-tv/catalog-rating-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/subscription-service subscription-service=ghcr.io/dangal159/quetzal-tv/subscription-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/playback-service playback-service=ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/notification-service notification-service=ghcr.io/dangal159/quetzal-tv/notification-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/auth-service -n quetxal-tv-prod
+kubectl rollout status deployment/catalog-rating-service -n quetxal-tv-prod
+kubectl rollout status deployment/subscription-service -n quetxal-tv-prod
+kubectl rollout status deployment/playback-service -n quetxal-tv-prod
+kubectl rollout status deployment/notification-service -n quetxal-tv-prod

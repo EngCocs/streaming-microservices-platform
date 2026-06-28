@@ -12,27 +12,35 @@ Arquitectura propuesta:
 - Filebeat recolecta logs de contenedores como DaemonSet.
 - VMs externas pueden usar Filebeat opcional apuntando a Logstash.
 
-## Instalacion propuesta con Helm
+## Instalacion minima aplicada en Fase 3
 
-No ejecutar hasta tener autorizacion y GKE con nodos activos:
+Para la entrega se usa una instalacion minima con Kustomize en `observability/elk`:
+
+- `namespace.yaml`: namespace `logging`.
+- `elasticsearch.yaml`: Elasticsearch single-node con `emptyDir`.
+- `logstash.yaml`: pipeline Beats -> Elasticsearch.
+- `filebeat.yaml`: DaemonSet recolectando logs de contenedores.
+- `kibana.yaml`: Kibana interno tipo `ClusterIP`.
+- `kustomization.yaml`: agrupa todos los recursos.
+
+Validar:
 
 ```bash
-helm repo add elastic https://helm.elastic.co
-helm repo update
-helm upgrade --install elasticsearch elastic/elasticsearch -n logging --create-namespace -f observability/elk/elasticsearch-values.yaml
-helm upgrade --install kibana elastic/kibana -n logging -f observability/elk/kibana-values.yaml
-helm upgrade --install filebeat elastic/filebeat -n logging -f observability/elk/filebeat-values.yaml
+kubectl apply --dry-run=client -k observability/elk
 ```
 
-`logstash.conf` es el pipeline base. Antes de instalar Logstash se debe envolver ese pipeline en un values file compatible con el chart elegido o crear el ConfigMap correspondiente. No ejecutar un `helm upgrade --install logstash` hasta cerrar ese ajuste.
+Aplicar solo con GKE encendido y autorizacion:
+
+```bash
+kubectl apply -k observability/elk
+```
+
+No se expone Kibana publicamente. Usar port-forward.
 
 ## Indices esperados
 
-- `quetxal-k8s-*`
-- `quetxal-gateway-*`
-- `quetxal-audit-*`
-- `quetxal-transactional-*`
-- `quetxal-vm-*`
+- `filebeat-*`
+- indices internos de Kibana/Elastic para alertas y estado.
 
 ## Logs de auditoria
 
@@ -41,7 +49,8 @@ El panel de auditoria transaccional vive en base de datos. ELK debe recibir logs
 ## Port-forward Kibana
 
 ```bash
-kubectl port-forward -n logging svc/kibana-kibana 5601:5601
+kubectl port-forward -n logging svc/kibana 5601:5601
+kubectl port-forward -n logging svc/elasticsearch 9200:9200
 ```
 
 Abrir:
@@ -62,6 +71,15 @@ http://localhost:5601
 
 ```bash
 kubectl apply --dry-run=client -k k8s
+kubectl apply --dry-run=client -k observability/elk
 ```
 
-No ejecutar `helm install`, `helm upgrade` ni `kubectl apply` real sin autorizacion.
+## Apagado controlado despues de calificacion
+
+ELK consume recursos. Para liberar capacidad despues de la calificacion, usar con autorizacion:
+
+```bash
+kubectl delete -k observability/elk
+```
+
+No ejecutar `kubectl apply` o `kubectl delete` real sin autorizacion operativa.

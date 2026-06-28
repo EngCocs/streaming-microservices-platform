@@ -1,0 +1,19 @@
+Rollback image table captured before planned tag fase3-ba57ae4-20260628.
+
+Deployment | Current image | Rollback command
+frontend | ghcr.io/dangal159/quetzal-tv/frontend:2.0.2 | kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:2.0.2 -n quetxal-tv-prod
+gateway | ghcr.io/dangal159/quetzal-tv/gateway:2.0.2 | kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:2.0.2 -n quetxal-tv-prod
+auth-service | ghcr.io/dangal159/quetzal-tv/auth-service:2.0.2 | kubectl set image deployment/auth-service auth-service=ghcr.io/dangal159/quetzal-tv/auth-service:2.0.2 -n quetxal-tv-prod
+catalog-rating-service | ghcr.io/dangal159/quetzal-tv/catalog-rating-service:2.0.2 | kubectl set image deployment/catalog-rating-service catalog-rating-service=ghcr.io/dangal159/quetzal-tv/catalog-rating-service:2.0.2 -n quetxal-tv-prod
+subscription-service | ghcr.io/dangal159/quetzal-tv/subscription-service:2.0.2 | kubectl set image deployment/subscription-service subscription-service=ghcr.io/dangal159/quetzal-tv/subscription-service:2.0.2 -n quetxal-tv-prod
+playback-service | ghcr.io/dangal159/quetzal-tv/playback-service:2.0.2 | kubectl set image deployment/playback-service playback-service=ghcr.io/dangal159/quetzal-tv/playback-service:2.0.2 -n quetxal-tv-prod
+notification-service | ghcr.io/dangal159/quetzal-tv/notification-service:2.0.2 | kubectl set image deployment/notification-service notification-service=ghcr.io/dangal159/quetzal-tv/notification-service:2.0.2 -n quetxal-tv-prod
+
+After rollback:
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/auth-service -n quetxal-tv-prod
+kubectl rollout status deployment/catalog-rating-service -n quetxal-tv-prod
+kubectl rollout status deployment/subscription-service -n quetxal-tv-prod
+kubectl rollout status deployment/playback-service -n quetxal-tv-prod
+kubectl rollout status deployment/notification-service -n quetxal-tv-prod

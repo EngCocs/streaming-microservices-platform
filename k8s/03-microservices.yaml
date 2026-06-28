@@ -27,7 +27,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: auth-service
-        image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
+        image: ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 50051
@@ -104,7 +104,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: catalog-rating-service
-        image: ghcr.io/dangal159/quetzal-tv/catalog-service:latest
+        image: ghcr.io/dangal159/quetzal-tv/catalog-rating-service:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 50052
@@ -191,7 +191,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: subscription-service
-        image: ghcr.io/dangal159/quetzal-tv/subscription-service:latest
+        image: ghcr.io/dangal159/quetzal-tv/subscription-service:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 50053
@@ -282,7 +282,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: playback-service
-        image: ghcr.io/dangal159/quetzal-tv/playback-service:latest
+        image: ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 50054
@@ -367,7 +367,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: notification-service
-        image: ghcr.io/dangal159/quetzal-tv/notification-service:latest
+        image: ghcr.io/dangal159/quetzal-tv/notification-service:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 50055
