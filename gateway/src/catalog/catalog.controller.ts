@@ -41,7 +41,6 @@ type UploadedFile = {
 export class CatalogController {
   private catalogService: CatalogGrpcService;
   private playbackService: PlaybackGrpcService;
-  private profileService: any;
   private authService: any;
   private notificationService: any;
   private storage = new Storage();
@@ -56,7 +55,6 @@ export class CatalogController {
   onModuleInit() {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
     this.playbackService = this.playbackClient.getService<PlaybackGrpcService>('PlaybackService');
-    this.profileService = this.authClient.getService<any>('ProfileService');
     this.authService = this.authClient.getService<any>('AuthService');
     this.notificationService = this.notificationClient.getService<any>('NotificationService');
   }
@@ -97,12 +95,11 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'pageSize', required: false, example: 20 })
   @ApiQuery({ name: 'sortOrder', required: false, example: 1, description: '1=title asc, 2=title desc, 3=year desc, 4=recommendation desc' })
-  async list(@Query() query: any, @Req() req: any) {
-    const result = await callGrpc(this.catalogService.listCatalog({
+  async list(@Query() query: any) {
+    return callGrpc(this.catalogService.listCatalog({
       pagination: this.pagination(query),
       sortOrder: Number(query.sortOrder ?? 1),
     }));
-    return this.filterCatalogForProfile(result, req);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -116,8 +113,8 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'pageSize', required: false, example: 20 })
   @ApiQuery({ name: 'sortOrder', required: false, example: 1 })
-  async search(@Query() query: any, @Req() req: any) {
-    const result = await callGrpc(this.catalogService.searchContent({
+  async search(@Query() query: any) {
+    return callGrpc(this.catalogService.searchContent({
       query: query.q ?? query.query ?? '',
       category: query.category ?? '',
       genre: query.genre ?? '',
@@ -125,7 +122,6 @@ export class CatalogController {
       pagination: this.pagination(query),
       sortOrder: Number(query.sortOrder ?? 1),
     }));
-    return this.filterCatalogForProfile(result, req);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -432,52 +428,6 @@ export class CatalogController {
         durationMinutes: this.optionalNumber(episode.durationMinutes ?? episode.duration_minutes),
       })).filter((episode) => episode.title) : [],
     }));
-  }
-
-  private ratingLevel(value: unknown): number {
-    const normalized = String(value ?? 'ALL').trim().toUpperCase().replace('-', '');
-    if (normalized === 'R') return 2;
-    if (normalized === 'PG13') return 1;
-    return 0;
-  }
-
-  private async filterCatalogForProfile(result: any, req: any): Promise<any> {
-    if (!result || !Array.isArray(result.items)) {
-      return result;
-    }
-
-    try {
-      const profileIdVal = req.headers['x-profile-id'] ?? req.user?.profileId;
-      if (!profileIdVal) return result;
-
-      const profileId = Number(profileIdVal);
-      if (!Number.isInteger(profileId) || profileId <= 0) return result;
-
-      const restrictions = (await callGrpc(this.profileService.getProfileRestrictions({
-        accountId: String(req.user.accountId),
-        profileId: String(profileId),
-      })).catch(() => null)) as any;
-
-      if (!restrictions || !restrictions.parentalControlEnabled || !restrictions.isChild) {
-        return result;
-      }
-
-      const allowedRating = this.ratingLevel(restrictions.maxAllowedRating ?? restrictions.max_allowed_rating);
-      
-      const filteredItems = result.items.filter((item: any) => {
-        const itemRating = this.ratingLevel(item.ageRating ?? item.age_rating);
-        return itemRating <= allowedRating;
-      });
-
-      return {
-        ...result,
-        items: filteredItems,
-        totalItems: filteredItems.length,
-      };
-    } catch (err) {
-      console.error('Error filtering catalog for parental control:', err);
-      return result;
-    }
   }
 
   private async triggerNewContentNotification(data: any): Promise<void> {
