@@ -5,11 +5,11 @@ import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } fro
 import { Storage } from '@google-cloud/storage';
 import { mkdir, writeFile } from 'fs/promises';
 import { extname, join } from 'path';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
 import { PlanGuard, RequirePremiumDownloadPlan } from '../common/plan.guard';
-import { AUTH_CLIENT, CATALOG_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
+import { AUTH_CLIENT, CATALOG_CLIENT, NOTIFICATION_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
 
 interface CatalogGrpcService {
   listCatalog(request: any): Observable<any>;
@@ -42,18 +42,23 @@ export class CatalogController {
   private catalogService: CatalogGrpcService;
   private playbackService: PlaybackGrpcService;
   private profileService: any;
+  private authService: any;
+  private notificationService: any;
   private storage = new Storage();
 
   constructor(
     @Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc,
     @Inject(PLAYBACK_CLIENT) private readonly playbackClient: ClientGrpc,
     @Inject(AUTH_CLIENT) private readonly authClient: ClientGrpc,
+    @Inject(NOTIFICATION_CLIENT) private readonly notificationClient: ClientGrpc,
   ) {}
 
   onModuleInit() {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
     this.playbackService = this.playbackClient.getService<PlaybackGrpcService>('PlaybackService');
     this.profileService = this.authClient.getService<any>('ProfileService');
+    this.authService = this.authClient.getService<any>('AuthService');
+    this.notificationService = this.notificationClient.getService<any>('NotificationService');
   }
 
   private async uploadToGcs(file: UploadedFile, folder: string): Promise<string> {
@@ -247,10 +252,18 @@ export class CatalogController {
       payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
     }
 
-    return callGrpc(this.catalogService.createContent({
+    const result = await callGrpc(this.catalogService.createContent({
       ...payload,
       adminUserId: String(req.user.accountId),
     }));
+
+    if (result && payload.status === 2) {
+      this.triggerNewContentNotification(result).catch(err => {
+        console.error('Failed to trigger auto content release notification:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
@@ -282,11 +295,19 @@ export class CatalogController {
       payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
     }
 
-    return callGrpc(this.catalogService.updateContent({
+    const result = await callGrpc(this.catalogService.updateContent({
       contentId,
       ...payload,
       adminUserId: String(req.user.accountId),
     }));
+
+    if (result && payload.status === 2) {
+      this.triggerNewContentNotification(result).catch(err => {
+        console.error('Failed to trigger auto content update notification:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
@@ -456,6 +477,45 @@ export class CatalogController {
     } catch (err) {
       console.error('Error filtering catalog for parental control:', err);
       return result;
+    }
+  }
+
+  private async triggerNewContentNotification(data: any): Promise<void> {
+    try {
+      const item = data?.content ?? data;
+      if (!item) {
+        console.error('No content item found in triggerNewContentNotification data:', data);
+        return;
+      }
+
+      const contentId = item.contentId ?? item.content_id;
+      const title = item.title;
+      const description = item.description ?? 'Ya disponible en Quetxal TV.';
+
+      if (!contentId || !title) {
+        console.error('Missing contentId or title for notification. Item:', item);
+        return;
+      }
+
+      const allUsersRes: any = await firstValueFrom(this.authService.getAllUsers({}));
+      const recipients: string[] = (allUsersRes.users ?? []).map((u: any) => u.email).filter(Boolean);
+      
+      if (recipients.length === 0) {
+        console.log('No recipients found to send automatic notification.');
+        return;
+      }
+
+      await firstValueFrom(
+        this.notificationService.notifyNewContent({
+          contentId,
+          title,
+          description,
+          recipients,
+        })
+      );
+      console.log(`Automatic notification sent to ${recipients.length} users for new content: ${title}`);
+    } catch (err) {
+      console.error('Error triggering auto-notification for new content:', err);
     }
   }
 }
