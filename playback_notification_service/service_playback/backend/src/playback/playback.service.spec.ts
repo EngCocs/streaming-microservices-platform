@@ -16,40 +16,50 @@ describe('PlaybackService', () => {
   // ──────────────────────────────── saveProgress ───────────────────────────
 
   describe('saveProgress', () => {
-    it('calls the stored procedure with all parameters', async () => {
+    it('upserts progress with all parameters', async () => {
       pool.query.mockResolvedValue({ rows: [] });
 
-      await service.saveProgress(1, 'content-1', 'MOVIE', 30, null, null);
+      await service.saveProgress(1, 'content-1', 'MOVIE', 30, null, null, 1835);
 
-      expect(pool.query).toHaveBeenCalledWith(
-        'CALL sp_save_progress($1, $2, $3, $4, $5, $6)',
-        [1, 'content-1', 'MOVIE', 30, null, null],
+      expect(pool.query).toHaveBeenLastCalledWith(
+        expect.stringContaining('INSERT INTO playback_history'),
+        [1, 'content-1', 'MOVIE', 30, 1835, null, null],
       );
     });
 
     it('converts falsy season/episode to null', async () => {
       pool.query.mockResolvedValue({ rows: [] });
 
-      await service.saveProgress(2, 'content-2', 'SERIES', 15, 0, 0);
+      await service.saveProgress(2, 'content-2', 'SERIES', 15, 0, 0, 930);
 
-      const [, params] = pool.query.mock.calls[0];
-      expect(params[4]).toBeNull();
+      const [, params] = pool.query.mock.calls[pool.query.mock.calls.length - 1];
       expect(params[5]).toBeNull();
+      expect(params[6]).toBeNull();
     });
 
     it('passes season and episode when provided', async () => {
       pool.query.mockResolvedValue({ rows: [] });
 
-      await service.saveProgress(3, 'series-1', 'SERIES', 22, 2, 5);
+      await service.saveProgress(3, 'series-1', 'SERIES', 22, 2, 5, 1342);
 
-      const [, params] = pool.query.mock.calls[0];
-      expect(params[4]).toBe(2);
-      expect(params[5]).toBe(5);
+      const [, params] = pool.query.mock.calls[pool.query.mock.calls.length - 1];
+      expect(params[4]).toBe(1342);
+      expect(params[5]).toBe(2);
+      expect(params[6]).toBe(5);
+    });
+
+    it('derives seconds from minutes when not provided', async () => {
+      pool.query.mockResolvedValue({ rows: [] });
+
+      await service.saveProgress(1, 'content-1', 'MOVIE', 10, null, null, null);
+
+      const [, params] = pool.query.mock.calls[pool.query.mock.calls.length - 1];
+      expect(params[4]).toBe(600);
     });
 
     it('resolves without returning a value', async () => {
       pool.query.mockResolvedValue({ rows: [] });
-      const result = await service.saveProgress(1, 'c', 'MOVIE', 10, null, null);
+      const result = await service.saveProgress(1, 'c', 'MOVIE', 10, null, null, 600);
       expect(result).toBeUndefined();
     });
   });
@@ -58,7 +68,7 @@ describe('PlaybackService', () => {
 
   describe('getResumePoint', () => {
     it('returns the stored row when a record exists', async () => {
-      const row = { minute_stopped: 45, season: 1, episode: 3, content_type: 'SERIES' };
+      const row = { minute_stopped: 45, second_stopped: 2715, season: 1, episode: 3, content_type: 'SERIES' };
       pool.query.mockResolvedValue({ rows: [row] });
 
       const result = await service.getResumePoint(1, 'series-1');
@@ -71,7 +81,7 @@ describe('PlaybackService', () => {
 
       const result = await service.getResumePoint(1, 'unknown-content');
 
-      expect(result).toEqual({ minute_stopped: 0, season: 0, episode: 0, content_type: '' });
+      expect(result).toEqual({ minute_stopped: 0, second_stopped: 0, season: 0, episode: 0, content_type: '' });
     });
 
     it('queries with correct profileId and contentId', async () => {
@@ -91,8 +101,8 @@ describe('PlaybackService', () => {
   describe('getRecentPlayback', () => {
     it('returns all rows from the view', async () => {
       const rows = [
-        { content_id: 'c1', content_type: 'MOVIE', minute_stopped: 10, season: null, episode: null, updated_at: new Date() },
-        { content_id: 'c2', content_type: 'SERIES', minute_stopped: 20, season: 1, episode: 2, updated_at: new Date() },
+        { content_id: 'c1', content_type: 'MOVIE', minute_stopped: 10, second_stopped: 615, season: null, episode: null, updated_at: new Date() },
+        { content_id: 'c2', content_type: 'SERIES', minute_stopped: 20, second_stopped: 1210, season: 1, episode: 2, updated_at: new Date() },
       ];
       pool.query.mockResolvedValue({ rows });
 

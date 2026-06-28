@@ -52,6 +52,7 @@ export class PlaybackController {
         contentId: '44444444-4444-4444-4444-444444444401',
         contentType: 'movie',
         minuteStopped: 45,
+        secondStopped: 2700,
         season: 0,
         episode: 0,
       },
@@ -61,12 +62,18 @@ export class PlaybackController {
     const profileId = this.profileId(req, body);
     const contentId = this.contentId(body.contentId);
     const parentalContext = await this.ensureParentalAccess(req, profileId, contentId, body.parentalPin ?? body.pin);
+    const minuteStopped = Number(body.minuteStopped ?? body.minute_stopped ?? 0);
+    const rawSecondStopped = body.secondStopped ?? body.second_stopped;
+    const secondStopped = rawSecondStopped === undefined || rawSecondStopped === null
+      ? minuteStopped * 60
+      : Number(rawSecondStopped);
 
     return callGrpc(this.playbackService.saveProgress({
       profileId,
       contentId,
       contentType: body.contentType,
-      minuteStopped: Number(body.minuteStopped ?? body.minute_stopped ?? 0),
+      minuteStopped,
+      secondStopped,
       season: Number(body.season ?? 0),
       episode: Number(body.episode ?? 0),
       accountId: Number(req.user.accountId),

@@ -100,6 +100,7 @@ export interface PlaybackItem {
   contentId: string
   contentType: string
   minuteStopped: number
+  secondStopped: number
   season: number
   episode: number
   updatedAt: string

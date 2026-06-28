@@ -21,6 +21,7 @@ message SaveProgressRequest {
   string content_age_rating = 9;
   string max_allowed_rating = 10;
   bool parental_pin_validated = 11;
+  int32 second_stopped = 12;
 }
 
 message SaveProgressResponse {
@@ -37,6 +38,7 @@ message GetResumePointResponse {
   int32 season = 2;
   int32 episode = 3;
   string content_type = 4;
+  int32 second_stopped = 5;
 }
 
 message GetRecentPlaybackRequest {
@@ -50,6 +52,7 @@ message PlaybackItem {
   int32 season = 4;
   int32 episode = 5;
   string updated_at = 6;
+  int32 second_stopped = 7;
 }
 
 message GetRecentPlaybackResponse {
