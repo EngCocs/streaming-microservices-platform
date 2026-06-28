@@ -6,7 +6,7 @@ Prometheus recolecta metricas y Grafana las visualiza en dashboards.
 
 ## Como funciona en este proyecto
 
-Se propone instalar `kube-prometheus-stack` con Helm. Los dashboards base quedan versionados en `observability/grafana/dashboards`.
+Se instalo `kube-prometheus-stack` con Helm release `quetxal-monitoring` en namespace `monitoring`. Los dashboards base quedan versionados en `observability/grafana/dashboards`.
 
 ## Archivos involucrados
 
@@ -28,7 +28,20 @@ helm repo add prometheus-community https://prometheus-community.github.io/helm-c
 helm repo update
 helm upgrade --install quetxal-monitoring prometheus-community/kube-prometheus-stack --namespace monitoring --create-namespace -f observability/prometheus/prometheus-values.yaml
 kubectl port-forward -n monitoring svc/quetxal-monitoring-grafana 3001:80
+kubectl port-forward -n monitoring svc/quetxal-monitoring-kube-pr-prometheus 9090:9090
 ```
+
+## Estado de instalacion Fase 3
+
+- Helm release: `quetxal-monitoring`.
+- Namespace: `monitoring`.
+- Grafana, Prometheus, Alertmanager, kube-state-metrics y node-exporter estan `Running`.
+
+Evidencias:
+
+- `docs/fase3/evidencias/monitoring-pods.txt`
+- `docs/fase3/evidencias/monitoring-services.txt`
+- `docs/fase3/evidencias/helm-monitoring.txt`
 
 ## Comandos que NO deben ejecutarse sin autorizacion
 

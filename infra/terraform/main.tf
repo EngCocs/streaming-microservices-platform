@@ -23,19 +23,19 @@ module "network" {
 }
 
 module "gke" {
-  source             = "./modules/gke"
-  project_id         = var.project_id
-  region             = var.region
-  zone               = var.zone
-  cluster_name       = var.gke_cluster_name
-  network_self_link  = module.network.network_self_link
-  subnet_self_link   = module.network.subnet_self_link
-  pods_range_name    = module.network.pods_range_name
-  services_range_name = module.network.services_range_name
-  node_count         = var.gke_node_count
-  node_machine_type  = var.gke_node_machine_type
+  source                     = "./modules/gke"
+  project_id                 = var.project_id
+  region                     = var.region
+  zone                       = var.zone
+  cluster_name               = var.gke_cluster_name
+  network_self_link          = module.network.network_self_link
+  subnet_self_link           = module.network.subnet_self_link
+  pods_range_name            = module.network.pods_range_name
+  services_range_name        = module.network.services_range_name
+  node_count                 = var.gke_node_count
+  node_machine_type          = var.gke_node_machine_type
   node_service_account_email = module.service_accounts.gke_node_service_account_email
-  labels             = local.labels
+  labels                     = local.labels
 }
 
 module "compute_db" {
@@ -51,11 +51,11 @@ module "compute_db" {
 }
 
 module "storage" {
-  source             = "./modules/storage"
-  location           = var.region
-  media_bucket_name  = var.media_bucket_name
-  backup_bucket_name = var.backup_bucket_name
+  source                    = "./modules/storage"
+  location                  = var.region
+  media_bucket_name         = var.media_bucket_name
+  backup_bucket_name        = var.backup_bucket_name
   gcs_service_account_email = module.service_accounts.gcs_service_account_email
   db_service_account_email  = module.service_accounts.db_service_account_email
-  labels             = local.labels
+  labels                    = local.labels
 }

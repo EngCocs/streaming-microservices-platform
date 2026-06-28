@@ -29,10 +29,20 @@ class QuetxalUser(HttpUser):
     def on_start(self) -> None:
         self.catalog_id: str | None = None
         self.auth_token = os.getenv("LOCUST_AUTH_TOKEN")
+        self.auth_headers = (
+            {"Authorization": f"Bearer {self.auth_token}"}
+            if self.auth_token
+            else {}
+        )
 
     @task(3)
     def catalog_flow(self) -> None:
-        with self.client.get("/api/catalog", name="/api/catalog", catch_response=True) as response:
+        with self.client.get(
+            "/api/catalog",
+            name="/api/catalog",
+            headers=self.auth_headers,
+            catch_response=True,
+        ) as response:
             if response.status_code != 200:
                 response.failure(f"catalog returned {response.status_code}")
                 return
@@ -46,7 +56,11 @@ class QuetxalUser(HttpUser):
                 response.failure("catalog did not include a content id")
 
         if self.catalog_id:
-            self.client.get(f"/api/catalog/{self.catalog_id}", name="/api/catalog/{id}")
+            self.client.get(
+                f"/api/catalog/{self.catalog_id}",
+                name="/api/catalog/{id}",
+                headers=self.auth_headers,
+            )
 
     @task(1)
     def plans_flow(self) -> None:

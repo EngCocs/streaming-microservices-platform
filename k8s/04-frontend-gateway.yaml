@@ -28,7 +28,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: gateway
-        image: ghcr.io/dangal159/quetzal-tv/gateway:latest
+        image: ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -121,7 +121,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: frontend
-        image: ghcr.io/dangal159/quetzal-tv/frontend:latest
+        image: ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix1
         imagePullPolicy: Always
         ports:
         - containerPort: 80

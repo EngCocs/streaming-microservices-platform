@@ -24,6 +24,13 @@ spec:
             name: gateway
             port:
               number: 3000
+      - path: /watch-party
+        pathType: Prefix
+        backend:
+          service:
+            name: gateway
+            port:
+              number: 3000
       # Enruta el resto del trafico al Frontend
       - path: /
         pathType: Prefix

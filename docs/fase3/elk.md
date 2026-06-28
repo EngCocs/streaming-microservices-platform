@@ -6,11 +6,17 @@ ELK centraliza logs con Elasticsearch, Logstash y Kibana. Filebeat recolecta log
 
 ## Como funciona en este proyecto
 
-La configuracion base esta en `observability/elk`. Se documentan indices para logs de Kubernetes, gateway, auditoria y logs transaccionales.
+La configuracion esta en `observability/elk`. Incluye manifests Kustomize para namespace `logging`, Elasticsearch single-node, Logstash, Kibana y Filebeat.
 
 ## Archivos involucrados
 
 - `observability/elk/README.md`
+- `observability/elk/kustomization.yaml`
+- `observability/elk/namespace.yaml`
+- `observability/elk/elasticsearch.yaml`
+- `observability/elk/logstash.yaml`
+- `observability/elk/kibana.yaml`
+- `observability/elk/filebeat.yaml`
 - `observability/elk/elasticsearch-values.yaml`
 - `observability/elk/logstash.conf`
 - `observability/elk/kibana-values.yaml`
@@ -20,25 +26,40 @@ La configuracion base esta en `observability/elk`. Se documentan indices para lo
 
 ```bash
 kubectl apply --dry-run=client -k k8s
+kubectl apply --dry-run=client -k observability/elk
 ```
 
-## Comandos para cuando GKE este encendido
+## Estado de instalacion Fase 3
+
+ELK minimo fue instalado en GKE:
+
+- Namespace: `logging`.
+- Elasticsearch: `1/1 Running`.
+- Logstash: `1/1 Running`.
+- Kibana: `1/1 Running`.
+- Filebeat: DaemonSet `Running` en nodos.
+- Elasticsearch reporta `yellow`, esperado para single-node/demo con replicas no asignadas.
+
+Evidencias:
+
+- `docs/fase3/evidencias/elk-pods.txt`
+- `docs/fase3/evidencias/elk-services.txt`
+- `docs/fase3/evidencias/elk-health.txt`
+- `docs/fase3/evidencias/elk-indices.txt`
+
+## Comandos para acceso y capturas
 
 ```bash
-helm repo add elastic https://helm.elastic.co
-helm repo update
-kubectl port-forward -n logging svc/kibana-kibana 5601:5601
+kubectl port-forward -n logging svc/kibana 5601:5601
+kubectl port-forward -n logging svc/elasticsearch 9200:9200
 ```
 
-La instalacion de Logstash requiere convertir `observability/elk/logstash.conf` a values del chart o ConfigMap antes de ejecutar Helm.
+Abrir Kibana en `http://localhost:5601`, crear Data View `filebeat-*` y usar Discover.
 
 ## Comandos que NO deben ejecutarse sin autorizacion
 
 ```bash
-helm upgrade --install elasticsearch ...
-helm upgrade --install logstash ...
-helm upgrade --install kibana ...
-helm upgrade --install filebeat ...
+kubectl delete -k observability/elk
 kubectl apply -k k8s
 ```
 
@@ -53,4 +74,5 @@ kubectl apply -k k8s
 ## Riesgos
 
 - ELK puede consumir mas recursos que el cluster minimo.
-- Logstash requiere convertir `logstash.conf` al formato exacto esperado por el chart elegido antes de instalar.
+- La instalacion usa `emptyDir`; es suficiente para demo/entrega, no para persistencia productiva.
+- No exponer Kibana publicamente; usar port-forward.

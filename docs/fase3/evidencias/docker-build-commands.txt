@@ -1,0 +1,25 @@
+Tag planned: fase3-ba57ae4-20260628
+Registry: ghcr.io/dangal159/quetzal-tv
+
+Docker daemon was not available during Codex validation:
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine
+
+Run after Docker Desktop is running and GHCR login is complete:
+
+docker login ghcr.io
+
+docker build -t ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628 frontend
+docker build -t ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628 gateway
+docker build -t ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628 auth_service
+docker build -t ghcr.io/dangal159/quetzal-tv/catalog-rating-service:fase3-ba57ae4-20260628 catalog_rating_service
+docker build -t ghcr.io/dangal159/quetzal-tv/subscription-service:fase3-ba57ae4-20260628 subscription-fx-service
+docker build -t ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628 playback_notification_service/service_playback/backend
+docker build -t ghcr.io/dangal159/quetzal-tv/notification-service:fase3-ba57ae4-20260628 playback_notification_service/service_notification/backend
+
+docker push ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/catalog-rating-service:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/subscription-service:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628
+docker push ghcr.io/dangal159/quetzal-tv/notification-service:fase3-ba57ae4-20260628
