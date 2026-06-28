@@ -43,6 +43,8 @@ describe('ProfilesService', () => {
   let service: ProfilesService;
   let profileRepository: {
     countActiveByAccount: jest.Mock;
+    countActiveRegularByAccount: jest.Mock;
+    findActiveChildByAccount: jest.Mock;
     findActiveByName: jest.Mock;
     create: jest.Mock;
     listActiveByAccount: jest.Mock;
@@ -55,6 +57,8 @@ describe('ProfilesService', () => {
   beforeEach(() => {
     profileRepository = {
       countActiveByAccount: jest.fn(),
+      countActiveRegularByAccount: jest.fn(),
+      findActiveChildByAccount: jest.fn(),
       findActiveByName: jest.fn(),
       create: jest.fn(),
       listActiveByAccount: jest.fn(),
@@ -70,7 +74,7 @@ describe('ProfilesService', () => {
 
   it('creates a profile when limit and name are valid', async () => {
     const profile = makeProfile({ id: 'profile-2', name: 'Kids', nameNormalized: 'kids', isDefault: false });
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(1);
     profileRepository.findActiveByName.mockResolvedValue(null);
     profileRepository.create.mockResolvedValue(profile);
 
@@ -94,8 +98,8 @@ describe('ProfilesService', () => {
     expect(response.profile.active).toBe(true);
   });
 
-  it('rejects creating a sixth active profile', async () => {
-    profileRepository.countActiveByAccount.mockResolvedValue(5);
+  it('rejects creating a sixth regular active profile', async () => {
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(5);
 
     await expect(
       service.createProfile({ accountId: 'account-1', name: 'Extra' }),
@@ -104,7 +108,7 @@ describe('ProfilesService', () => {
   });
 
   it('rejects duplicate profile names case-insensitively', async () => {
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(1);
     profileRepository.findActiveByName.mockResolvedValue(makeProfile());
 
     await expect(
@@ -126,7 +130,7 @@ describe('ProfilesService', () => {
 
   it('stores null avatarUrl when empty string is provided', async () => {
     const profile = makeProfile({ id: 'profile-2', isDefault: false });
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(1);
     profileRepository.findActiveByName.mockResolvedValue(null);
     profileRepository.create.mockResolvedValue(profile);
 
@@ -148,7 +152,7 @@ describe('ProfilesService', () => {
       parentalPinHash: 'hashed-pin',
       maxAllowedRating: 'PG13',
     });
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(null);
     profileRepository.findActiveByName.mockResolvedValue(null);
     profileRepository.create.mockResolvedValue(profile);
 
@@ -174,7 +178,7 @@ describe('ProfilesService', () => {
   });
 
   it('rejects a parental PIN that is not exactly four digits', async () => {
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(null);
     profileRepository.findActiveByName.mockResolvedValue(null);
 
     await expect(
@@ -188,12 +192,42 @@ describe('ProfilesService', () => {
   });
 
   it('rejects creating a child profile without parental PIN', async () => {
-    profileRepository.countActiveByAccount.mockResolvedValue(1);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(null);
     profileRepository.findActiveByName.mockResolvedValue(null);
 
     await expect(
       service.createProfile({ accountId: 'account-1', name: 'Kids', isChild: true }),
     ).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('allows one child profile even when regular profile limit is reached', async () => {
+    const profile = makeProfile({ id: 'profile-kids', isDefault: false, isChild: true, parentalControlEnabled: true, parentalPinHash: 'hashed-pin' });
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(5);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(null);
+    profileRepository.findActiveByName.mockResolvedValue(null);
+    profileRepository.create.mockResolvedValue(profile);
+
+    const response = await service.createProfile({
+      accountId: 'account-1',
+      name: 'Kids',
+      isChild: true,
+      parentalPin: '1234',
+    });
+
+    expect(profileRepository.create).toHaveBeenCalled();
+    expect(response.profile.isChild).toBe(true);
+  });
+
+  it('rejects creating a second child profile', async () => {
+    profileRepository.findActiveByName.mockResolvedValue(null);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(makeProfile({ id: 'child-1', isChild: true }));
+
+    await expect(service.createProfile({
+      accountId: 'account-1',
+      name: 'Otro infantil',
+      isChild: true,
+      parentalPin: '1234',
+    })).rejects.toBeInstanceOf(RpcException);
   });
 
   // ──────────────────────────────── listProfiles ────────────────────────────
@@ -356,6 +390,7 @@ describe('ProfilesService', () => {
       maxAllowedRating: 'PG13',
     });
     profileRepository.findActiveByIdAndAccount.mockResolvedValue(profile);
+    profileRepository.findActiveChildByAccount.mockResolvedValue(null);
     profileRepository.configureParentalControl.mockResolvedValue(updatedProfile);
 
     const response = await service.configureParentalControl({
@@ -377,6 +412,29 @@ describe('ProfilesService', () => {
       }),
     );
     expect(response.profile.parentalControlEnabled).toBe(true);
+  });
+
+  it('rejects converting a second profile to child', async () => {
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(makeProfile({ id: 'profile-2', isDefault: false, isChild: false }));
+    profileRepository.findActiveChildByAccount.mockResolvedValue(makeProfile({ id: 'child-1', isChild: true }));
+
+    await expect(service.configureParentalControl({
+      accountId: 'account-1',
+      profileId: 'profile-2',
+      isChild: true,
+      parentalPin: '1234',
+    })).rejects.toBeInstanceOf(RpcException);
+  });
+
+  it('rejects converting the child profile to regular when regular limit is reached', async () => {
+    profileRepository.findActiveByIdAndAccount.mockResolvedValue(makeProfile({ id: 'child-1', isDefault: false, isChild: true }));
+    profileRepository.countActiveRegularByAccount.mockResolvedValue(5);
+
+    await expect(service.configureParentalControl({
+      accountId: 'account-1',
+      profileId: 'child-1',
+      isChild: false,
+    })).rejects.toBeInstanceOf(RpcException);
   });
 
   it('requires a PIN when enabling parental control for the first time', async () => {

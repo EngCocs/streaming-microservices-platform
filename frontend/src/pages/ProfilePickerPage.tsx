@@ -17,6 +17,7 @@ export default function ProfilePickerPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
+  const [childOnlyCreate, setChildOnlyCreate] = useState(false)
   const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE_FORM)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<number | string | null>(null)
@@ -47,13 +48,23 @@ export default function ProfilePickerPage() {
 
   const openCreate = () => {
     setEditProfile(null)
+    setChildOnlyCreate(false)
     setForm(EMPTY_PROFILE_FORM)
+    setError(null)
+    setShowModal(true)
+  }
+
+  const openCreateChild = () => {
+    setEditProfile(null)
+    setChildOnlyCreate(true)
+    setForm({ ...EMPTY_PROFILE_FORM, name: 'Infantil', isChild: true })
     setError(null)
     setShowModal(true)
   }
 
   const openEdit = (p: Profile) => {
     setEditProfile(p)
+    setChildOnlyCreate(false)
     setForm({ name: p.name, avatarUrl: p.avatarUrl ?? '', isChild: Boolean(p.isChild), parentalPin: '', maxAllowedRating: p.maxAllowedRating ?? 'PG13' })
     setError(null)
     setShowModal(true)
@@ -136,7 +147,10 @@ export default function ProfilePickerPage() {
   }
 
   const canManageProfiles = !activeProfile?.isChild
-  const canCreateProfile = canManageProfiles && profiles.length < maxProfiles
+  const regularProfileCount = profiles.filter(p => !p.isChild).length
+  const hasChildProfile = profiles.some(p => p.isChild)
+  const canCreateRegularProfile = canManageProfiles && regularProfileCount < maxProfiles
+  const canCreateChildProfile = canManageProfiles && !hasChildProfile
 
   return (
     <div className="profile-picker-page">
@@ -174,22 +188,31 @@ export default function ProfilePickerPage() {
             </div>
           ))}
 
-          {canCreateProfile ? (
+          {canCreateRegularProfile ? (
             <div className="profile-item">
               <button className="profile-add-btn" onClick={openCreate}>
                 <span className="profile-add-icon">+</span>
                 <span className="profile-item-name">Nuevo perfil</span>
               </button>
             </div>
+          ) : null}
+
+          {canCreateChildProfile ? (
+            <div className="profile-item">
+              <button className="profile-add-btn" onClick={openCreateChild}>
+                <span className="profile-add-icon">+</span>
+                <span className="profile-item-name">Perfil infantil</span>
+              </button>
+            </div>
           ) : canManageProfiles ? (
             <p className="profile-limit-note">
-              Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}.
+              Tu plan permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''} regular{maxProfiles !== 1 ? 'es' : ''} y 1 perfil infantil.
             </p>
           ) : null}
         </div>
       )}
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editProfile ? 'Editar perfil' : 'Nuevo perfil'}>
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editProfile ? 'Editar perfil' : childOnlyCreate ? 'Nuevo perfil infantil' : 'Nuevo perfil'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
           <div className="form-group">
             <label className="form-label">Nombre del perfil</label>
@@ -203,18 +226,14 @@ export default function ProfilePickerPage() {
               autoFocus
             />
           </div>
+          {(childOnlyCreate || editProfile?.isChild) && (
           <div className="parental-card compact">
-            <label className="toggle-row">
+            <div className="toggle-row">
               <span>
                 <strong>Perfil infantil</strong>
-                <small>Activa restricciones por clasificación y PIN.</small>
+                <small>Restricciones por clasificación y PIN.</small>
               </span>
-              <input
-                type="checkbox"
-                checked={form.isChild}
-                onChange={e => setForm(f => ({ ...f, isChild: e.target.checked }))}
-              />
-            </label>
+            </div>
             {form.isChild && (
               <div className="parental-grid">
                 <label className="form-group">
@@ -239,6 +258,7 @@ export default function ProfilePickerPage() {
               </div>
             )}
           </div>
+          )}
           <div className="form-group">
             <label className="form-label">URL del avatar (opcional)</label>
             <input
