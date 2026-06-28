@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Account, Profile } from '../types'
 import { login as apiLogin, register as apiRegister, logout as apiLogout, oauthLogin as apiOAuthLogin } from '../api/auth'
 import type { OAuthLoginPayload } from '../api/auth'
+import { selectProfile as apiSelectProfile } from '../api/profiles'
 import { setActiveProfileId } from '../api/client'
 
 interface AuthState {
@@ -37,7 +38,7 @@ interface AuthContextValue extends AuthState {
   oauthLogin(payload: OAuthLoginPayload): Promise<void>
   register(name: string, email: string, password: string): Promise<void>
   logout(): Promise<void>
-  selectProfile(profile: Profile): void
+  selectProfile(profile: Profile, parentalPin?: string): Promise<void>
   clearProfile(): void
 }
 
@@ -110,10 +111,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'LOGOUT' })
   }, [])
 
-  const selectProfile = useCallback((profile: Profile) => {
-    localStorage.setItem(KEYS.profile, JSON.stringify(profile))
-    setActiveProfileId(profile.id)
-    dispatch({ type: 'SET_PROFILE', profile })
+  const selectProfile = useCallback(async (profile: Profile, parentalPin?: string) => {
+    const res = await apiSelectProfile(profile.id, parentalPin)
+    localStorage.setItem(KEYS.profile, JSON.stringify(res.profile))
+    setActiveProfileId(res.profile.id)
+    dispatch({ type: 'SET_PROFILE', profile: res.profile })
   }, [])
 
   const clearProfile = useCallback(() => {

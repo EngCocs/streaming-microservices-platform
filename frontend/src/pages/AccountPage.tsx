@@ -40,7 +40,8 @@ export default function AccountPage() {
   const currentPlan = localizedCurrentPlan ?? sub?.plan
   const currentPlanCurrency = subscriptionCurrency(currentPlan, Boolean(localizedCurrentPlan))
   const maxProfiles = Math.max(1, currentPlan?.maxProfiles || 1)
-  const canCreateProfile = profiles.length < maxProfiles
+  const canManageProfiles = !activeProfile?.isChild
+  const canCreateProfile = canManageProfiles && profiles.length < maxProfiles
 
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
   const [loadingLogs, setLoadingLogs] = useState(false)
@@ -228,23 +229,29 @@ export default function AccountPage() {
                         {p.isChild && <span className="profile-kids-badge" style={{ marginLeft: p.isDefault ? 'var(--sp-2)' : 0 }}>Infantil</span>}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
-                      <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Editar</button>
-                      {!p.isDefault && (
-                        <button className="btn btn-danger btn-sm" onClick={() => handleDeleteProfile(p)} disabled={deletingId === p.id}>
-                          {deletingId === p.id ? <Spinner size="sm" /> : 'Eliminar'}
-                        </button>
-                      )}
-                    </div>
+                    {canManageProfiles && (
+                      <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Editar</button>
+                        {!p.isDefault && (
+                          <button className="btn btn-danger btn-sm" onClick={() => handleDeleteProfile(p)} disabled={deletingId === p.id}>
+                            {deletingId === p.id ? <Spinner size="sm" /> : 'Eliminar'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
                 {canCreateProfile ? (
                   <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={openCreate}>
                     + Nuevo perfil
                   </button>
-                ) : (
+                ) : canManageProfiles ? (
                   <p className="profile-limit-note account-profile-limit">
                     Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}. Cambia de plan para crear más perfiles.
+                  </p>
+                ) : (
+                  <p className="profile-limit-note account-profile-limit">
+                    Pídele a un adulto que administre los perfiles y el control parental.
                   </p>
                 )}
               </div>
