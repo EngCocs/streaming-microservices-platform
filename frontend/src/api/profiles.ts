@@ -40,6 +40,12 @@ export function deleteProfile(profileId: number | string): Promise<unknown> {
   return apiRequest('DELETE', `/profiles/${profileId}`)
 }
 
+export function selectProfile(profileId: number | string, parentalPin?: string): Promise<{ profile: Profile }> {
+  return apiRequest('POST', `/profiles/${profileId}/select`, {
+    body: parentalPin ? { parentalPin } : {},
+  })
+}
+
 export function configureParentalControl(profileId: number | string, payload: ConfigureParentalControlPayload): Promise<{ profile: Profile }> {
   return apiRequest('PATCH', `/profiles/${profileId}/parental-control`, { body: payload })
 }

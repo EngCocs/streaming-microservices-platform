@@ -59,7 +59,7 @@ export default function WatchHistoryPage() {
 
   const progressPct = (p: PlaybackItem, d: ContentDetail | null) => {
     if (!d || d.durationMinutes <= 0) return 0
-    return Math.min(100, (p.minuteStopped / d.durationMinutes) * 100)
+    return Math.min(100, (p.secondStopped / (d.durationMinutes * 60)) * 100)
   }
 
   const formatDate = (iso: string) => {
@@ -126,7 +126,7 @@ export default function WatchHistoryPage() {
                         {detail?.contentType === 2 && playback.season > 0
                           ? `T${playback.season}:E${playback.episode} · `
                           : ''}
-                        {playback.minuteStopped} min{detail?.durationMinutes ? ` / ${detail.durationMinutes} min` : ''}
+                        {formatTime(playback.secondStopped)}{detail?.durationMinutes ? ` / ${detail.durationMinutes} min` : ''}
                       </span>
                       <span className="history-dot" aria-hidden="true" />
                       <span className="text-muted text-sm">{formatDate(playback.updatedAt)}</span>
@@ -171,6 +171,12 @@ export default function WatchHistoryPage() {
 
 function HistoryIcon() {
   return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+}
+function formatTime(seconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  const minutes = Math.floor(safeSeconds / 60)
+  const remainingSeconds = safeSeconds % 60
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
 }
 function TrashIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>

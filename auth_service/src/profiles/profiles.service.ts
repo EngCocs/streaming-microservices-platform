@@ -33,17 +33,14 @@ export class ProfilesService {
   async createProfile(request: CreateProfileRequest): Promise<ProfileResponse> {
     const accountId = this.requireAccountId(request.accountId);
     const name = this.requireProfileName(request.name);
-    const activeCount = await this.profileRepository.countActiveByAccount(accountId);
-    if (activeCount >= MAX_ACTIVE_PROFILES) {
-      throw rpcError(
-        AUTH_ERRORS.PROFILE_LIMIT_REACHED,
-        'La cuenta ya tiene el maximo de 5 perfiles',
-        status.FAILED_PRECONDITION,
-      );
-    }
-
     await this.ensureNameAvailable(accountId, name);
     const isChild = Boolean(request.isChild);
+    if (isChild) {
+      await this.ensureNoExistingChildProfile(accountId);
+    } else {
+      await this.ensureRegularProfileLimit(accountId);
+    }
+
     const maxAllowedRating = this.normalizeAgeRating(request.maxAllowedRating ?? 'ALL');
     if (isChild && !request.parentalPin) {
       throw rpcError(
@@ -145,6 +142,12 @@ export class ProfilesService {
   ): Promise<ProfileResponse> {
     const profile = await this.getRequiredProfile(request.accountId, request.profileId);
     const isChild = request.isChild ?? profile.isChild;
+    if (isChild && !profile.isChild) {
+      await this.ensureNoExistingChildProfile(profile.accountId, profile.id);
+    } else if (!isChild && profile.isChild) {
+      await this.ensureRegularProfileLimit(profile.accountId);
+    }
+
     const parentalControlEnabled = (request.parentalControlEnabled ?? profile.parentalControlEnabled) || isChild;
     const maxAllowedRating = this.normalizeAgeRating(request.maxAllowedRating ?? profile.maxAllowedRating ?? 'ALL');
     const parentalPinHash = request.parentalPin
@@ -211,6 +214,28 @@ export class ProfilesService {
         AUTH_ERRORS.PROFILE_NAME_ALREADY_EXISTS,
         'Ya existe un perfil con ese nombre',
         status.ALREADY_EXISTS,
+      );
+    }
+  }
+
+  private async ensureRegularProfileLimit(accountId: string): Promise<void> {
+    const activeRegularCount = await this.profileRepository.countActiveRegularByAccount(accountId);
+    if (activeRegularCount >= MAX_ACTIVE_PROFILES) {
+      throw rpcError(
+        AUTH_ERRORS.PROFILE_LIMIT_REACHED,
+        'La cuenta ya tiene el maximo de perfiles regulares',
+        status.FAILED_PRECONDITION,
+      );
+    }
+  }
+
+  private async ensureNoExistingChildProfile(accountId: string, excludeProfileId?: string): Promise<void> {
+    const existingChild = await this.profileRepository.findActiveChildByAccount(accountId, excludeProfileId);
+    if (existingChild) {
+      throw rpcError(
+        AUTH_ERRORS.PROFILE_LIMIT_REACHED,
+        'La cuenta ya tiene un perfil infantil',
+        status.FAILED_PRECONDITION,
       );
     }
   }

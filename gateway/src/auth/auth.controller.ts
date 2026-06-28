@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Inject, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiCookieAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -174,7 +174,8 @@ export class AuthController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Crear perfil' })
   @ApiBody({ schema: { example: { name: 'Kids', avatarUrl: 'https://example.com/avatar.png', isChild: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
-  createProfile(@Body() body: any, @Req() req: any) {
+  async createProfile(@Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.createProfile({ ...body, accountId: req.user.accountId }));
   }
 
@@ -185,7 +186,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Actualizar perfil' })
   @ApiParam({ name: 'profileId', example: '1' })
   @ApiBody({ schema: { example: { name: 'Principal', avatarUrl: 'https://example.com/avatar.png' } } })
-  updateProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+  async updateProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.updateProfile({ ...body, accountId: req.user.accountId, profileId }));
   }
 
@@ -195,7 +197,8 @@ export class AuthController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Eliminar perfil' })
   @ApiParam({ name: 'profileId', example: '1' })
-  deleteProfile(@Param('profileId') profileId: string, @Req() req: any) {
+  async deleteProfile(@Param('profileId') profileId: string, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.deleteProfile({ accountId: req.user.accountId, profileId }));
   }
 
@@ -205,7 +208,8 @@ export class AuthController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Seleccionar perfil activo' })
   @ApiParam({ name: 'profileId', example: '1' })
-  selectProfile(@Param('profileId') profileId: string, @Req() req: any) {
+  async selectProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureProfileSwitchAllowed(req, profileId, body?.parentalPin ?? body?.pin);
     return callGrpc(this.profileService.selectProfile({ accountId: req.user.accountId, profileId }));
   }
 
@@ -216,7 +220,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Configurar control parental de un perfil' })
   @ApiParam({ name: 'profileId', example: '1' })
   @ApiBody({ schema: { example: { isChild: true, parentalControlEnabled: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
-  configureParentalControl(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+  async configureParentalControl(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.configureParentalControl({
       ...body,
       accountId: req.user.accountId,
@@ -247,6 +252,58 @@ export class AuthController {
   @ApiParam({ name: 'profileId', example: '1' })
   getProfileRestrictions(@Param('profileId') profileId: string, @Req() req: any) {
     return callGrpc(this.profileService.getProfileRestrictions({ accountId: req.user.accountId, profileId }));
+  }
+
+  private async ensureActiveProfileCanManageProfiles(req: any): Promise<void> {
+    const activeProfileId = this.activeProfileId(req);
+    if (!activeProfileId) return;
+
+    const activeRestrictions = await this.getRestrictions(req, activeProfileId);
+    if (activeRestrictions?.isChild ?? activeRestrictions?.is_child) {
+      throw new ForbiddenException('An adult profile is required to manage profiles');
+    }
+  }
+
+  private async ensureProfileSwitchAllowed(req: any, targetProfileId: string, parentalPin?: string): Promise<void> {
+    const activeProfileId = this.activeProfileId(req);
+    if (!activeProfileId || activeProfileId === String(targetProfileId)) return;
+
+    const [activeRestrictions, targetRestrictions] = await Promise.all([
+      this.getRestrictions(req, activeProfileId),
+      this.getRestrictions(req, targetProfileId),
+    ]);
+
+    const activeIsChild = Boolean(activeRestrictions?.isChild ?? activeRestrictions?.is_child);
+    const targetIsChild = Boolean(targetRestrictions?.isChild ?? targetRestrictions?.is_child);
+
+    if (!activeIsChild || targetIsChild) return;
+
+    if (!parentalPin) {
+      throw new ForbiddenException('Parental PIN is required to switch from a child profile to an adult profile');
+    }
+
+    const validation = await callGrpc(this.profileService.validateParentalPin({
+      accountId: req.user.accountId,
+      profileId: activeProfileId,
+      parentalPin: String(parentalPin),
+    }));
+
+    if (!validation?.valid) {
+      throw new ForbiddenException('Invalid parental PIN');
+    }
+  }
+
+  private getRestrictions(req: any, profileId: string): Promise<any> {
+    return callGrpc(this.profileService.getProfileRestrictions({
+      accountId: req.user.accountId,
+      profileId,
+    }));
+  }
+
+  private activeProfileId(req: any): string | null {
+    const value = req.headers['x-profile-id'];
+    const profileId = Array.isArray(value) ? value[0] : value;
+    return profileId ? String(profileId) : null;
   }
 
   @UseGuards(JwtAuthGuard)

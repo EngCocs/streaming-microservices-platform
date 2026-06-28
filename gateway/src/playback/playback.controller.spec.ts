@@ -51,6 +51,45 @@ describe('PlaybackController parental control', () => {
     expect(saveProgress).toHaveBeenCalled();
   });
 
+  it('forwards secondStopped to playback service', async () => {
+    getContentDetail.mockReturnValue(of({ ageRating: 'ALL' }));
+
+    await controller.saveProgress(
+      {
+        profileId: 1,
+        contentId: '44444444-4444-4444-4444-444444444401',
+        contentType: 'movie',
+        minuteStopped: 1,
+        secondStopped: 85,
+      },
+      { user: { accountId: '1' }, headers: {} },
+    );
+
+    expect(saveProgress).toHaveBeenCalledWith(expect.objectContaining({
+      minuteStopped: 1,
+      secondStopped: 85,
+    }));
+  });
+
+  it('derives secondStopped from minuteStopped for clients that do not send seconds', async () => {
+    getContentDetail.mockReturnValue(of({ ageRating: 'ALL' }));
+
+    await controller.saveProgress(
+      {
+        profileId: 1,
+        contentId: '44444444-4444-4444-4444-444444444401',
+        contentType: 'movie',
+        minuteStopped: 2,
+      },
+      { user: { accountId: '1' }, headers: {} },
+    );
+
+    expect(saveProgress).toHaveBeenCalledWith(expect.objectContaining({
+      minuteStopped: 2,
+      secondStopped: 120,
+    }));
+  });
+
   it('skips PIN validation when content rating is allowed', async () => {
     getContentDetail.mockReturnValue(of({ ageRating: 'ALL' }));
 

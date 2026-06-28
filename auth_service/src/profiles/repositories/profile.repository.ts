@@ -48,6 +48,24 @@ export class ProfileRepository {
     });
   }
 
+  countActiveRegularByAccount(accountId: string): Promise<number> {
+    return this.repository.count({
+      where: { accountId, active: true, deletedAt: IsNull(), isChild: false },
+    });
+  }
+
+  findActiveChildByAccount(accountId: string, excludeProfileId?: string): Promise<Profile | null> {
+    return this.repository.findOne({
+      where: {
+        accountId,
+        active: true,
+        deletedAt: IsNull(),
+        isChild: true,
+        ...(excludeProfileId ? { id: Not(excludeProfileId) } : {}),
+      },
+    });
+  }
+
   findActiveByIdAndAccount(
     profileId: string,
     accountId: string,

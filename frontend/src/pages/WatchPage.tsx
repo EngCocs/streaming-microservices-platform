@@ -128,7 +128,13 @@ export default function WatchPage() {
   const parentalPinRef = useRef<string | undefined>(undefined)
   const autoStartRef = useRef(false)
 
-  const totalSeconds = durationSeconds || (detail?.durationMinutes || 90) * 60
+  const catalogDurationMinutes = Number(detail?.durationMinutes ?? 0)
+  const catalogDurationSeconds = Number.isFinite(catalogDurationMinutes) && catalogDurationMinutes > 0
+    ? catalogDurationMinutes * 60
+    : 0
+  const knownTotalSeconds = durationSeconds > 0 ? durationSeconds : catalogDurationSeconds
+  const totalSeconds = knownTotalSeconds || Math.max(60, Math.ceil(currentSecond) + 60, Math.ceil(secondRef.current) + 60)
+  const hasKnownDuration = knownTotalSeconds > 0
 
   // Keep refs in sync so the interval closure always reads the latest value
   useEffect(() => { minuteRef.current = currentMinute }, [currentMinute])
@@ -154,6 +160,8 @@ export default function WatchPage() {
     parentalPinRef.current = undefined
     setPinValue('')
     setPinError(null)
+    setDurationSeconds(0)
+    setHasEnded(false)
     setLoading(true)
     setError(null)
 
@@ -171,11 +179,13 @@ export default function WatchPage() {
         setCurrentSecond(0)
         minuteRef.current = 0
         secondRef.current = 0
-      } else if (resume && resume.minuteStopped > 0) {
-        setCurrentMinute(resume.minuteStopped)
-        setCurrentSecond(resume.minuteStopped * 60)
-        minuteRef.current = resume.minuteStopped
-        secondRef.current = resume.minuteStopped * 60
+      } else if (resume && (resume.secondStopped > 0 || resume.minuteStopped > 0)) {
+        const resumeSecond = resume.secondStopped || resume.minuteStopped * 60
+        const resumeMinute = Math.floor(resumeSecond / 60)
+        setCurrentMinute(resumeMinute)
+        setCurrentSecond(resumeSecond)
+        minuteRef.current = resumeMinute
+        secondRef.current = resumeSecond
         if (resume.season) setSeason(resume.season)
         if (resume.episode) setEpisode(resume.episode)
       }
@@ -202,6 +212,7 @@ export default function WatchPage() {
         contentId,
         contentType: detail?.contentType === 2 ? 'series' : 'movie',
         minuteStopped: minToSave,
+        secondStopped: Math.floor(secondRef.current),
         season: season || undefined,
         episode: episode || undefined,
         profileId: activeProfile.id,
@@ -217,7 +228,7 @@ export default function WatchPage() {
         setPinModalOpen(true)
         return false
       }
-      return false
+      return true
     }
   }, [contentId, detail, season, episode, activeProfile])
 
@@ -457,6 +468,7 @@ export default function WatchPage() {
       contentId,
       contentType: detail?.contentType === 2 ? 'series' : 'movie',
       minuteStopped: 0,
+      secondStopped: 0,
       season: season || undefined,
       episode: episode || undefined,
       profileId: activeProfile.id,
@@ -576,7 +588,7 @@ export default function WatchPage() {
   }
 
   const isSeries = detail.contentType === 2
-  const progress = Math.min(100, (currentSecond / totalSeconds) * 100)
+  const progress = hasKnownDuration ? Math.min(100, (currentSecond / totalSeconds) * 100) : 0
   
   // Si está disponible offline, reproducir a través del Service Worker descifrado en tiempo real
   const offlineVideoUrl = `/offline-video/${contentId}`
@@ -627,7 +639,7 @@ export default function WatchPage() {
                 const video = event.currentTarget
                 video.volume = volume
                 video.muted = isMuted
-                const duration = Number.isFinite(video.duration) ? video.duration : 0
+                const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0
                 if (duration > 0) setDurationSeconds(duration)
                 if (duration > 0 && secondRef.current >= duration - 1) {
                   seekTo(0)
@@ -705,7 +717,7 @@ export default function WatchPage() {
                 aria-label="Progreso de reproducción"
               />
             </div>
-            <span style={styles.timeLabel}>{formatTime(totalSeconds)}</span>
+            <span style={styles.timeLabel}>{hasKnownDuration ? formatTime(totalSeconds) : '--:--'}</span>
           </div>
 
           <div style={styles.controlButtons}>

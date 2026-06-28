@@ -17,12 +17,17 @@ export default function ProfilePickerPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
+  const [childOnlyCreate, setChildOnlyCreate] = useState(false)
   const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE_FORM)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<number | string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [switchProfile, setSwitchProfile] = useState<Profile | null>(null)
+  const [switchPin, setSwitchPin] = useState('')
+  const [switchError, setSwitchError] = useState<string | null>(null)
+  const [switching, setSwitching] = useState(false)
   const [maxProfiles, setMaxProfiles] = useState(1)
-  const { selectProfile } = useAuth()
+  const { activeProfile, selectProfile } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -43,13 +48,23 @@ export default function ProfilePickerPage() {
 
   const openCreate = () => {
     setEditProfile(null)
+    setChildOnlyCreate(false)
     setForm(EMPTY_PROFILE_FORM)
+    setError(null)
+    setShowModal(true)
+  }
+
+  const openCreateChild = () => {
+    setEditProfile(null)
+    setChildOnlyCreate(true)
+    setForm({ ...EMPTY_PROFILE_FORM, name: 'Infantil', isChild: true })
     setError(null)
     setShowModal(true)
   }
 
   const openEdit = (p: Profile) => {
     setEditProfile(p)
+    setChildOnlyCreate(false)
     setForm({ name: p.name, avatarUrl: p.avatarUrl ?? '', isChild: Boolean(p.isChild), parentalPin: '', maxAllowedRating: p.maxAllowedRating ?? 'PG13' })
     setError(null)
     setShowModal(true)
@@ -99,12 +114,43 @@ export default function ProfilePickerPage() {
     finally { setDeletingId(null) }
   }
 
-  const handleSelect = (p: Profile) => {
-    selectProfile(p)
-    navigate('/browse')
+  const handleSelect = async (p: Profile) => {
+    if (activeProfile?.isChild && !p.isChild && p.id !== activeProfile.id) {
+      setSwitchProfile(p)
+      setSwitchPin('')
+      setSwitchError(null)
+      return
+    }
+
+    try {
+      await selectProfile(p)
+      navigate('/browse')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo cambiar de perfil')
+    }
   }
 
-  const canCreateProfile = profiles.length < maxProfiles
+  const handleConfirmSwitch = async () => {
+    if (!switchProfile) return
+    if (!/^\d{4}$/.test(switchPin)) { setSwitchError('Ingresa el PIN parental de 4 dígitos.'); return }
+    setSwitching(true)
+    setSwitchError(null)
+    try {
+      await selectProfile(switchProfile, switchPin)
+      setSwitchProfile(null)
+      navigate('/browse')
+    } catch (e) {
+      setSwitchError(e instanceof Error ? e.message : 'PIN incorrecto')
+    } finally {
+      setSwitching(false)
+    }
+  }
+
+  const canManageProfiles = !activeProfile?.isChild
+  const regularProfileCount = profiles.filter(p => !p.isChild).length
+  const hasChildProfile = profiles.some(p => p.isChild)
+  const canCreateRegularProfile = canManageProfiles && regularProfileCount < maxProfiles
+  const canCreateChildProfile = canManageProfiles && !hasChildProfile
 
   return (
     <div className="profile-picker-page">
@@ -127,35 +173,46 @@ export default function ProfilePickerPage() {
                 {p.isDefault && <span className="profile-default-badge">Principal</span>}
                 {p.isChild && <span className="profile-kids-badge">Infantil</span>}
               </button>
-              <div className="profile-item-actions">
-                <button className="btn btn-ghost btn-xs" onClick={() => openEdit(p)} title="Editar perfil">
-                  <EditIcon />
-                </button>
-                {!p.isDefault && (
-                  <button className="btn btn-ghost btn-xs" onClick={() => handleDelete(p)} disabled={deletingId === p.id} title="Eliminar perfil">
-                    {deletingId === p.id ? <Spinner size="sm" /> : <TrashIcon />}
+              {canManageProfiles && (
+                <div className="profile-item-actions">
+                  <button className="btn btn-ghost btn-xs" onClick={() => openEdit(p)} title="Editar perfil">
+                    <EditIcon />
                   </button>
-                )}
-              </div>
+                  {!p.isDefault && (
+                    <button className="btn btn-ghost btn-xs" onClick={() => handleDelete(p)} disabled={deletingId === p.id} title="Eliminar perfil">
+                      {deletingId === p.id ? <Spinner size="sm" /> : <TrashIcon />}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
 
-          {canCreateProfile ? (
+          {canCreateRegularProfile ? (
             <div className="profile-item">
               <button className="profile-add-btn" onClick={openCreate}>
                 <span className="profile-add-icon">+</span>
                 <span className="profile-item-name">Nuevo perfil</span>
               </button>
             </div>
-          ) : (
+          ) : null}
+
+          {canCreateChildProfile ? (
+            <div className="profile-item">
+              <button className="profile-add-btn" onClick={openCreateChild}>
+                <span className="profile-add-icon">+</span>
+                <span className="profile-item-name">Perfil infantil</span>
+              </button>
+            </div>
+          ) : canManageProfiles ? (
             <p className="profile-limit-note">
-              Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}.
+              Tu plan permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''} regular{maxProfiles !== 1 ? 'es' : ''} y 1 perfil infantil.
             </p>
-          )}
+          ) : null}
         </div>
       )}
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editProfile ? 'Editar perfil' : 'Nuevo perfil'}>
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editProfile ? 'Editar perfil' : childOnlyCreate ? 'Nuevo perfil infantil' : 'Nuevo perfil'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
           <div className="form-group">
             <label className="form-label">Nombre del perfil</label>
@@ -169,18 +226,14 @@ export default function ProfilePickerPage() {
               autoFocus
             />
           </div>
+          {(childOnlyCreate || editProfile?.isChild) && (
           <div className="parental-card compact">
-            <label className="toggle-row">
+            <div className="toggle-row">
               <span>
                 <strong>Perfil infantil</strong>
-                <small>Activa restricciones por clasificación y PIN.</small>
+                <small>Restricciones por clasificación y PIN.</small>
               </span>
-              <input
-                type="checkbox"
-                checked={form.isChild}
-                onChange={e => setForm(f => ({ ...f, isChild: e.target.checked }))}
-              />
-            </label>
+            </div>
             {form.isChild && (
               <div className="parental-grid">
                 <label className="form-group">
@@ -205,6 +258,7 @@ export default function ProfilePickerPage() {
               </div>
             )}
           </div>
+          )}
           <div className="form-group">
             <label className="form-label">URL del avatar (opcional)</label>
             <input
@@ -221,6 +275,34 @@ export default function ProfilePickerPage() {
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               {saving ? <Spinner size="sm" /> : null}
               {editProfile ? 'Guardar cambios' : 'Crear perfil'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={Boolean(switchProfile)} onClose={() => { setSwitchProfile(null); setSwitchError(null) }} title="Cambiar a perfil adulto">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+          <p style={{ color: 'var(--clr-text-muted)', margin: 0 }}>
+            Ingresa el PIN parental para salir del perfil infantil y entrar a {switchProfile?.name}.
+          </p>
+          <label className="form-group">
+            <span className="form-label">PIN parental</span>
+            <input
+              className="form-input"
+              inputMode="numeric"
+              maxLength={4}
+              value={switchPin}
+              onChange={e => setSwitchPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="1234"
+              autoFocus
+            />
+          </label>
+          {switchError && <p className="form-error">{switchError}</p>}
+          <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+            <button className="btn btn-ghost" onClick={() => setSwitchProfile(null)}>Cancelar</button>
+            <button className="btn btn-primary" onClick={handleConfirmSwitch} disabled={switching || switchPin.length !== 4}>
+              {switching ? <Spinner size="sm" /> : null}
+              Cambiar perfil
             </button>
           </div>
         </div>

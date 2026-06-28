@@ -53,8 +53,8 @@ export default function TitleDetailPage() {
       })
       setRecPct(pct)
       setRecStats(rec)
-      if (resume && resume.minuteStopped > 0) {
-        setResumePoint(resume.minuteStopped)
+      if (resume && (resume.secondStopped > 0 || resume.minuteStopped > 0)) {
+        setResumePoint(resume.secondStopped || resume.minuteStopped * 60)
       }
       setLoading(false)
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -187,7 +187,7 @@ export default function TitleDetailPage() {
             {playbackUrl && resumePoint > 0 ? (
               <>
                 <Link to={`/watch/${content.contentId}`} className="btn btn-primary btn-lg">
-                  <PlayIcon /> Reanudar desde min {resumePoint}
+                  <PlayIcon /> Reanudar desde {formatResumeTime(resumePoint)}
                 </Link>
                 <Link to={`/watch/${content.contentId}?start=0`} className="btn btn-secondary btn-lg">
                   <RestartIcon /> Empezar desde el inicio
@@ -291,6 +291,12 @@ export default function TitleDetailPage() {
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg> }
 function BackIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
 function RestartIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-4.5" /></svg> }
+function formatResumeTime(seconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  const minutes = Math.floor(safeSeconds / 60)
+  const remainingSeconds = safeSeconds % 60
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
+}
 function ChevronIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg> }
 function CheckIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg> }
 function AlertIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg> }

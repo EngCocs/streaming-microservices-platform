@@ -5,6 +5,7 @@ export interface SaveProgressPayload {
   contentId: string
   contentType: string
   minuteStopped: number
+  secondStopped?: number
   season?: number
   episode?: number
   profileId?: number | string
@@ -53,10 +54,13 @@ function normalizePlaybackItem(value: unknown): PlaybackItem | null {
 
   if (!contentId) return null
 
+  const minuteStopped = numberValue(item.minuteStopped ?? item.minute_stopped)
+
   return {
     contentId,
     contentType: stringValue(item.contentType ?? item.content_type),
-    minuteStopped: numberValue(item.minuteStopped ?? item.minute_stopped),
+    minuteStopped,
+    secondStopped: numberValue(item.secondStopped ?? item.second_stopped ?? minuteStopped * 60),
     season: numberValue(item.season),
     episode: numberValue(item.episode),
     updatedAt: stringValue(item.updatedAt ?? item.updated_at),

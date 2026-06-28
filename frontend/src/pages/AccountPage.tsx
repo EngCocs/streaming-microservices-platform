@@ -26,6 +26,7 @@ export default function AccountPage() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loadingProfiles, setLoadingProfiles] = useState(true)
   const [editProfile, setEditProfile] = useState<Profile | null>(null)
+  const [childOnlyCreate, setChildOnlyCreate] = useState(false)
   const [profileForm, setProfileForm] = useState<ProfileForm>(EMPTY_PROFILE_FORM)
   const [savingProfile, setSavingProfile] = useState(false)
   const [deletingId, setDeletingId] = useState<number | string | null>(null)
@@ -40,7 +41,11 @@ export default function AccountPage() {
   const currentPlan = localizedCurrentPlan ?? sub?.plan
   const currentPlanCurrency = subscriptionCurrency(currentPlan, Boolean(localizedCurrentPlan))
   const maxProfiles = Math.max(1, currentPlan?.maxProfiles || 1)
-  const canCreateProfile = profiles.length < maxProfiles
+  const canManageProfiles = !activeProfile?.isChild
+  const regularProfileCount = profiles.filter(profile => !profile.isChild).length
+  const hasChildProfile = profiles.some(profile => profile.isChild)
+  const canCreateRegularProfile = canManageProfiles && regularProfileCount < maxProfiles
+  const canCreateChildProfile = canManageProfiles && !hasChildProfile
 
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
   const [loadingLogs, setLoadingLogs] = useState(false)
@@ -103,6 +108,7 @@ export default function AccountPage() {
 
   const openEdit = (p: Profile) => {
     setEditProfile(p)
+    setChildOnlyCreate(false)
     setProfileForm({ name: p.name, avatarUrl: p.avatarUrl ?? '', isChild: Boolean(p.isChild), parentalPin: '', maxAllowedRating: p.maxAllowedRating ?? 'PG13' })
     setProfileError(null)
     setShowProfileModal(true)
@@ -110,7 +116,16 @@ export default function AccountPage() {
 
   const openCreate = () => {
     setEditProfile(null)
+    setChildOnlyCreate(false)
     setProfileForm(EMPTY_PROFILE_FORM)
+    setProfileError(null)
+    setShowProfileModal(true)
+  }
+
+  const openCreateChild = () => {
+    setEditProfile(null)
+    setChildOnlyCreate(true)
+    setProfileForm({ ...EMPTY_PROFILE_FORM, name: 'Infantil', isChild: true })
     setProfileError(null)
     setShowProfileModal(true)
   }
@@ -228,25 +243,39 @@ export default function AccountPage() {
                         {p.isChild && <span className="profile-kids-badge" style={{ marginLeft: p.isDefault ? 'var(--sp-2)' : 0 }}>Infantil</span>}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
-                      <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Editar</button>
-                      {!p.isDefault && (
-                        <button className="btn btn-danger btn-sm" onClick={() => handleDeleteProfile(p)} disabled={deletingId === p.id}>
-                          {deletingId === p.id ? <Spinner size="sm" /> : 'Eliminar'}
-                        </button>
-                      )}
-                    </div>
+                    {canManageProfiles && (
+                      <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => openEdit(p)}>Editar</button>
+                        {!p.isDefault && (
+                          <button className="btn btn-danger btn-sm" onClick={() => handleDeleteProfile(p)} disabled={deletingId === p.id}>
+                            {deletingId === p.id ? <Spinner size="sm" /> : 'Eliminar'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
-                {canCreateProfile ? (
-                  <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={openCreate}>
-                    + Nuevo perfil
-                  </button>
-                ) : (
+                <div style={{ display: 'flex', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
+                  {canCreateRegularProfile && (
+                    <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={openCreate}>
+                      + Nuevo perfil
+                    </button>
+                  )}
+                  {canCreateChildProfile && (
+                    <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={openCreateChild}>
+                      + Perfil infantil
+                    </button>
+                  )}
+                </div>
+                {!canCreateRegularProfile && !canCreateChildProfile && canManageProfiles ? (
                   <p className="profile-limit-note account-profile-limit">
-                    Tu plan actual permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''}. Cambia de plan para crear más perfiles.
+                    Tu plan permite {maxProfiles} perfil{maxProfiles !== 1 ? 'es' : ''} regular{maxProfiles !== 1 ? 'es' : ''} y 1 perfil infantil.
                   </p>
-                )}
+                ) : !canManageProfiles ? (
+                  <p className="profile-limit-note account-profile-limit">
+                    Pídele a un adulto que administre los perfiles y el control parental.
+                  </p>
+                ) : null}
               </div>
             )}
           </div>
@@ -372,7 +401,7 @@ export default function AccountPage() {
       </div>
       <Footer />
 
-      <Modal open={showProfileModal} onClose={() => setShowProfileModal(false)} title={editProfile ? 'Editar perfil' : 'Nuevo perfil'}>
+      <Modal open={showProfileModal} onClose={() => setShowProfileModal(false)} title={editProfile ? 'Editar perfil' : childOnlyCreate ? 'Nuevo perfil infantil' : 'Nuevo perfil'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
           <div className="form-group">
             <label className="form-label">Nombre</label>
@@ -386,18 +415,14 @@ export default function AccountPage() {
               autoFocus
             />
           </div>
+          {(childOnlyCreate || editProfile?.isChild) && (
           <div className="parental-card">
-            <label className="toggle-row">
+            <div className="toggle-row">
               <span>
                 <strong>Control parental</strong>
-                <small>Convierte este perfil en infantil y limita lo que puede reproducir.</small>
+                <small>Restricciones por clasificación y PIN.</small>
               </span>
-              <input
-                type="checkbox"
-                checked={profileForm.isChild}
-                onChange={e => setProfileForm(f => ({ ...f, isChild: e.target.checked }))}
-              />
-            </label>
+            </div>
             {profileForm.isChild && (
               <div className="parental-grid">
                 <label className="form-group">
@@ -422,6 +447,7 @@ export default function AccountPage() {
               </div>
             )}
           </div>
+          )}
           <div className="form-group">
             <label className="form-label">URL de avatar (opcional)</label>
             <input

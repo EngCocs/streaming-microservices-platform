@@ -178,7 +178,7 @@ export default function BrowsePage() {
   for (const p of recent) {
     const content = recentContent.find(c => c.contentId === p.contentId)
     if (content && content.durationMinutes > 0) {
-      progressMap[p.contentId] = (p.minuteStopped / content.durationMinutes) * 100
+      progressMap[p.contentId] = (p.secondStopped / (content.durationMinutes * 60)) * 100
     }
   }
 
