@@ -23,6 +23,26 @@ output "db_private_ip" {
   value       = module.compute_db.private_ip
 }
 
+output "app_vm_name" {
+  description = "Compute Engine VM name for the Docker Compose application deployment."
+  value       = module.compute_app.name
+}
+
+output "app_vm_external_ip" {
+  description = "External IP of the Docker Compose application VM."
+  value       = module.compute_app.external_ip
+}
+
+output "app_vm_internal_ip" {
+  description = "Internal IP of the Docker Compose application VM."
+  value       = module.compute_app.internal_ip
+}
+
+output "db_vm_internal_ip" {
+  description = "Private IP of the external PostgreSQL VM."
+  value       = module.compute_db.private_ip
+}
+
 output "media_bucket_name" {
   description = "GCS media bucket name."
   value       = module.storage.media_bucket_name
@@ -46,4 +66,9 @@ output "gcs_service_account_email" {
 output "cicd_service_account_email" {
   description = "Service account intended for GitHub OIDC CI/CD."
   value       = module.service_accounts.cicd_service_account_email
+}
+
+output "app_service_account_email" {
+  description = "Service account used by the Docker Compose application VM."
+  value       = module.service_accounts.app_service_account_email
 }

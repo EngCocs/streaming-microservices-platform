@@ -93,10 +93,34 @@ variable "db_boot_disk_size_gb" {
   default     = 50
 }
 
+variable "app_vm_name" {
+  description = "Compute Engine VM name for the Docker Compose application deployment."
+  type        = string
+  default     = "quetxal-tv-app-vm"
+}
+
+variable "app_machine_type" {
+  description = "Machine type for the Docker Compose application VM."
+  type        = string
+  default     = "e2-standard-2"
+}
+
+variable "app_boot_disk_size_gb" {
+  description = "Boot disk size for the Docker Compose application VM."
+  type        = number
+  default     = 30
+}
+
 variable "db_allowed_cidrs" {
   description = "CIDR ranges allowed to reach PostgreSQL on the DB VM."
   type        = list(string)
   default     = ["10.10.0.0/20"]
+}
+
+variable "app_http_source_ranges" {
+  description = "CIDR ranges allowed to reach HTTP/HTTPS on the Docker Compose application VM."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
 }
 
 variable "media_bucket_name" {

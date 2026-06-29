@@ -18,6 +18,11 @@ resource "google_service_account" "db" {
   display_name = "Quetxal TV external database VM service account"
 }
 
+resource "google_service_account" "app" {
+  account_id   = "quetxal-tv-app"
+  display_name = "Quetxal TV Docker Compose app VM service account"
+}
+
 resource "google_project_iam_member" "gke_nodes_logging" {
   project = var.project_id
   role    = "roles/logging.logWriter"
@@ -28,6 +33,18 @@ resource "google_project_iam_member" "gke_nodes_metrics" {
   project = var.project_id
   role    = "roles/monitoring.metricWriter"
   member  = "serviceAccount:${google_service_account.gke_nodes.email}"
+}
+
+resource "google_project_iam_member" "app_logging" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.app.email}"
+}
+
+resource "google_project_iam_member" "app_metrics" {
+  project = var.project_id
+  role    = "roles/monitoring.metricWriter"
+  member  = "serviceAccount:${google_service_account.app.email}"
 }
 
 resource "google_project_iam_member" "cicd_container_developer" {

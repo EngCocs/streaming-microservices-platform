@@ -1,0 +1,32 @@
+## curl -I http://104.197.197.169
+curl.exe :   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+En línea: 2 Carácter: 67
++ ... '; $out += (curl.exe -I --connect-timeout 10 http://104.197.197.169 2 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  % Total    % ...  Time  Current:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+curl: (7) Failed to connect to 104.197.197.169 port 80 after 2621 ms: Could not connect to server
+
+## curl http://104.197.197.169/api/health
+curl.exe :   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+En línea: 2 Carácter: 205
++ ... '; $out += (curl.exe --connect-timeout 10 http://104.197.197.169/api/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  % Total    % ...  Time  Current:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+curl: (7) Failed to connect to 104.197.197.169 port 80 after 2452 ms: Could not connect to server
+

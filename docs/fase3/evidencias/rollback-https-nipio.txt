@@ -1,0 +1,36 @@
+Rollback HTTPS nip.io
+Fecha: 2026-06-29
+
+No ejecutar salvo error critico.
+
+1. Ingress
+   - Restaurar k8s/05-ingress.yaml a la version previa sin:
+     - cert-manager.io/issuer
+     - cert-manager.io/issue-temporary-certificate
+     - acme.cert-manager.io/http01-edit-in-place
+     - spec.tls
+     - regla host 8.232.127.115.nip.io
+   - Aplicar solo el Ingress:
+     kubectl apply -f k8s/05-ingress.yaml
+
+2. Frontend/gateway
+   - No se reconstruyeron imagenes por este cambio HTTPS.
+   - Si se necesita restaurar gateway al estado previo del companion deploy:
+     kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629 -n quetxal-tv-prod
+     kubectl set image deployment/gateway-watch-party gateway=ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629 -n quetxal-tv-prod
+     kubectl rollout status deployment/gateway -n quetxal-tv-prod
+     kubectl rollout status deployment/gateway-watch-party -n quetxal-tv-prod
+
+3. cert-manager
+   - No desinstalar cert-manager salvo instruccion explicita.
+   - Los Issuer namespaced pueden quedar inactivos si el Ingress deja de referenciarlos.
+
+4. GCS CORS
+   - Mantener CORS amplio no es critico para rollback.
+   - Si se requiere revertir, quitar el origin https://8.232.127.115.nip.io y aplicar:
+     gcloud storage buckets update gs://quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73 --cors-file=infra/gcp/gcs-cors.json
+
+Notas:
+- No se debe borrar namespace, deployments, PVCs, buckets, cluster ni VM.
+- No ejecutar terraform destroy.
+- No ejecutar gcloud delete.

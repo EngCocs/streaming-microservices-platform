@@ -1,0 +1,24 @@
+﻿Name:             quetxal-ingress
+Labels:           <none>
+Namespace:        quetxal-tv-prod
+Address:          8.232.127.115
+Ingress Class:    <none>
+Default backend:  <default>
+Rules:
+  Host        Path  Backends
+  ----        ----  --------
+  *           
+              /api           frontend:80 (10.44.2.45:80,10.44.1.29:80)
+              /docs          gateway:3000 (10.44.2.44:3000)
+              /watch-party   gateway-watch-party:3000 (10.44.1.28:3000)
+              /              frontend:80 (10.44.2.45:80,10.44.1.29:80)
+Annotations:  ingress.kubernetes.io/backends:
+                {"k8s1-6620f53d-kube-system-default-http-backend-80-d8739018":"HEALTHY","k8s1-6620f53d-quetxal-tv-prod-frontend-80-9c7c52f8":"HEALTHY","k8...
+              ingress.kubernetes.io/forwarding-rule: k8s2-fr-snyiv21v-quetxal-tv-prod-quetxal-ingress-z54p5dqa
+              ingress.kubernetes.io/target-proxy: k8s2-tp-snyiv21v-quetxal-tv-prod-quetxal-ingress-z54p5dqa
+              ingress.kubernetes.io/url-map: k8s2-um-snyiv21v-quetxal-tv-prod-quetxal-ingress-z54p5dqa
+              kubernetes.io/ingress.class: gce
+Events:
+  Type    Reason  Age                    From                     Message
+  ----    ------  ----                   ----                     -------
+  Normal  Sync    81s (x436 over 2d23h)  loadbalancer-controller  Scheduled for sync
