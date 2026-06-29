@@ -127,6 +127,7 @@ export default function WatchPage() {
   const secondsPlayedRef = useRef(0)
   const parentalPinRef = useRef<string | undefined>(undefined)
   const autoStartRef = useRef(false)
+  const autoJoinRoomRef = useRef('')
 
   const catalogDurationMinutes = Number(detail?.durationMinutes ?? 0)
   const catalogDurationSeconds = Number.isFinite(catalogDurationMinutes) && catalogDurationMinutes > 0
@@ -389,9 +390,9 @@ export default function WatchPage() {
   }, [connectWatchParty, contentId, sendWatchPartyEvent])
 
   const joinWatchPartyRoom = useCallback(() => {
-    const roomId = watchPartyJoinCode.trim().toUpperCase()
+    const roomId = extractWatchPartyRoomCode(watchPartyJoinCode)
     if (!roomId) {
-      setWatchPartyMessage('Ingresa un código de sala.')
+      setWatchPartyMessage('Ingresa un codigo de sala valido.')
       return
     }
     const socket = connectWatchParty()
@@ -399,6 +400,23 @@ export default function WatchPage() {
     if (socket?.readyState === WebSocket.OPEN) join()
     else socket?.addEventListener('open', join, { once: true })
   }, [connectWatchParty, sendWatchPartyEvent, watchPartyJoinCode])
+
+  useEffect(() => {
+    const roomFromUrl = extractWatchPartyRoomCode(
+      searchParams.get('watchPartyRoom') ??
+      searchParams.get('roomId') ??
+      searchParams.get('room') ??
+      '',
+    )
+    if (!roomFromUrl || autoJoinRoomRef.current === roomFromUrl) return
+    autoJoinRoomRef.current = roomFromUrl
+    setWatchPartyJoinCode(roomFromUrl)
+
+    const socket = connectWatchParty()
+    const join = () => sendWatchPartyEvent({ event: 'room:join', roomId: roomFromUrl })
+    if (socket?.readyState === WebSocket.OPEN) join()
+    else socket?.addEventListener('open', join, { once: true })
+  }, [searchParams, connectWatchParty, sendWatchPartyEvent])
 
   /** Envía un mensaje de chat a todos los participantes de la sala activa. */
   const sendChatMessage = useCallback((text: string) => {
@@ -824,10 +842,10 @@ export default function WatchPage() {
               <input
                 style={styles.watchPartyInput}
                 value={watchPartyJoinCode}
-                onChange={event => setWatchPartyJoinCode(event.target.value.toUpperCase())}
-                placeholder="Código"
-                maxLength={12}
-                aria-label="Código de sala Watch Party"
+                onChange={event => setWatchPartyJoinCode(event.target.value)}
+                placeholder="Codigo o URL"
+                maxLength={256}
+                aria-label="Codigo o URL de sala Watch Party"
               />
               <button style={styles.watchPartyButton} type="button" onClick={joinWatchPartyRoom}>Unirse</button>
               <button style={styles.iconControl} type="button" onClick={() => void document.documentElement.requestFullscreen?.()} aria-label="Pantalla completa"><FullscreenIcon /></button>
@@ -842,8 +860,8 @@ export default function WatchPage() {
                 onClick={async (e) => {
                   e.stopPropagation()
                   try {
-                    await navigator.clipboard.writeText(watchPartyRoomId)
-                    setWatchPartyMessage('¡Código de sala copiado!')
+                    await navigator.clipboard.writeText(buildWatchPartyInviteUrl(watchPartyRoomId))
+                    setWatchPartyMessage('Enlace de sala copiado.')
                     setTimeout(() => setWatchPartyMessage(null), 2000)
                   } catch (err) {
                     console.error(err)
@@ -935,6 +953,34 @@ function watchPartyUrl(): string {
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.host}/watch-party`
+}
+
+function extractWatchPartyRoomCode(value?: string | null): string {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+
+  try {
+    const parsed = new URL(raw)
+    const fromQuery =
+      parsed.searchParams.get('watchPartyRoom') ??
+      parsed.searchParams.get('roomId') ??
+      parsed.searchParams.get('room') ??
+      parsed.searchParams.get('code')
+    if (fromQuery?.trim()) return fromQuery.trim().toUpperCase()
+  } catch {
+    // Plain room code or copied label.
+  }
+
+  const queryLike = raw.match(/[?&](?:watchPartyRoom|roomId|room|code)=([^&]+)/i)
+  if (queryLike?.[1]) return decodeURIComponent(queryLike[1]).trim().toUpperCase()
+
+  return raw.match(/[A-Z0-9]{8}/i)?.[0]?.toUpperCase() ?? ''
+}
+
+function buildWatchPartyInviteUrl(roomId: string): string {
+  const url = new URL(window.location.href)
+  url.searchParams.set('watchPartyRoom', roomId)
+  return url.toString()
 }
 
 function formatTime(seconds: number): string {

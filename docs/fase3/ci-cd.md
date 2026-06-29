@@ -55,3 +55,15 @@ Los comandos anteriores modifican repositorio, registry o cluster. Solo ejecutar
 - `cd-release-gke.yml` legacy usa `GCP_SA_KEY`, incompatible con la politica de no crear keys.
 - `cd-develop.yml` usa SSH y `latest`; rollback es limitado.
 - Smoke tests actuales cubren rutas criticas, no pruebas E2E completas.
+
+## Preparacion pendiente para CI/CD GKE
+
+Estado previo listo despues del fix funcional del 2026-06-28:
+
+- Construir solo servicios con cambios detectados por paths: `auth-service`, `gateway`, `frontend`, `playback-service`, `notification-service` si cambia su carpeta.
+- Generar tag fijo desde SHA corto y fecha, por ejemplo `fase3-<sha>-<yyyymmdd>`, sin usar `latest` como tag principal.
+- Ejecutar migraciones idempotentes antes del rollout. Para playback existe `playback_notification_service/service_playback/backend/migrations/001_add_second_stopped_to_playback_history.sql`; debe aplicarse en PostgreSQL externo, no en DBs internas de Kubernetes.
+- Orden sugerido: tests/build, docker build, docker push, migraciones DB, `kubectl set image`, `kubectl rollout status`, smoke basico, smoke funcional.
+- Rollback: usar las imagenes actuales del deployment antes de `set image` y generar comandos equivalentes a `docs/fase3/evidencias/rollback-commands-before-functional-fix.txt`.
+- Secrets necesarios: acceso a GHCR, credenciales/OIDC de GCP para GKE, acceso seguro a PostgreSQL externo para migraciones, namespace `quetxal-tv-prod`, cluster `quetxal-tv-release`, project `project-4b24b3bf-1e2c-41b8-b73`.
+- Smoke post-deploy: `scripts/smoke-tests.cmd` y `scripts/smoke-functional-watch-party.cmd`; no guardar tokens generados por pruebas.

@@ -8,6 +8,8 @@ import {
   deleteDownload,
   getAllDownloads,
   getDownloadMetadata,
+  canUseEncryptedOfflineDownloads,
+  encryptedOfflineUnavailableMessage,
   type DownloadMetadata,
 } from '../utils/cryptoDb'
 
@@ -53,6 +55,10 @@ export function useVideoDownload() {
     setDownloadError(null)
 
     try {
+      if (!canUseEncryptedOfflineDownloads()) {
+        throw new Error(encryptedOfflineUnavailableMessage())
+      }
+
       // 1. Get download URL from API
       const { downloadUrl } = await authorizeDownload(contentId)
       if (!downloadUrl) {
@@ -122,7 +128,7 @@ export function useVideoDownload() {
       }
 
       // 5. Export key to JWK and save metadata in IndexedDB
-      const jwkKey = await crypto.subtle.exportKey('jwk', key)
+      const jwkKey = await globalThis.crypto.subtle.exportKey('jwk', key)
       await saveDownloadMetadata({
         contentId,
         title,

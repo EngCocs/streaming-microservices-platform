@@ -1,0 +1,2 @@
+[offline] secure-context guard and controlled message present
+RESULT=PASS

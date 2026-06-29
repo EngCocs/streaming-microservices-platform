@@ -41,7 +41,8 @@ export function openDb(): Promise<IDBDatabase> {
 
 /** Generates a symmetric 256-bit AES-GCM key */
 export async function generateEncryptionKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey(
+  const subtle = getRequiredSubtleCrypto()
+  return subtle.generateKey(
     { name: 'AES-GCM', length: 256 },
     true, // extractable
     ['encrypt', 'decrypt']
@@ -50,8 +51,9 @@ export async function generateEncryptionKey(): Promise<CryptoKey> {
 
 /** Encrypts a chunk of data with AES-GCM */
 export async function encryptChunk(key: CryptoKey, arrayBuffer: ArrayBuffer): Promise<{ encryptedData: ArrayBuffer; iv: Uint8Array }> {
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const encryptedData = await crypto.subtle.encrypt(
+  const subtle = getRequiredSubtleCrypto()
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const encryptedData = await subtle.encrypt(
     { name: 'AES-GCM', iv: iv as any },
     key,
     arrayBuffer
@@ -61,7 +63,8 @@ export async function encryptChunk(key: CryptoKey, arrayBuffer: ArrayBuffer): Pr
 
 /** Decrypts a chunk of data with AES-GCM */
 export async function decryptChunk(key: CryptoKey, encryptedData: ArrayBuffer, iv: Uint8Array): Promise<ArrayBuffer> {
-  return crypto.subtle.decrypt(
+  const subtle = getRequiredSubtleCrypto()
+  return subtle.decrypt(
     { name: 'AES-GCM', iv: iv as any },
     key,
     encryptedData
@@ -70,13 +73,34 @@ export async function decryptChunk(key: CryptoKey, encryptedData: ArrayBuffer, i
 
 /** Import CryptoKey from JSON Web Key format */
 export async function importKey(jwk: JsonWebKey): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
+  const subtle = getRequiredSubtleCrypto()
+  return subtle.importKey(
     'jwk',
     jwk,
     { name: 'AES-GCM' },
     true,
     ['encrypt', 'decrypt']
   )
+}
+
+export function canUseEncryptedOfflineDownloads(): boolean {
+  return Boolean(
+    globalThis.isSecureContext &&
+    globalThis.crypto &&
+    globalThis.crypto.subtle &&
+    globalThis.crypto.getRandomValues,
+  )
+}
+
+export function encryptedOfflineUnavailableMessage(): string {
+  return 'La descarga offline cifrada requiere HTTPS o localhost. En este despliegue HTTP la descarga offline esta deshabilitada.'
+}
+
+function getRequiredSubtleCrypto(): SubtleCrypto {
+  if (!canUseEncryptedOfflineDownloads()) {
+    throw new Error(encryptedOfflineUnavailableMessage())
+  }
+  return globalThis.crypto.subtle
 }
 
 // ─── IndexedDB Operations ─────────────────────────────────────────────────────

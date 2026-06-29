@@ -101,28 +101,58 @@ export class PlaybackService implements OnModuleInit {
   }
 
   private async applySecondStoppedSchema(): Promise<void> {
-    await this.pool.query(`
-      ALTER TABLE playback_history
-        ADD COLUMN IF NOT EXISTS second_stopped INT NOT NULL DEFAULT 0;
+    if (await this.hasSecondStoppedSchema()) return;
 
-      UPDATE playback_history
-      SET second_stopped = minute_stopped * 60
-      WHERE second_stopped = 0 AND minute_stopped > 0;
+    try {
+      await this.pool.query(`
+        ALTER TABLE playback_history
+          ADD COLUMN IF NOT EXISTS second_stopped INT NOT NULL DEFAULT 0;
 
-      DROP VIEW IF EXISTS v_continue_watching;
+        UPDATE playback_history
+        SET second_stopped = minute_stopped * 60
+        WHERE second_stopped = 0 AND minute_stopped > 0;
 
-      CREATE OR REPLACE VIEW v_continue_watching AS
-      SELECT
-        profile_id,
-        content_id,
-        content_type,
-        season,
-        episode,
-        minute_stopped,
-        second_stopped,
-        updated_at
-      FROM playback_history
-      WHERE second_stopped > 0 OR minute_stopped > 0;
-    `);
+        DROP VIEW IF EXISTS v_continue_watching;
+
+        CREATE OR REPLACE VIEW v_continue_watching AS
+        SELECT
+          profile_id,
+          content_id,
+          content_type,
+          season,
+          episode,
+          minute_stopped,
+          second_stopped,
+          updated_at
+        FROM playback_history
+        WHERE second_stopped > 0 OR minute_stopped > 0;
+      `);
+    } catch (error) {
+      if ((error as { code?: string }).code === '42501' && await this.hasSecondStoppedSchema()) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  private async hasSecondStoppedSchema(): Promise<boolean> {
+    const result = await this.pool.query(
+      `SELECT
+         EXISTS (
+           SELECT 1
+           FROM information_schema.columns
+           WHERE table_schema = 'public'
+             AND table_name = 'playback_history'
+             AND column_name = 'second_stopped'
+         ) AS has_column,
+         EXISTS (
+           SELECT 1
+           FROM information_schema.columns
+           WHERE table_schema = 'public'
+             AND table_name = 'v_continue_watching'
+             AND column_name = 'second_stopped'
+         ) AS has_view_column`,
+    );
+    return Boolean(result.rows[0]?.has_column && result.rows[0]?.has_view_column);
   }
 }

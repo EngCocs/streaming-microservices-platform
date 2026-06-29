@@ -160,6 +160,7 @@ export class WatchPartyService {
       createdAt: Date.now(),
     };
     this.rooms.set(roomId, room);
+    this.logger.log(`Watch Party room created roomId=${roomId} creator=${client.user.accountId} plan=${client.user.plan} contentId=${room.contentId}`);
 
     client.send({
       event: 'room:created',
@@ -175,6 +176,7 @@ export class WatchPartyService {
     if (!room) return;
 
     room.participants.set(client.id, client);
+    this.logger.log(`Watch Party room joined roomId=${room.id} user=${client.user.accountId} plan=${client.user.plan} participants=${room.participants.size}`);
     this.broadcast(room, {
       event: 'room:joined',
       roomId: room.id,
@@ -212,9 +214,10 @@ export class WatchPartyService {
   }
 
   private requiredRoom(client: WatchPartyClient, roomId?: string): WatchPartyRoom | null {
-    const normalized = roomId?.trim().toUpperCase();
+    const normalized = this.normalizeRoomId(roomId);
     const room = normalized ? this.rooms.get(normalized) : undefined;
     if (!room) {
+      this.logger.warn(`Watch Party room not found requested=${this.safeLogValue(roomId)} normalized=${normalized ?? ''} user=${client.user.accountId} plan=${client.user.plan} available=${Array.from(this.rooms.keys()).join(',') || 'none'}`);
       client.send({ event: 'error', code: 'ROOM_NOT_FOUND', message: 'Watch Party room not found' });
       return null;
     }
@@ -271,6 +274,7 @@ export class WatchPartyService {
       message: text,
       timestamp: Date.now(),
     });
+    this.logger.log(`Watch Party chat roomId=${room.id} user=${client.user.accountId}`);
   }
 
   /** Extrae el nombre de usuario a partir del email (parte antes del @). */
@@ -339,5 +343,32 @@ export class WatchPartyService {
     if (normalized === 'STANDARD' || normalized === 'ESTANDAR') return 'STANDARD';
     if (normalized === 'PREMIUM') return 'PREMIUM';
     return null;
+  }
+
+  private normalizeRoomId(value?: string): string | null {
+    const raw = String(value ?? '').trim();
+    if (!raw) return null;
+
+    try {
+      const parsed = new URL(raw);
+      const fromQuery =
+        parsed.searchParams.get('watchPartyRoom') ??
+        parsed.searchParams.get('roomId') ??
+        parsed.searchParams.get('room') ??
+        parsed.searchParams.get('code');
+      if (fromQuery?.trim()) return fromQuery.trim().toUpperCase();
+    } catch {
+      // Not a full URL; treat it as a code or pasted label below.
+    }
+
+    const queryLike = raw.match(/[?&](?:watchPartyRoom|roomId|room|code)=([^&]+)/i);
+    if (queryLike?.[1]) return decodeURIComponent(queryLike[1]).trim().toUpperCase();
+
+    const code = raw.match(/[A-Z0-9]{8}/i)?.[0];
+    return code ? code.toUpperCase() : raw.toUpperCase();
+  }
+
+  private safeLogValue(value?: string): string {
+    return String(value ?? '').replace(/[A-Za-z0-9_-]{24,}/g, '<redacted>').slice(0, 160);
   }
 }

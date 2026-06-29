@@ -99,6 +99,23 @@ describe('WatchPartyService', () => {
     expect(standard.sent).toContainEqual(expect.objectContaining({ event: 'room:joined', roomId }));
   });
 
+  it('lets guests join with an invitation URL or copied room label', () => {
+    const { service } = createService();
+    const premium = client('creator', '1', 'PREMIUM');
+    const standard = client('guest', '2', 'STANDARD');
+    const basic = client('guest-2', '3', 'BASIC');
+
+    service.processMessage(premium, { event: 'room:create', contentId: 'movie-1' });
+    const roomId = premium.sent.find((payload) => payload.event === 'room:created')?.roomId as string;
+
+    service.processMessage(standard, { event: 'room:join', roomId: `http://8.232.127.115/watch/movie-1?watchPartyRoom=${roomId}` });
+    service.processMessage(basic, { event: 'room:join', roomId: `Watch Party: ${roomId}` });
+
+    expect(service.getRoom(roomId)?.participants.size).toBe(3);
+    expect(standard.sent).toContainEqual(expect.objectContaining({ event: 'room:joined', roomId }));
+    expect(basic.sent).toContainEqual(expect.objectContaining({ event: 'room:joined', roomId }));
+  });
+
   it('allows only the Premium room creator to control playback', () => {
     const { service } = createService();
     const premium = client('creator', '1', 'PREMIUM');

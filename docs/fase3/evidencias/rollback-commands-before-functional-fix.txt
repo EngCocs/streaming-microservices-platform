@@ -1,0 +1,12 @@
+kubectl set image deployment/auth-service auth-service=ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/catalog-rating-service catalog-rating-service=ghcr.io/dangal159/quetzal-tv/catalog-rating-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/db-server postgres=postgres:15-alpine -n quetxal-tv-prod
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix1 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/notification-db postgres=postgres:15-alpine -n quetxal-tv-prod
+kubectl set image deployment/notification-service notification-service=ghcr.io/dangal159/quetzal-tv/notification-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/playback-db postgres=postgres:15-alpine -n quetxal-tv-prod
+kubectl set image deployment/playback-service playback-service=ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod
+kubectl set image deployment/redis redis=redis:7-alpine -n quetxal-tv-prod
+kubectl set image deployment/subscription-db postgres=postgres:15-alpine -n quetxal-tv-prod
+kubectl set image deployment/subscription-service subscription-service=ghcr.io/dangal159/quetzal-tv/subscription-service:fase3-ba57ae4-20260628 -n quetxal-tv-prod

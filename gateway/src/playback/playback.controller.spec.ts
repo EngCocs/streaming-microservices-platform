@@ -90,6 +90,28 @@ describe('PlaybackController parental control', () => {
     }));
   });
 
+  it('uses profileId from JWT when resume request has no profile header or query', async () => {
+    const getResumePoint = jest.fn().mockReturnValue(of({ secondStopped: 0 }));
+    controller = new PlaybackController(
+      { getService: jest.fn().mockReturnValue({ saveProgress, getResumePoint }) } as never,
+      { getService: jest.fn().mockReturnValue({ getContentDetail }) } as never,
+      { getService: jest.fn().mockReturnValue({ getProfileRestrictions, validateParentalPin }) } as never,
+    );
+    controller.onModuleInit();
+
+    await controller.getResume(
+      '44444444-4444-4444-4444-444444444401',
+      {},
+      {},
+      { user: { accountId: '1', profileId: '9' }, headers: {} },
+    );
+
+    expect(getResumePoint).toHaveBeenCalledWith({
+      profileId: 9,
+      contentId: '44444444-4444-4444-4444-444444444401',
+    });
+  });
+
   it('skips PIN validation when content rating is allowed', async () => {
     getContentDetail.mockReturnValue(of({ ageRating: 'ALL' }));
 

@@ -77,4 +77,32 @@ describe('AuthController profile parental gates', () => {
     });
     expect(selectProfile).toHaveBeenCalledWith({ accountId: '1', profileId: '2' });
   });
+
+  it('refreshes with an empty body and refresh token cookie', async () => {
+    const refreshToken = jest.fn().mockReturnValue(of({
+      accessToken: 'new-access-token',
+      refreshToken: 'new-refresh-token',
+      refreshTokenExpiresAt: Date.now() + 60000,
+    }));
+    (controller as unknown as {
+      authService: Record<string, unknown>;
+    }).authService = { refreshToken };
+
+    const res = { cookie: jest.fn() };
+    const result = await controller.refresh(undefined, {
+      ip: '127.0.0.1',
+      headers: {
+        cookie: 'refresh_token=old-refresh-token',
+        'user-agent': 'jest',
+      },
+    }, res as never);
+
+    expect(result.accessToken).toBe('new-access-token');
+    expect(refreshToken).toHaveBeenCalledWith({
+      refreshToken: 'old-refresh-token',
+      ipAddress: '127.0.0.1',
+      userAgent: 'jest',
+    });
+    expect(res.cookie).toHaveBeenCalledWith('refresh_token', 'new-refresh-token', expect.any(Object));
+  });
 });
