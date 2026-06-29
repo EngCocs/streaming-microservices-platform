@@ -88,9 +88,7 @@ export class CatalogController {
     return `https://storage.googleapis.com/${bucketName}/${fileName}`;
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get('catalog')
-  @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Listar catalogo' })
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'pageSize', required: false, example: 20 })
@@ -102,9 +100,7 @@ export class CatalogController {
     }));
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get('catalog/search')
-  @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Buscar contenido por texto/filtros' })
   @ApiQuery({ name: 'q', required: false, example: 'matrix' })
   @ApiQuery({ name: 'category', required: false, example: 'Peliculas' })

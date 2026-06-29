@@ -119,7 +119,11 @@ export class PlaybackController {
   }
 
   private profileId(req: any, body: any, query?: any): number {
-    const value = body?.profileId ?? body?.profile_id ?? query?.profileId ?? query?.profile_id ?? req.headers['x-profile-id'];
+    const value =
+      body?.profileId ?? body?.profile_id ??
+      query?.profileId ?? query?.profile_id ??
+      req.headers['x-profile-id'] ??
+      req.user?.profileId ?? req.user?.profile_id;
     const profileId = Number(value);
     if (!Number.isInteger(profileId) || profileId <= 0) {
       throw new BadRequestException('profileId must be a positive integer');

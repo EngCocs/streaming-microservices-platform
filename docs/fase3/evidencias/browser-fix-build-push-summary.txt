@@ -1,0 +1,13 @@
+Browser functional fix build/push summary
+Tag timeline:
+- frontend: fase3-ba57ae4-20260628-fix4
+- gateway: fase3-ba57ae4-20260628-fix4 initial browser fix
+- gateway: fase3-ba57ae4-20260628-fix5 refresh empty-body/cookie fix
+
+Local image IDs verified:
+- frontend fix4: sha256:3acf172f4a42c54a692ee82813899d3a99fe77c3129f11e695436d3a7c51cf03
+- gateway fix4: sha256:49411307a137083a41c4c0b631d7af143379fafeb852c069d839e88b49cdb52b
+- gateway fix5: sha256:97d57a0799ab94b97e3c61261102b04d53de9ba81efe5d1e42582f10dd304cc6
+
+Pushes completed successfully to GHCR for all images above.
+No catalog, subscription, notification, auth-service, or playback-service image was rebuilt in this browser-fix pass.

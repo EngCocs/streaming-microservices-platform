@@ -1,0 +1,2 @@
+[auth] refresh with in-memory cookie HTTP_STATUS=201
+RESULT=PASS

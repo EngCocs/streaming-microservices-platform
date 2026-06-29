@@ -1,0 +1,157 @@
+Branch deploy endpoint checks 
+=== / === 
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   832  100   832    0     0   4826      0 --:--:-- --:--:-- --:--:--  4837
+HTTP/1.1 200 OK
+Server: nginx/1.31.2
+Date: Mon, 29 Jun 2026 04:55:17 GMT
+Content-Type: text/html
+Content-Length: 832
+Last-Modified: Mon, 29 Jun 2026 02:51:29 GMT
+ETag: "6a41ddb1-340"
+Accept-Ranges: bytes
+Via: 1.1 google
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Quetzal TV — El cine de Guatemala, a tu manera." />
+    <title>Quetzal TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-BtZty30K.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DOt4lzaY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+ 
+=== /health === 
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   832  100   832    0     0   4745      0 --:--:-- --:--:-- --:--:--  4754
+HTTP/1.1 200 OK
+Server: nginx/1.31.2
+Date: Mon, 29 Jun 2026 04:55:18 GMT
+Content-Type: text/html
+Content-Length: 832
+Last-Modified: Mon, 29 Jun 2026 02:51:29 GMT
+ETag: "6a41ddb1-340"
+Accept-Ranges: bytes
+Via: 1.1 google
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Quetzal TV — El cine de Guatemala, a tu manera." />
+    <title>Quetzal TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-BtZty30K.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DOt4lzaY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+ 
+=== /api/catalog === 
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  3053  100  3053    0     0   9407      0 --:--:-- --:--:-- --:--:--  9393
+HTTP/1.1 200 OK
+Server: nginx/1.31.2
+Date: Mon, 29 Jun 2026 04:55:18 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 3053
+Cross-Origin-Opener-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+Vary: Origin
+Access-Control-Allow-Credentials: true
+ETag: W/"bed-cS588pXB5DFbtDRIM964hb9b2ZA"
+Via: 1.1 google
+
+{"items":[{"contentId":"9da453c6-81f4-421b-aa75-39fe90b14457","title":"asdasdasd","slug":"asdasdasd","description":"qasdasdqaq","contentType":1,"releaseYear":2026,"durationMinutes":10,"ageRating":"pg-13","posterUrl":"https://storage.googleapis.com/quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73/covers/1781789777492-thumb-1920-355315.jpg","categories":["familia"],"genres":["drama"]},{"contentId":"44444444-4444-4444-4444-444444444405","title":"Barrio Central","slug":"barrio-central","description":"Serie dramatica sobre una comunidad que cambia con cada temporada.","contentType":2,"releaseYear":2023,"ageRating":"PG-13","posterUrl":"https://picsum.photos/seed/barrio-central/600/900","categories":["Originales"],"genres":["Drama"],"recommendationPercentage":100},{"contentId":"46501b83-4e2c-473d-a7b1-7449f8c872a3","title":"Calificacion","slug":"calificacion","description":"asdfg","contentType":1,"releaseYear":2000,"durationMinutes":123,"ageRating":"PG-13","posterUrl":"https://storage.googleapis.com/quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73/covers/1781908768692-factura.png","categories":["Familia"],"genres":["Drama"]},{"contentId":"44444444-4444-4444-4444-444444444402","title":"Ciudad de Niebla","slug":"ciudad-de-niebla","description":"Drama urbano sobre memoria, comunidad y segundas oportunidades.","contentType":1,"releaseYear":2023,"durationMinutes":118,"ageRating":"PG-13","posterUrl":"https://picsum.photos/seed/ciudad-niebla/600/900","categories":["Destacados"],"genres":["Drama"]},{"contentId":"44444444-4444-4444-4444-444444444404","title":"Cronicas del Lago","slug":"cronicas-del-lago","description":"Serie documental sobre historias alrededor de un lago ancestral.","contentType":2,"releaseYear":2024,"ageRating":"PG","posterUrl":"https://picsum.photos/seed/cronicas-lago/600/900","categories":["Originales"],"genres":["Documental"]},{"contentId":"44444444-4444-4444-4444-444444444401","title":"El Sendero del Quetzal","slug":"el-sendero-del-quetzal","description":"Una aventura familiar por las montanas guatemaltecas.","contentType":1,"releaseYear":2024,"durationMinutes":104,"ageRating":"PG","posterUrl":"https://picsum.photos/seed/sendero-quetzal/600/900","categories":["Destacados","Familia"],"genres":["Aventura"],"recommendationPercentage":100},{"contentId":"dd1b276c-b900-470d-b26a-79e1cd7f24aa","title":"panda cat","slug":"panda-cat","contentType":1,"releaseYear":2026,"durationMinutes":65,"ageRating":"PG-13","posterUrl":"https://storage.googleapis.com/quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73/covers/1781796716508-2_1-UML-Alto-Nivel.png","categories":["Gatos"],"genres":["Diversion"]},{"contentId":"44444444-4444-4444-4444-444444444403","title":"Risas de Mercado","slug":"risas-de-mercado","description":"Comedia sobre vendedores que intentan salvar su mercado local.","contentType":1,"releaseYear":2022,"durationMinutes":92,"ageRating":"PG","posterUrl":"https://picsum.photos/seed/risas-mercado/600/900","categories":["Familia"],"genres":["Comedia"]}],"page":1,"pageSize":40,"totalItems":8,"totalPages":1} 
+=== /cities === 
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   832  100   832    0     0   4068      0 --:--:-- --:--:-- --:--:--  4078
+HTTP/1.1 200 OK
+Server: nginx/1.31.2
+Date: Mon, 29 Jun 2026 04:55:18 GMT
+Content-Type: text/html
+Content-Length: 832
+Last-Modified: Mon, 29 Jun 2026 02:51:29 GMT
+ETag: "6a41ddb1-340"
+Accept-Ranges: bytes
+Via: 1.1 google
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Quetzal TV — El cine de Guatemala, a tu manera." />
+    <title>Quetzal TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-BtZty30K.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DOt4lzaY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+ 
+=== /billboard === 
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   832  100   832    0     0   4758      0 --:--:-- --:--:-- --:--:--  4781
+HTTP/1.1 200 OK
+Server: nginx/1.31.2
+Date: Mon, 29 Jun 2026 04:55:19 GMT
+Content-Type: text/html
+Content-Length: 832
+Last-Modified: Mon, 29 Jun 2026 02:51:29 GMT
+ETag: "6a41ddb1-340"
+Accept-Ranges: bytes
+Via: 1.1 google
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Quetzal TV — El cine de Guatemala, a tu manera." />
+    <title>Quetzal TV</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-BtZty30K.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DOt4lzaY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

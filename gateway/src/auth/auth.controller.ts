@@ -65,7 +65,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
 
     // Encolar correo de registro en segundo plano (fire-and-forget)
     if (result && result.account) {
@@ -95,7 +95,7 @@ export class AuthController {
       userAgent: req.headers['user-agent'] ?? '',
       deviceInfo: body.deviceInfo ?? req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -123,7 +123,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -135,13 +135,13 @@ export class AuthController {
     schema: { example: { refreshToken: 'opcional-si-viene-en-cookie' } },
   })
   async refresh(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = body.refreshToken ?? req.cookies?.[this.cookieName()];
+    const refreshToken = body?.refreshToken ?? this.refreshTokenFromCookies(req);
     const result = await callGrpc(this.authService.refreshToken({
       refreshToken,
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -153,7 +153,7 @@ export class AuthController {
     schema: { example: { refreshToken: 'opcional-si-viene-en-cookie' } },
   })
   async logout(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = body.refreshToken ?? req.cookies?.[this.cookieName()];
+    const refreshToken = body?.refreshToken ?? this.refreshTokenFromCookies(req);
     const result = await callGrpc(this.authService.logout({ refreshToken }));
     res.clearCookie(this.cookieName());
     return result;
@@ -324,17 +324,39 @@ export class AuthController {
     return callGrpc(this.authService.changePassword({ accountId: req.user.accountId, ...body }));
   }
 
-  private setRefreshCookie(res: Response, refreshToken?: string) {
+  private setRefreshCookie(res: Response, refreshToken?: string, refreshTokenExpiresAt?: number | string) {
     if (!refreshToken) return;
+    const expiresAt = Number(refreshTokenExpiresAt);
+    const expires = Number.isFinite(expiresAt) && expiresAt > Date.now()
+      ? new Date(expiresAt)
+      : undefined;
     res.cookie(this.cookieName(), refreshToken, {
       httpOnly: true,
       secure: process.env.COOKIE_SECURE === 'true',
       sameSite: (process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none') ?? 'lax',
       path: '/',
+      ...(expires ? { expires, maxAge: Math.max(0, expires.getTime() - Date.now()) } : {}),
     });
   }
 
   private cookieName() {
     return process.env.COOKIE_NAME ?? 'refresh_token';
+  }
+
+  private refreshTokenFromCookies(req: any): string | undefined {
+    const cookieName = this.cookieName();
+    const parsedCookie = req.cookies?.[cookieName];
+    if (parsedCookie) return parsedCookie;
+
+    const rawCookie = req.headers?.cookie;
+    if (!rawCookie) return undefined;
+    const cookies = String(rawCookie).split(';');
+    for (const cookie of cookies) {
+      const [name, ...valueParts] = cookie.trim().split('=');
+      if (name === cookieName) {
+        return decodeURIComponent(valueParts.join('='));
+      }
+    }
+    return undefined;
   }
 }

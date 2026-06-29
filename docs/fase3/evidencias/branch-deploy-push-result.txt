@@ -1,0 +1,202 @@
+Branch deploy push result - tag branch-d132981-20260629
+=== frontend push branch-d132981-20260629 === 
+The push refers to repository [ghcr.io/dangal159/quetzal-tv/frontend]
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Waiting
+30332bb41777: Waiting
+88138b7a172f: Waiting
+e6f31ffc071e: Waiting
+c16defe09b2f: Waiting
+5b429a43b8df: Waiting
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+ce42635eeddd: Layer already exists
+30332bb41777: Waiting
+967885d218c5: Waiting
+01bf363d61e6: Waiting
+c75b9c33e8b0: Waiting
+5b429a43b8df: Layer already exists
+0f7bdae60964: Waiting
+ab1fd9049751: Waiting
+30332bb41777: Waiting
+967885d218c5: Layer already exists
+01bf363d61e6: Layer already exists
+c75b9c33e8b0: Waiting
+88138b7a172f: Layer already exists
+e6f31ffc071e: Waiting
+c16defe09b2f: Layer already exists
+0f7bdae60964: Layer already exists
+ab1fd9049751: Layer already exists
+30332bb41777: Waiting
+c75b9c33e8b0: Layer already exists
+e6f31ffc071e: Layer already exists
+30332bb41777: Pushed
+branch-d132981-20260629: digest: sha256:1c0870e64ff7852592939fc5ee72ba4d80ca11a45cd9fa4ba90c24454c4c3c82 size: 856
+=== gateway push branch-d132981-20260629 === 
+The push refers to repository [ghcr.io/dangal159/quetzal-tv/gateway]
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+1d4d101ceaad: Layer already exists
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+d10ff586f6bd: Waiting
+c27b069be28c: Waiting
+d648136e6489: Waiting
+55afa1ecc21d: Waiting
+f8aae1181afe: Waiting
+0a0ecbad4e26: Waiting
+ad4803e76dde: Waiting
+3f4c164634d2: Waiting
+bf2f1a670d2a: Waiting
+c27b069be28c: Layer already exists
+d648136e6489: Layer already exists
+55afa1ecc21d: Layer already exists
+f8aae1181afe: Waiting
+0a0ecbad4e26: Layer already exists
+ad4803e76dde: Layer already exists
+3f4c164634d2: Layer already exists
+bf2f1a670d2a: Layer already exists
+d10ff586f6bd: Layer already exists
+f8aae1181afe: Waiting
+f8aae1181afe: Pushed
+branch-d132981-20260629: digest: sha256:dbac027e9a14361c3f5880de00d79793092a883f2fd3ae6ee12215700cad185a size: 856

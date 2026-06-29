@@ -42,6 +42,18 @@ Evidencias:
 - `docs/fase3/evidencias/monitoring-pods.txt`
 - `docs/fase3/evidencias/monitoring-services.txt`
 - `docs/fase3/evidencias/helm-monitoring.txt`
+- `docs/fase3/evidencias/monitoring-pods-after-functional-fix.txt`
+
+Validacion posterior al fix funcional del 2026-06-28:
+
+- Alertmanager, Prometheus, Grafana, operator, kube-state-metrics y node-exporter quedaron `Running`.
+- No se reinstalo monitoring; solo se valido estado.
+
+Validacion posterior al browser functional fix del 2026-06-28:
+
+- Alertmanager, Prometheus, Grafana, operator, kube-state-metrics y node-exporter siguen `Running`.
+- No se reinstalo monitoring; solo se valido estado.
+- Evidencia: `docs/fase3/evidencias/monitoring-pods-after-browser-fix.txt`.
 
 ## Comandos que NO deben ejecutarse sin autorizacion
 

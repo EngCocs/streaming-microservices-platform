@@ -46,6 +46,28 @@ Evidencias:
 - `docs/fase3/evidencias/elk-services.txt`
 - `docs/fase3/evidencias/elk-health.txt`
 - `docs/fase3/evidencias/elk-indices.txt`
+- `docs/fase3/evidencias/logging-pods-after-functional-fix.txt`
+- `docs/fase3/evidencias/elk-health-after-functional-fix.txt`
+- `docs/fase3/evidencias/elk-indices-after-functional-fix.txt`
+
+Validacion posterior al fix funcional del 2026-06-28:
+
+- Elasticsearch, Logstash, Kibana y Filebeat quedaron `Running`.
+- Se uso port-forward temporal a `svc/elasticsearch 9200:9200` para consultar `_cluster/health` y `_cat/indices`.
+- Elasticsearch siguio `yellow`, esperado en single-node/demo por replicas no asignadas.
+
+Validacion posterior al browser functional fix del 2026-06-28:
+
+- Pods de `logging` quedaron `Running`.
+- Se consulto Elasticsearch desde el pod `deployment/elasticsearch`, sin exponer el servicio publicamente.
+- Elasticsearch siguio `yellow`, esperado en single-node/demo por replicas no asignadas.
+- Indices `filebeat-*` contienen logs recientes, incluyendo `filebeat-2026.06.29`.
+
+Evidencias:
+
+- `docs/fase3/evidencias/logging-pods-after-browser-fix.txt`
+- `docs/fase3/evidencias/elasticsearch-health-after-browser-fix.txt`
+- `docs/fase3/evidencias/elasticsearch-indices-after-browser-fix.txt`
 
 ## Comandos para acceso y capturas
 

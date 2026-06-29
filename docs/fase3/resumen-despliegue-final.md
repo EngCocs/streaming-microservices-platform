@@ -160,6 +160,88 @@ Tabla desplegada:
 
 Durante la validacion se detecto que la DB externa no tenia la migracion `006_add_parental_control_to_profiles.sql`; se aplico de forma idempotente contra `db_auth`. Tambien se corrigio en runtime `AUDIT_DB_BASE_URL`, que no debe incluir `/db_auth`.
 
+## Fix funcional final 2026-06-28
+
+Objetivo: integrar los cambios ya presentes en `develop` y dejar GKE funcional antes de CI/CD.
+
+### Causa raiz
+
+- Playback/resume: Kubernetes seguia ejecutando `playback-service:fase3-ba57ae4-20260628` y `playback_db.public.playback_history` no tenia la columna `second_stopped`. El servicio nuevo tambien intentaba ejecutar DDL con `playback_user`, que no es owner de la tabla; se corrigio para validar esquema existente y solo migrar si tiene permisos.
+- Perfil infantil: `db_auth.public.profiles` ya tenia las columnas `is_child`, `parental_control_enabled`, `parental_pin_hash` y `max_allowed_rating`, pero Kubernetes seguia con `auth-service:fase3-ba57ae4-20260628`, sin el fix de limites de perfiles regulares + 1 perfil infantil.
+- Watch Party: `notification-service` no participa en chat/watch-party. La sala, chat y sync viven en `gateway` por WebSocket `/watch-party`; se desplego gateway/frontend actualizados y se valido que un usuario Premium crea sala y un usuario Estandar se une.
+
+### Servicios reconstruidos
+
+Solo se reconstruyeron servicios afectados:
+
+- `auth-service:fase3-ba57ae4-20260628-fix2`
+- `gateway:fase3-ba57ae4-20260628-fix2`
+- `frontend:fase3-ba57ae4-20260628-fix2`
+- `playback-service:fase3-ba57ae4-20260628-fix3`
+
+No se reconstruyeron `catalog-rating-service`, `subscription-service` ni `notification-service`.
+
+### Migraciones aplicadas
+
+Se agrego y aplico contra PostgreSQL externo `10.128.0.3`, base `playback_db`:
+
+- `playback_notification_service/service_playback/backend/migrations/001_add_second_stopped_to_playback_history.sql`
+
+La migracion es idempotente: `ADD COLUMN IF NOT EXISTS`, backfill de `second_stopped`, recreacion de `v_continue_watching` y `GRANT` al usuario de app. No borra datos.
+
+### Estado desplegado
+
+Imagenes finales:
+
+- `auth-service`: `ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628-fix2`
+- `gateway`: `ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix2`
+- `frontend`: `ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix2`
+- `playback-service`: `ghcr.io/dangal159/quetzal-tv/playback-service:fase3-ba57ae4-20260628-fix3`
+
+Todos los deployments principales quedaron `1/1 Running`. Las DB internas siguen en `0/0` como rollback temporal, sin borrar PVCs.
+
+### Pruebas realizadas
+
+- `npm test -- --runInBand`: playback 20/20, gateway 54/54, auth 100/100.
+- `npm run build`: playback, gateway, auth y frontend OK.
+- `scripts/smoke-tests.cmd http://8.232.127.115`: PASS.
+- `scripts/smoke-functional-watch-party.cmd http://8.232.127.115 9da453c6-81f4-421b-aa75-39fe90b14457`: PASS.
+- Playback: `secondStopped=137` guardado y devuelto por resume.
+- Perfil infantil: creacion de perfil infantil y restricciones `maxAllowedRating=PG13` validadas.
+- Watch Party: Premium creo sala, Estandar se unio, chat emitio/recibio y sync `playback:seek` llego al usuario Estandar.
+- Logs recientes sin `column does not exist`, `invalid token`, `database does not exist`, `connection refused`, `timeout`, `CrashLoopBackOff` ni error `must be owner`.
+
+### Evidencias nuevas
+
+- `docs/fase3/evidencias/pre-fix-deployments.txt`
+- `docs/fase3/evidencias/pre-fix-pods.txt`
+- `docs/fase3/evidencias/pre-fix-images.txt`
+- `docs/fase3/evidencias/rollback-commands-before-functional-fix.txt`
+- `docs/fase3/evidencias/db-schema-after-functional-fix.txt`
+- `docs/fase3/evidencias/functional-fix-build-result.txt`
+- `docs/fase3/evidencias/functional-fix-push-result.txt`
+- `docs/fase3/evidencias/images-after-functional-fix.txt`
+- `docs/fase3/evidencias/pods-after-functional-fix.txt`
+- `docs/fase3/evidencias/env-critical-after-functional-fix-masked.txt`
+- `docs/fase3/evidencias/smoke-functional-watch-party.txt`
+- `docs/fase3/evidencias/gateway-logs-after-functional-fix.txt`
+- `docs/fase3/evidencias/playback-logs-after-functional-fix.txt`
+- `docs/fase3/evidencias/auth-logs-after-functional-fix.txt`
+- `docs/fase3/evidencias/logging-pods-after-functional-fix.txt`
+- `docs/fase3/evidencias/monitoring-pods-after-functional-fix.txt`
+- `docs/fase3/evidencias/elk-health-after-functional-fix.txt`
+- `docs/fase3/evidencias/elk-indices-after-functional-fix.txt`
+
+### Rollback
+
+Usar `docs/fase3/evidencias/rollback-commands-before-functional-fix.txt` para volver a las imagenes anteriores con `kubectl set image`. Si solo falla playback, volver exclusivamente `playback-service` a la imagen registrada en ese archivo.
+
+### CI/CD pendiente
+
+No se implemento pipeline CI/CD. Queda listo para automatizar: migraciones idempotentes contra PostgreSQL externo antes del rollout, build/push solo de servicios con cambios, `kubectl set image`, `kubectl rollout status`, `scripts/smoke-tests.cmd` y `scripts/smoke-functional-watch-party.cmd`.
+
+Confirmacion: `general_doc/` no fue modificado.
+
 ## Locust
 
 Archivo base:
@@ -384,3 +466,293 @@ Evidencia:
 - `docs/fase3/evidencias/smoke-after-playback-watch-fix1.txt`
 - `docs/fase3/evidencias/gateway-logs-after-playback-watch-fix1.txt`
 - `docs/fase3/evidencias/playback-logs-after-playback-watch-fix1.txt`
+
+## Browser functional fix final
+
+Fecha: 2026-06-28.
+
+Se corrigieron los fallos funcionales reproducidos desde navegador despues del despliegue `fix2/fix3`.
+
+### Causas raiz
+
+- Watch Party `room not found`: el frontend copiaba/aceptaba principalmente el codigo crudo y el gateway buscaba la sala por coincidencia exacta. Si el invitado pegaba una URL completa, texto copiado o parametros de invitacion, el backend buscaba una key distinta y reportaba sala inexistente. Se agrego normalizacion de `roomId` en gateway y parsing de codigo/URL en frontend. Solo crear sala exige Premium; usuarios Standard pueden unirse a una sala existente.
+- Chat y sync: dependian del join correcto al mismo `roomId`. Al corregir la normalizacion, los eventos `room:chat` y `playback:seek` se transmiten entre creador e invitado.
+- `401` en catalogo: `GET /catalog` y `/catalog/search` estaban protegidos por JWT aunque el browse publico los usa sin sesion. Se dejaron publicos; rutas personalizadas como recomendaciones siguen protegidas.
+- `401/500` en refresh: el gateway renovaba cookie de refresh como cookie de sesion y ademas `POST /auth/refresh` fallaba con body vacio porque accedia `body.refreshToken` cuando `body` era `undefined`. Se fijo expiracion persistente de cookie, acceso seguro a body y fallback desde header `Cookie`.
+- `400` en playback resume: gateway requeria `profileId` explicito por body/query/header. Si el frontend no tenia perfil activo persistido, `resume` fallaba. Se guarda el perfil default en login/register y gateway infiere `profileId` desde el JWT cuando no se envia header.
+- Offline download `generateKey undefined`: en `http://8.232.127.115` no hay secure context para Web Crypto. El frontend ahora valida `window.isSecureContext`, `crypto` y `crypto.subtle`; si no existen, muestra mensaje controlado y no llama `generateKey`.
+
+### Servicios reconstruidos
+
+- `gateway`: `ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5`
+- `frontend`: `ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4`
+
+No se reconstruyeron `auth-service`, `playback-service`, `catalog-rating-service`, `subscription-service` ni `notification-service` en este fix de navegador.
+
+### Estado desplegado
+
+- `auth-service`: `fase3-ba57ae4-20260628-fix2`
+- `frontend`: `fase3-ba57ae4-20260628-fix4`
+- `gateway`: `fase3-ba57ae4-20260628-fix5`
+- `playback-service`: `fase3-ba57ae4-20260628-fix3`
+- `catalog-rating-service`, `subscription-service`, `notification-service`: `fase3-ba57ae4-20260628`
+
+### Validaciones realizadas
+
+- `npm test -- --runInBand` en `gateway`: 57 tests OK.
+- `npm run build` en `gateway`: OK.
+- `npm run build` en `frontend`: OK.
+- Docker build/push OK para `gateway` y `frontend`.
+- Rollout OK para `frontend` y `gateway`.
+- Smoke basico `scripts\smoke-tests.cmd http://8.232.127.115`: OK.
+- `GET /api/catalog?page=1&pageSize=40&sortOrder=4`: HTTP 200 sin token.
+- Refresh con cookie temporal en memoria: HTTP 201, sin imprimir ni guardar tokens.
+- Smoke funcional `scripts\smoke-functional-watch-party.cmd`: Premium crea sala, Standard se une con URL de invitacion, chat llega al creador y sync de seek llega al invitado.
+- Playback progress/resume: guarda `secondStopped=137`; resume devuelve el segundo guardado con y sin `X-Profile-Id` explicito.
+- Perfil infantil: creacion de perfil child y restricciones `PG13` OK.
+- Logs posteriores: sin `room not found` inesperado, sin `generateKey undefined`, sin errores de columnas, sin CrashLoopBackOff/ImagePullBackOff.
+
+### Evidencias
+
+- `docs/fase3/evidencias/pre-browser-fix-images.txt`
+- `docs/fase3/evidencias/pre-browser-fix-pods.txt`
+- `docs/fase3/evidencias/pre-browser-fix-services.txt`
+- `docs/fase3/evidencias/browser-fix-build-result.txt`
+- `docs/fase3/evidencias/browser-fix-push-result.txt`
+- `docs/fase3/evidencias/browser-fix-build-push-summary.txt`
+- `docs/fase3/evidencias/images-after-browser-fix.txt`
+- `docs/fase3/evidencias/pods-after-browser-fix.txt`
+- `docs/fase3/evidencias/smoke-functional-watch-party.txt`
+- `docs/fase3/evidencias/catalog-after-browser-fix.txt`
+- `docs/fase3/evidencias/auth-refresh-after-browser-fix.txt`
+- `docs/fase3/evidencias/offline-download-http-guard-after-browser-fix.txt`
+- `docs/fase3/evidencias/gateway-logs-after-browser-fix.txt`
+- `docs/fase3/evidencias/playback-logs-after-browser-fix.txt`
+- `docs/fase3/evidencias/frontend-logs-after-browser-fix.txt`
+- `docs/fase3/evidencias/auth-logs-after-browser-fix.txt`
+- `docs/fase3/evidencias/logging-pods-after-browser-fix.txt`
+- `docs/fase3/evidencias/monitoring-pods-after-browser-fix.txt`
+- `docs/fase3/evidencias/elasticsearch-health-after-browser-fix.txt`
+- `docs/fase3/evidencias/elasticsearch-indices-after-browser-fix.txt`
+
+### Rollback
+
+Rollback selectivo de este fix:
+
+```bash
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix2 -n quetxal-tv-prod
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix2 -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+```
+
+Rollback conservando el fix inicial de navegador pero quitando solo el ajuste de refresh:
+
+```bash
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix4 -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+```
+
+### Preparacion para CI/CD
+
+- Construir por paths: `gateway/**` -> gateway, `frontend/**` -> frontend, `playback_notification_service/service_playback/backend/**` -> playback-service, `auth_service/**` -> auth-service.
+- Generar tag desde SHA corto y sufijo de ambiente, por ejemplo `fase3-${GITHUB_SHA::7}`.
+- Ejecutar migraciones idempotentes contra PostgreSQL externo antes del rollout cuando cambien `migrations/**`.
+- Build/push solo de imagenes afectadas a GHCR.
+- Deploy con `kubectl set image` por deployment afectado y `kubectl rollout status`.
+- Ejecutar `scripts\smoke-tests.cmd` y smoke funcional de Watch Party despues del rollout.
+- Rollback con `kubectl set image` al tag anterior guardado en evidencias.
+- Secrets requeridos: credencial GHCR, kubeconfig/GKE auth, secretos de DB/JWT existentes en Kubernetes. No guardar secretos reales en el repo.
+
+No se implemento pipeline CI/CD en esta fase.
+
+`general_doc/` no fue modificado. No se hizo `git add`, `git commit` ni `git push`.
+
+## Branch deploy fix/desplieguek8s
+
+Fecha: 2026-06-29.
+
+Se desplego la rama `fix/desplieguek8s`, commit `d132981`, sin hacer commit ni push desde el entorno local.
+
+### Cambios revisados
+
+- Frontend: ajustes de token/refresh, perfil activo, Watch Party invite URL y guard para descarga offline cifrada en HTTP.
+- Gateway: ajustes de refresh con body vacio/cookie, catalogo publico, fallback de `profileId` para playback resume y normalizacion de `roomId` en Watch Party.
+- Manifests: `k8s/04-frontend-gateway.yaml` agrega `BackendConfig`, `Deployment gateway-watch-party` y `Service gateway-watch-party`; `k8s/05-ingress.yaml` enruta `/watch-party` hacia `gateway-watch-party:3000`.
+
+No existe un YAML nuevo como archivo agregado; el YAML nuevo de gateway esta integrado dentro de `k8s/04-frontend-gateway.yaml`.
+
+### Decision sobre gateway-watch-party
+
+Se aplico el YAML porque no duplica el `Service gateway` existente ni reemplaza el Ingress publico. Crea un deployment separado `gateway-watch-party` con 1 replica para mantener estado de salas WebSocket en memoria, y el Ingress conserva:
+
+- `/api` -> `frontend:80`
+- `/docs` -> `gateway:3000`
+- `/watch-party` -> `gateway-watch-party:3000`
+- `/` -> `frontend:80`
+
+Antes de aplicar se ajusto `gateway` principal a `replicas: 1` para no escalar un componente que tambien monta el servidor WebSocket.
+
+### Imagenes desplegadas
+
+- `ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629`
+- `ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629`
+
+Deployments actualizados:
+
+- `frontend`
+- `gateway`
+- `gateway-watch-party`
+
+No se reconstruyeron ni desplegaron otros servicios.
+
+### Validaciones
+
+- `frontend`: `npm run build` OK.
+- `gateway`: `npm test -- --runInBand` OK, 57 tests.
+- `gateway`: `npm run build` OK.
+- Docker build/push OK para frontend y gateway.
+- Dry-run OK:
+  - `kubectl apply --dry-run=client -f k8s\04-frontend-gateway.yaml`
+  - `kubectl apply --dry-run=client -f k8s\05-ingress.yaml`
+  - `kubectl apply --dry-run=client -k k8s`
+  - `kubectl apply --dry-run=client -k k8s\external-db`
+- Se aplicaron solo `k8s\04-frontend-gateway.yaml` y `k8s\05-ingress.yaml` para no tocar DBs internas, jobs ni microservicios no afectados.
+- Rollout OK para `frontend`, `gateway` y `gateway-watch-party`.
+- Smoke basico `scripts\smoke-tests.cmd http://8.232.127.115`: OK.
+- Endpoint `/api/catalog?page=1&pageSize=40`: HTTP 200.
+- Smoke funcional Watch Party: Premium crea sala, Standard se une con URL de invitacion, chat OK y sync OK.
+- Logs minimos posteriores sin `room not found`, `generateKey undefined`, CrashLoopBackOff ni ImagePullBackOff.
+
+### Evidencias
+
+- `docs/fase3/evidencias/pre-branch-deploy-images.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-pods.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-deployments.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-services.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-ingress.txt`
+- `docs/fase3/evidencias/rollback-commands-before-branch-deploy.txt`
+- `docs/fase3/evidencias/branch-deploy-build-result.txt`
+- `docs/fase3/evidencias/branch-deploy-push-result.txt`
+- `docs/fase3/evidencias/branch-deploy-images-after.txt`
+- `docs/fase3/evidencias/branch-deploy-pods-after.txt`
+- `docs/fase3/evidencias/branch-deploy-deployments-after.txt`
+- `docs/fase3/evidencias/branch-deploy-services-after.txt`
+- `docs/fase3/evidencias/branch-deploy-ingress-after.txt`
+- `docs/fase3/evidencias/branch-deploy-endpoints.txt`
+- `docs/fase3/evidencias/branch-deploy-gateway-logs.txt`
+- `docs/fase3/evidencias/branch-deploy-gateway-watch-party-logs.txt`
+- `docs/fase3/evidencias/branch-deploy-frontend-logs.txt`
+- `docs/fase3/evidencias/smoke-functional-watch-party.txt`
+
+### Rollback
+
+Rollback a las imagenes previas:
+
+```bash
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+```
+
+Si se requiere revertir el split de Watch Party, eliminar `gateway-watch-party`, su Service y BackendConfig, y restaurar `/watch-party` del Ingress hacia `gateway:3000` usando la revision previa del manifest.
+
+### Nota para CI/CD
+
+- Cambios en `frontend/**` deben construir y desplegar solo `frontend`.
+- Cambios en `gateway/**` deben ejecutar tests/build y desplegar `gateway`.
+- Cambios en `k8s/04-frontend-gateway.yaml` o `k8s/05-ingress.yaml` deben ejecutar dry-run especifico y dry-run de `k8s`.
+- El deploy debe aplicar manifiestos afectados y luego `kubectl rollout status` de `frontend`, `gateway` y `gateway-watch-party` cuando aplique.
+- Smoke post-deploy: `scripts\smoke-tests.cmd`, endpoints HTTP y `scripts\smoke-functional-watch-party.cmd`.
+- Rollback: usar imagenes previas capturadas en `rollback-commands-before-branch-deploy.txt`.
+
+No se implemento CI/CD.
+
+## Companion deploy add logs
+
+Fecha: 2026-06-29.
+
+Se desplego la rama `fix/desplieguek8s`, commit `6dff89c`, sin ejecutar pruebas funcionales, smoke tests, Locust ni tests unitarios.
+
+### Cambios detectados
+
+Cambios nuevos respecto al despliegue anterior `d132981`:
+
+- `frontend/src/pages/WatchPage.tsx`
+- `gateway/src/watch-party/watch-party.service.ts`
+
+Servicios afectados:
+
+- `frontend`
+- `gateway`
+
+No se reconstruyeron otros servicios.
+
+### YAML gateway
+
+El YAML relacionado con gateway esta en `k8s/04-frontend-gateway.yaml`; conserva:
+
+- `gateway` con 1 replica.
+- `gateway-watch-party` con 1 replica.
+- `BackendConfig watch-party-backend-config`.
+- `imagePullSecrets`.
+- Tags fijos, sin `latest`.
+
+`k8s/05-ingress.yaml` mantiene `/watch-party` hacia `gateway-watch-party:3000`. No se detecto duplicacion peligrosa de `Service gateway` ni de Ingress.
+
+Se valido con dry-run:
+
+```bash
+kubectl apply --dry-run=client -f k8s\04-frontend-gateway.yaml
+kubectl apply --dry-run=client -f k8s\05-ingress.yaml
+kubectl apply --dry-run=client -k k8s
+kubectl apply --dry-run=client -k k8s\external-db
+```
+
+### Imagenes desplegadas
+
+Tag usado: `companion-6dff89c-20260629`.
+
+- `ghcr.io/dangal159/quetzal-tv/frontend:companion-6dff89c-20260629`
+- `ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629`
+
+Deployments actualizados:
+
+- `frontend`
+- `gateway`
+- `gateway-watch-party`
+
+### Estado final
+
+- `frontend`: `2/2`, Running.
+- `gateway`: `1/1`, Running.
+- `gateway-watch-party`: `1/1`, Running.
+- DBs internas siguen en `0/0`.
+
+### Evidencias
+
+- `docs/fase3/evidencias/pre-companion-deploy-images.txt`
+- `docs/fase3/evidencias/pre-companion-deploy-pods.txt`
+- `docs/fase3/evidencias/pre-companion-deploy-deployments.txt`
+- `docs/fase3/evidencias/rollback-commands-before-companion-deploy.txt`
+- `docs/fase3/evidencias/companion-deploy-build-result.txt`
+- `docs/fase3/evidencias/companion-deploy-push-result.txt`
+- `docs/fase3/evidencias/companion-deploy-images-after.txt`
+- `docs/fase3/evidencias/companion-deploy-pods-after.txt`
+- `docs/fase3/evidencias/companion-deploy-deployments-after.txt`
+- `docs/fase3/evidencias/companion-deploy-services-after.txt`
+- `docs/fase3/evidencias/companion-deploy-ingress-after.txt`
+
+### Rollback
+
+```bash
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway-watch-party gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/gateway-watch-party -n quetxal-tv-prod
+```
+
+No se ejecuto `git add`, `git commit` ni `git push`. `general_doc/` no fue modificado.

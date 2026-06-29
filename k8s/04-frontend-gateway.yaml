@@ -7,7 +7,7 @@ metadata:
   name: gateway
   namespace: quetxal-tv-prod
 spec:
-  replicas: 2
+  replicas: 1
   revisionHistoryLimit: 5
   progressDeadlineSeconds: 300
   strategy:
@@ -28,7 +28,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: gateway
-        image: ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628
+        image: ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -93,6 +93,114 @@ spec:
 ---
 
 # -----------------------------
+# Watch Party Gateway (single instance for in-memory rooms)
+# -----------------------------
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: watch-party-backend-config
+  namespace: quetxal-tv-prod
+spec:
+  timeoutSec: 3600
+  healthCheck:
+    type: HTTP
+    requestPath: /docs
+    port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-watch-party
+  namespace: quetxal-tv-prod
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: gateway-watch-party
+  template:
+    metadata:
+      labels:
+        app: gateway-watch-party
+    spec:
+      serviceAccountName: gcs-access
+      imagePullSecrets:
+      - name: ghcr-secret
+      containers:
+      - name: gateway
+        image: ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+        env:
+        - name: PORT
+          value: "3000"
+        - name: AUTH_GRPC_URL
+          value: "auth-service:50051"
+        - name: CATALOG_GRPC_URL
+          value: "catalog-rating-service:50052"
+        - name: SUBSCRIPTION_GRPC_URL
+          value: "subscription-service:50053"
+        - name: PLAYBACK_GRPC_URL
+          value: "playback-service:50054"
+        - name: NOTIFICATION_GRPC_URL
+          value: "notification-service:50055"
+        - name: AUDIT_DB_BASE_URL
+          value: "postgresql://postgres:postgres@db-server:5432"
+        - name: STORAGE_DRIVER
+          value: "gcs"
+        - name: GCS_MEDIA_BUCKET
+          value: "quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73"
+        envFrom:
+        - configMapRef:
+            name: quetxal-config
+        - secretRef:
+            name: quetxal-secrets
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "192Mi"
+          limits:
+            cpu: "250m"
+            memory: "384Mi"
+        readinessProbe:
+          httpGet:
+            path: /docs
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /docs
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-watch-party
+  namespace: quetxal-tv-prod
+  annotations:
+    cloud.google.com/backend-config: '{"default":"watch-party-backend-config"}'
+spec:
+  selector:
+    app: gateway-watch-party
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
+---
+
+# -----------------------------
 # Frontend
 # -----------------------------
 apiVersion: apps/v1
@@ -121,7 +229,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: frontend
-        image: ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix1
+        image: ghcr.io/dangal159/quetzal-tv/frontend:companion-6dff89c-20260629
         imagePullPolicy: Always
         ports:
         - containerPort: 80
