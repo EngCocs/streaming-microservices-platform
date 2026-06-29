@@ -24,6 +24,12 @@ resource "google_storage_bucket_iam_member" "media_writer" {
   member = "serviceAccount:${var.gcs_service_account_email}"
 }
 
+resource "google_storage_bucket_iam_member" "app_media_writer" {
+  bucket = google_storage_bucket.media.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${var.app_service_account_email}"
+}
+
 resource "google_storage_bucket_iam_member" "backup_writer" {
   bucket = google_storage_bucket.backups.name
   role   = "roles/storage.objectAdmin"

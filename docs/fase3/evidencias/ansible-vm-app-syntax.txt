@@ -1,0 +1,9 @@
+﻿ansible-playbook is not installed in this local Windows environment.
+Requested commands could not be executed:
+- ansible-playbook --syntax-check infra/ansible/playbooks/provision-app-vm.yml
+- ansible-playbook --syntax-check infra/ansible/playbooks/deploy-app-vm.yml
+
+Run from a Linux shell with Ansible installed:
+cd infra/ansible
+ansible-playbook --syntax-check playbooks/provision-app-vm.yml
+ansible-playbook --syntax-check playbooks/deploy-app-vm.yml

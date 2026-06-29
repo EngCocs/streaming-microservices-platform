@@ -52,7 +52,20 @@ resource "google_compute_firewall" "allow_ssh" {
   }
 
   source_ranges = var.admin_source_ranges
-  target_tags   = ["quetxal-db"]
+  target_tags   = ["quetxal-db", "quetxal-app-vm"]
+}
+
+resource "google_compute_firewall" "allow_app_http" {
+  name    = "${var.network_name}-allow-app-http"
+  network = google_compute_network.this.name
+
+  allow {
+    protocol = "tcp"
+    ports    = ["80", "443"]
+  }
+
+  source_ranges = var.app_http_source_ranges
+  target_tags   = ["quetxal-app-vm"]
 }
 
 resource "google_compute_firewall" "allow_postgres_private" {

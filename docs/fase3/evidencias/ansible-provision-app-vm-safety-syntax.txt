@@ -1,0 +1,4 @@
+ansible-playbook --syntax-check infra/ansible/playbooks/provision-app-vm.yml
+
+Resultado:
+No ejecutado. El binario ansible-playbook no esta instalado en el entorno local.

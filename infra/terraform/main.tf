@@ -11,15 +11,16 @@ module "service_accounts" {
 }
 
 module "network" {
-  source              = "./modules/network"
-  network_name        = var.network_name
-  subnet_name         = var.subnet_name
-  subnet_cidr         = var.subnet_cidr
-  pods_cidr           = var.pods_cidr
-  services_cidr       = var.services_cidr
-  region              = var.region
-  admin_source_ranges = var.admin_source_ranges
-  db_allowed_cidrs    = var.db_allowed_cidrs
+  source                 = "./modules/network"
+  network_name           = var.network_name
+  subnet_name            = var.subnet_name
+  subnet_cidr            = var.subnet_cidr
+  pods_cidr              = var.pods_cidr
+  services_cidr          = var.services_cidr
+  region                 = var.region
+  admin_source_ranges    = var.admin_source_ranges
+  db_allowed_cidrs       = var.db_allowed_cidrs
+  app_http_source_ranges = var.app_http_source_ranges
 }
 
 module "gke" {
@@ -50,6 +51,18 @@ module "compute_db" {
   labels                = local.labels
 }
 
+module "compute_app" {
+  source                = "./modules/compute-app"
+  name                  = var.app_vm_name
+  zone                  = var.zone
+  machine_type          = var.app_machine_type
+  boot_disk_size_gb     = var.app_boot_disk_size_gb
+  network_self_link     = module.network.network_self_link
+  subnet_self_link      = module.network.subnet_self_link
+  service_account_email = module.service_accounts.app_service_account_email
+  labels                = local.labels
+}
+
 module "storage" {
   source                    = "./modules/storage"
   location                  = var.region
@@ -57,5 +70,6 @@ module "storage" {
   backup_bucket_name        = var.backup_bucket_name
   gcs_service_account_email = module.service_accounts.gcs_service_account_email
   db_service_account_email  = module.service_accounts.db_service_account_email
+  app_service_account_email = module.service_accounts.app_service_account_email
   labels                    = local.labels
 }

@@ -13,3 +13,7 @@ output "cicd_service_account_email" {
 output "db_service_account_email" {
   value = google_service_account.db.email
 }
+
+output "app_service_account_email" {
+  value = google_service_account.app.email
+}
