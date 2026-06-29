@@ -9,6 +9,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/dangal159/quetzal-tv
   APP_DIR: /opt/quetxal-tv
+  GCS_BUCKET: quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73
 
 permissions:
   contents: read
@@ -103,6 +104,9 @@ jobs:
 
       - name: Deploy with Ansible
         working-directory: infra/ansible
+        env:
+          ANSIBLE_STDOUT_CALLBACK: ansible.builtin.default
+          ANSIBLE_CALLBACK_RESULT_FORMAT: yaml
         run: |
           set -euo pipefail
           ansible-playbook -i inventories/runtime-gcp.ini playbooks/deploy-app-vm.yml \
@@ -112,8 +116,13 @@ jobs:
             -e "ghcr_username=${{ secrets.GHCR_USERNAME }}" \
             -e "ghcr_token=${{ secrets.GHCR_TOKEN }}" \
             -e "app_db_host=${{ secrets.DB_HOST }}" \
+            -e "app_db_port=5432" \
+            -e "app_gcs_bucket=${GCS_BUCKET}" \
             -e "app_db_auth_user=${{ secrets.DB_USER }}" \
             -e "app_db_catalog_user=${{ secrets.DB_USER }}" \
+            -e "app_db_subscription_user=admin_sub" \
+            -e "app_db_playback_user=playback_user" \
+            -e "app_db_notification_user=notification_user" \
             -e "app_db_auth_password=${{ secrets.DB_PASSWORD }}" \
             -e "app_db_catalog_password=${{ secrets.DB_PASSWORD }}" \
             -e "app_db_subscription_password=${{ secrets.DB_SUBSCRIPTION_PASSWORD }}" \

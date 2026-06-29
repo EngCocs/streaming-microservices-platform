@@ -22,9 +22,15 @@
       DB_PLAYBACK_PASSWORD: "{{ app_db_playback_password }}"
       DB_NOTIFICATION_USER: "{{ app_db_notification_user }}"
       DB_NOTIFICATION_PASSWORD: "{{ app_db_notification_password }}"
+      AUTH_DATABASE_URL: "postgresql://{{ app_db_auth_user }}:{{ app_db_auth_password }}@{{ app_db_host }}:{{ app_db_port }}/db_auth"
+      CATALOG_DATABASE_URL: "postgresql://{{ app_db_catalog_user }}:{{ app_db_catalog_password }}@{{ app_db_host }}:{{ app_db_port }}/db_catalog"
+      SUBSCRIPTION_DATABASE_URL: "postgresql://{{ app_db_subscription_user }}:{{ app_db_subscription_password }}@{{ app_db_host }}:{{ app_db_port }}/subscription_fx_db"
+      PLAYBACK_DATABASE_URL: "postgresql://{{ app_db_playback_user }}:{{ app_db_playback_password }}@{{ app_db_host }}:{{ app_db_port }}/playback_db"
+      NOTIFICATION_DATABASE_URL: "postgresql://{{ app_db_notification_user }}:{{ app_db_notification_password }}@{{ app_db_host }}:{{ app_db_port }}/notification_db"
       JWT_SECRET: "{{ app_jwt_secret }}"
       JWT_EXPIRES_IN: "15m"
       GCS_BUCKET: "{{ app_gcs_bucket }}"
+      APP_VM_PUBLIC_URL: "{{ app_public_base_url }}"
       FRONTEND_ORIGIN: "{{ app_frontend_origin }}"
       PUBLIC_BASE_URL: "{{ app_public_base_url }}"
       API_BASE_URL: "/api"
@@ -73,6 +79,28 @@
           {{ key }}={{ value }}
           {% endfor %}
       no_log: true
+
+    - name: Validate runtime environment file exists
+      ansible.builtin.shell: |
+        set -euo pipefail
+        test -f "{{ app_dir }}/.env" || {
+          echo "Missing {{ app_dir }}/.env. Deployment cannot continue."
+          exit 1
+        }
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: List runtime environment variable names
+      ansible.builtin.command:
+        cmd: cut -d= -f1 .env
+        chdir: "{{ app_dir }}"
+      register: runtime_env_keys
+      changed_when: false
+
+    - name: Print runtime environment variable names
+      ansible.builtin.debug:
+        var: runtime_env_keys.stdout_lines
 
     - name: Login to GHCR
       ansible.builtin.shell: |
