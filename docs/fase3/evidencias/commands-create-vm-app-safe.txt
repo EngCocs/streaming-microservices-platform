@@ -1,0 +1,44 @@
+cd infra\terraform-vm-app
+terraform init
+terraform plan ^
+-var="project_id=project-4b24b3bf-1e2c-41b8-b73" ^
+-var="media_bucket_name=quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="backup_bucket_name=quetxal-tv-backups-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="db_private_ip=10.128.0.3"
+
+terraform apply ^
+-var="project_id=project-4b24b3bf-1e2c-41b8-b73" ^
+-var="media_bucket_name=quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="backup_bucket_name=quetxal-tv-backups-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="db_private_ip=10.128.0.3"
+
+Opcional para crear regla SSH restringida:
+
+terraform plan ^
+-var="project_id=project-4b24b3bf-1e2c-41b8-b73" ^
+-var="media_bucket_name=quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="backup_bucket_name=quetxal-tv-backups-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="db_private_ip=10.128.0.3" ^
+-var="allowed_ssh_cidr=<IP_PUBLICA_EQUIPO>/32"
+
+No ejecutar apply hasta revisar que el plan final solo cree recursos de VM APP.
+
+Nota 2026-06-29:
+El primer apply fallo al crear la VM porque `e2-medium` no tenia capacidad disponible en `us-central1-f`. Se cambio el default seguro a `e2-standard-2` y el reintento debe crear solo `google_compute_instance.app_vm`.
+
+Nota 2026-06-29, continuacion:
+`us-central1-f` tampoco tuvo capacidad para `e2-standard-2`, `n1-standard-2`, `n2-standard-2` ni `n2d-standard-2`. La VM APP fue creada en `us-central1-a` dentro de la misma region y la misma red `default`.
+
+Si el service account o una regla firewall ya existen, no recrearlos. Importarlos primero, por ejemplo:
+
+terraform import google_service_account.app projects/project-4b24b3bf-1e2c-41b8-b73/serviceAccounts/quetxal-tv-app@project-4b24b3bf-1e2c-41b8-b73.iam.gserviceaccount.com
+terraform import google_compute_firewall.app_http_https projects/project-4b24b3bf-1e2c-41b8-b73/global/firewalls/quetxal-tv-app-vm-http-https
+
+Si se decide crear regla SSH controlada:
+
+terraform apply ^
+-var="project_id=project-4b24b3bf-1e2c-41b8-b73" ^
+-var="media_bucket_name=quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="backup_bucket_name=quetxal-tv-backups-project-4b24b3bf-1e2c-41b8-b73" ^
+-var="db_private_ip=10.128.0.3" ^
+-var="allowed_ssh_cidr=<IP_PUBLICA_EQUIPO>/32"

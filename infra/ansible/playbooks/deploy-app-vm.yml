@@ -1,0 +1,104 @@
+---
+- name: Deploy Quetxal TV Docker Compose stack on VM APP
+  hosts: app_vm
+  become: true
+  vars:
+    app_runtime_env:
+      QUETXAL_IMAGE_TAG: "{{ app_image_tag }}"
+      DB_HOST: "{{ app_db_host }}"
+      DB_PORT: "{{ app_db_port }}"
+      DB_AUTH_NAME: "db_auth"
+      DB_CATALOG_NAME: "db_catalog"
+      DB_SUBSCRIPTION_NAME: "subscription_fx_db"
+      DB_PLAYBACK_NAME: "playback_db"
+      DB_NOTIFICATION_NAME: "notification_db"
+      DB_AUTH_USER: "{{ app_db_auth_user }}"
+      DB_AUTH_PASSWORD: "{{ app_db_auth_password }}"
+      DB_CATALOG_USER: "{{ app_db_catalog_user }}"
+      DB_CATALOG_PASSWORD: "{{ app_db_catalog_password }}"
+      DB_SUBSCRIPTION_USER: "{{ app_db_subscription_user }}"
+      DB_SUBSCRIPTION_PASSWORD: "{{ app_db_subscription_password }}"
+      DB_PLAYBACK_USER: "{{ app_db_playback_user }}"
+      DB_PLAYBACK_PASSWORD: "{{ app_db_playback_password }}"
+      DB_NOTIFICATION_USER: "{{ app_db_notification_user }}"
+      DB_NOTIFICATION_PASSWORD: "{{ app_db_notification_password }}"
+      JWT_SECRET: "{{ app_jwt_secret }}"
+      JWT_EXPIRES_IN: "15m"
+      GCS_BUCKET: "{{ app_gcs_bucket }}"
+      FRONTEND_ORIGIN: "{{ app_frontend_origin }}"
+      PUBLIC_BASE_URL: "{{ app_public_base_url }}"
+      API_BASE_URL: "/api"
+      VITE_DEFAULT_CURRENCY: "GTQ"
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: "lax"
+      MAIL_FROM: "{{ mail_from | default('noreply@quetxal.tv') }}"
+      POLL_INTERVAL_MS: "5000"
+
+  tasks:
+    - name: Create application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0750"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/infra/nginx"
+
+    - name: Copy Docker Compose file
+      ansible.builtin.copy:
+        src: "../../../docker-compose.cloud.yml"
+        dest: "{{ app_dir }}/docker-compose.cloud.yml"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0640"
+
+    - name: Copy reverse proxy config
+      ansible.builtin.copy:
+        src: "../../../infra/nginx/vm-app.conf"
+        dest: "{{ app_dir }}/infra/nginx/vm-app.conf"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0640"
+
+    - name: Render runtime environment file
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0600"
+        content: |
+          {% for key, value in app_runtime_env.items() %}
+          {{ key }}={{ value }}
+          {% endfor %}
+      no_log: true
+
+    - name: Login to GHCR
+      ansible.builtin.shell: |
+        set -euo pipefail
+        echo "{{ ghcr_token }}" | docker login ghcr.io -u "{{ ghcr_username }}" --password-stdin
+      args:
+        executable: /bin/bash
+      no_log: true
+
+    - name: Pull VM APP images
+      ansible.builtin.command:
+        cmd: docker compose --env-file .env -f docker-compose.cloud.yml pull
+        chdir: "{{ app_dir }}"
+
+    - name: Start VM APP stack
+      ansible.builtin.command:
+        cmd: docker compose --env-file .env -f docker-compose.cloud.yml up -d --remove-orphans
+        chdir: "{{ app_dir }}"
+
+    - name: Validate Docker Compose containers
+      ansible.builtin.command:
+        cmd: docker compose --env-file .env -f docker-compose.cloud.yml ps
+        chdir: "{{ app_dir }}"
+      register: compose_ps
+      changed_when: false
+
+    - name: Print container status
+      ansible.builtin.debug:
+        var: compose_ps.stdout_lines

@@ -22,7 +22,7 @@ spec:
             - name: ghcr-secret
           containers:
             - name: inactive-accounts-cleanup
-              image: ghcr.io/dangal159/quetzal-tv/auth-service:latest
+              image: ghcr.io/dangal159/quetzal-tv/auth-service:fase3-ba57ae4-20260628-fix2
               imagePullPolicy: Always
               command: ["node", "dist/cleanup/run-inactive-accounts-cleanup.js"]
               env:

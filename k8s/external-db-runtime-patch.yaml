@@ -1,0 +1,217 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: auth-service
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: AUTH_DATABASE_URL
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: inactive-accounts-cleanup
+  namespace: quetxal-tv-prod
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: inactive-accounts-cleanup
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: quetxal-external-db-secrets
+                      key: AUTH_DATABASE_URL
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-rating-service
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: catalog-rating-service
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: CATALOG_DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: CATALOG_DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: CATALOG_DB_NAME
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: CATALOG_DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: CATALOG_DB_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: subscription-service
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: subscription-service
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: SUBSCRIPTION_DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: SUBSCRIPTION_DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: SUBSCRIPTION_DB_NAME
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: SUBSCRIPTION_DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: SUBSCRIPTION_DB_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: playback-service
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: playback-service
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: PLAYBACK_DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: PLAYBACK_DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: PLAYBACK_DB_NAME
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: PLAYBACK_DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: PLAYBACK_DB_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: notification-service
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: NOTIFICATION_DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: NOTIFICATION_DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: quetxal-external-db-config
+                  key: NOTIFICATION_DB_NAME
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: NOTIFICATION_DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: NOTIFICATION_DB_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: gateway
+          env:
+            - name: AUDIT_DB_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: AUDIT_DB_BASE_URL
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-watch-party
+  namespace: quetxal-tv-prod
+spec:
+  template:
+    spec:
+      containers:
+        - name: gateway
+          env:
+            - name: AUDIT_DB_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: quetxal-external-db-secrets
+                  key: AUDIT_DB_BASE_URL

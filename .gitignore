@@ -7,6 +7,7 @@
 # Keep examples
 !.env.example
 !.env.local.example
+!.env.cloud.example
 
 # Python cache
 __pycache__/
@@ -24,6 +25,8 @@ ENV/
 .tmp/
 temp/
 .terraform/
+*.tfstate
+*.tfstate.*
 
 # Test/cache tools
 .pytest_cache/

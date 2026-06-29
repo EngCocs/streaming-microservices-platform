@@ -3,9 +3,6 @@ kind: Kustomization
 
 resources:
   - 00-serviceaccounts.yaml
-  - 01-pvc.yaml
-  - 02-databases.yaml
-  - 02b-db-setup-job.yaml
   - 03-microservices.yaml
   - 04-frontend-gateway.yaml
   - 05-ingress.yaml
@@ -14,32 +11,5 @@ resources:
 generatorOptions:
   disableNameSuffixHash: true
 
-configMapGenerator:
-  - name: db-auth-migrations
-    namespace: quetxal-tv-prod
-    files:
-      - 001_create_auth_tables.sql=sql/auth_migrations/001_create_auth_tables.sql
-      - 002_create_auth_functions.sql=sql/auth_migrations/002_create_auth_functions.sql
-      - 003_create_auth_triggers.sql=sql/auth_migrations/003_create_auth_triggers.sql
-      - 004_create_account_profile_summary.sql=sql/auth_migrations/004_create_account_profile_summary.sql
-      - 005_create_audit.sql=sql/auth_migrations/005_create_audit.sql
-      - 006_add_parental_control_to_profiles.sql=sql/auth_migrations/006_add_parental_control_to_profiles.sql
-  - name: db-catalog-seed
-    namespace: quetxal-tv-prod
-    files:
-      - catalog_rating_db_postgresql.sql=sql/catalog_db/catalog_rating_db_postgresql.sql
-      - audit.sql=sql/catalog_db/audit.sql
-      - audit_fix.sql=sql/catalog_db/audit_fix.sql
-      - seed.sql=sql/catalog_db/seed.sql
-  - name: subscription-db-init
-    namespace: quetxal-tv-prod
-    files:
-      - 001_init.sql=sql/subscription_db/001_init.sql
-  - name: playback-db-init
-    namespace: quetxal-tv-prod
-    files:
-      - init.sql=sql/playback_db/init.sql
-  - name: notification-db-init
-    namespace: quetxal-tv-prod
-    files:
-      - init.sql=sql/notification_db/init.sql
+patches:
+  - path: external-db-runtime-patch.yaml

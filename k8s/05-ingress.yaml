@@ -4,10 +4,51 @@ metadata:
   name: quetxal-ingress
   namespace: quetxal-tv-prod
   annotations:
+    cert-manager.io/issuer: "letsencrypt-production"
+    cert-manager.io/issue-temporary-certificate: "true"
+    acme.cert-manager.io/http01-edit-in-place: "true"
+    kubernetes.io/ingress.allow-http: "true"
     kubernetes.io/ingress.class: "gce"
 spec:
+  tls:
+  - hosts:
+    - 8.232.127.115.nip.io
+    secretName: quetxal-tls-production
   rules:
   - http:
+      paths:
+      # El frontend nginx sirve la SPA y proxy-strip /api hacia gateway:3000.
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 80
+      - path: /docs
+        pathType: Prefix
+        backend:
+          service:
+            name: gateway
+            port:
+              number: 3000
+      - path: /watch-party
+        pathType: Prefix
+        backend:
+          service:
+            name: gateway-watch-party
+            port:
+              number: 3000
+      # Enruta el resto del trafico al Frontend
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 80
+  - host: 8.232.127.115.nip.io
+    http:
       paths:
       # El frontend nginx sirve la SPA y proxy-strip /api hacia gateway:3000.
       - path: /api
