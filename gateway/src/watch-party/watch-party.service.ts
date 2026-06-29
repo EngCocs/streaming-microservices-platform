@@ -109,7 +109,10 @@ export class WatchPartyService {
 
   private async handleConnection(socket: WebSocket, requestUrl: string): Promise<void> {
     const token = this.extractToken(requestUrl);
+    const requestContext = this.describeConnectionRequest(requestUrl);
+    this.logger.log(`Watch Party connection attempt ${requestContext}`);
     if (!token) {
+      this.logger.warn(`Watch Party connection rejected missing token ${requestContext}`);
       socket.close(1008, 'Missing token');
       return;
     }
@@ -125,17 +128,27 @@ export class WatchPartyService {
         user,
         send: (payload) => this.send(socket, payload),
       };
+      this.logger.log(`Watch Party connection authenticated client=${client.id} user=${user.accountId} profile=${profileId ?? ''} plan=${user.plan ?? 'none'} ${requestContext}`);
 
       socket.on('message', (raw) => {
         try {
           this.processMessage(client, this.parseMessage(raw.toString()));
         } catch (error) {
+          this.logger.warn(`Watch Party invalid message client=${client.id} user=${user.accountId} error=${error instanceof Error ? error.message : 'Invalid message'}`);
           client.send({ event: 'error', message: error instanceof Error ? error.message : 'Invalid message' });
         }
       });
-      socket.on('close', () => this.removeClientFromRooms(client.id));
+      socket.on('close', (code, reason) => {
+        const closeReason = reason?.toString?.() || 'none';
+        this.logger.warn(`Watch Party socket closed client=${client.id} user=${user.accountId} code=${code ?? 'unknown'} reason=${closeReason}`);
+        this.removeClientFromRooms(client.id, `socket_close:${code}`);
+      });
+      socket.on('error', (error) => {
+        this.logger.error(`Watch Party socket error client=${client.id} user=${user.accountId}: ${error instanceof Error ? error.message : String(error)}`);
+      });
       client.send({ event: 'room:joined', message: 'connected', userId: user.accountId });
     } catch (error) {
+      this.logger.warn(`Watch Party connection rejected ${requestContext} error=${error instanceof Error ? error.message : 'Unauthorized'}`);
       socket.close(1008, error instanceof Error ? error.message : 'Unauthorized');
     }
   }
@@ -160,7 +173,7 @@ export class WatchPartyService {
       createdAt: Date.now(),
     };
     this.rooms.set(roomId, room);
-    this.logger.log(`Watch Party room created roomId=${roomId} creator=${client.user.accountId} plan=${client.user.plan} contentId=${room.contentId}`);
+    this.logger.log(`Watch Party room created roomId=${roomId} creatorClient=${client.id} creator=${client.user.accountId} plan=${client.user.plan} contentId=${room.contentId}`);
 
     client.send({
       event: 'room:created',
@@ -176,7 +189,7 @@ export class WatchPartyService {
     if (!room) return;
 
     room.participants.set(client.id, client);
-    this.logger.log(`Watch Party room joined roomId=${room.id} user=${client.user.accountId} plan=${client.user.plan} participants=${room.participants.size}`);
+    this.logger.log(`Watch Party room joined roomId=${room.id} client=${client.id} user=${client.user.accountId} plan=${client.user.plan} participants=${room.participants.size}`);
     this.broadcast(room, {
       event: 'room:joined',
       roomId: room.id,
@@ -190,8 +203,9 @@ export class WatchPartyService {
     if (!room) return;
 
     room.participants.delete(client.id);
+    this.logger.log(`Watch Party room leave requested roomId=${room.id} client=${client.id} user=${client.user.accountId} remaining=${room.participants.size}`);
     client.send({ event: 'room:left', roomId: room.id });
-    this.cleanupOrNotify(room, client.user.accountId);
+    this.cleanupOrNotify(room, client.user.accountId, 'client_leave');
   }
 
   private forwardPlaybackEvent(client: WatchPartyClient, message: WatchPartyMessage): void {
@@ -224,18 +238,20 @@ export class WatchPartyService {
     return room;
   }
 
-  private removeClientFromRooms(clientId: string): void {
+  private removeClientFromRooms(clientId: string, reason = 'unknown'): void {
     for (const room of this.rooms.values()) {
       const participant = room.participants.get(clientId);
       if (!participant) continue;
       room.participants.delete(clientId);
-      this.cleanupOrNotify(room, participant.user.accountId);
+      this.logger.warn(`Watch Party removing client from room roomId=${room.id} client=${clientId} user=${participant.user.accountId} reason=${reason} remaining=${room.participants.size}`);
+      this.cleanupOrNotify(room, participant.user.accountId, reason);
     }
   }
 
-  private cleanupOrNotify(room: WatchPartyRoom, accountId: string): void {
+  private cleanupOrNotify(room: WatchPartyRoom, accountId: string, reason = 'unknown'): void {
     if (room.creatorClientId && !room.participants.has(room.creatorClientId)) {
       // El creador se fue: notificamos con lista vacía y cerramos la sala
+      this.logger.warn(`Watch Party closing room roomId=${room.id} creatorClient=${room.creatorClientId} creatorAccount=${room.creatorAccountId} triggeredBy=${accountId} reason=${reason} remainingParticipants=${room.participants.size}`);
       this.broadcast(room, {
         event: 'room:left',
         roomId: room.id,
@@ -252,6 +268,7 @@ export class WatchPartyService {
       userId: accountId,
       participants: this.serializeParticipants(room),
     });
+    this.logger.log(`Watch Party participant left roomId=${room.id} user=${accountId} reason=${reason} remainingParticipants=${room.participants.size}`);
   }
 
   /** Retransmite un mensaje de chat a todos los participantes de la sala. */
@@ -370,5 +387,13 @@ export class WatchPartyService {
 
   private safeLogValue(value?: string): string {
     return String(value ?? '').replace(/[A-Za-z0-9_-]{24,}/g, '<redacted>').slice(0, 160);
+  }
+
+  private describeConnectionRequest(requestUrl: string): string {
+    const url = new URL(requestUrl || '/watch-party', 'http://localhost');
+    const profileId = url.searchParams.get('profileId') ?? '';
+    const profileName = url.searchParams.get('profileName') ?? '';
+    const tokenPresent = Boolean(url.searchParams.get('token') ?? url.searchParams.get('access_token'));
+    return `path=${url.pathname} profileId=${profileId} profileName=${this.safeLogValue(profileName)} tokenPresent=${tokenPresent}`;
   }
 }

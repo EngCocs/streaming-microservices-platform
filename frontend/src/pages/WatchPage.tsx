@@ -310,22 +310,38 @@ export default function WatchPage() {
     const socket = new WebSocket(
       `${watchPartyUrl()}?token=${encodeURIComponent(token)}&profileId=${encodeURIComponent(pId)}&profileName=${encodeURIComponent(pName)}`
     )
+    console.info('[WatchParty] connecting', { url: socket.url.replace(/token=[^&]+/, 'token=<redacted>'), profileId: pId, profileName: pName })
     watchPartySocketRef.current = socket
 
     socket.onopen = () => {
+      console.info('[WatchParty] socket open')
       setWatchPartyStatus('connected')
       setWatchPartyMessage('Watch Party conectado.')
     }
-    socket.onerror = () => {
+    socket.onerror = event => {
+      console.error('[WatchParty] socket error', event)
       setWatchPartyStatus('error')
       setWatchPartyMessage('No se pudo conectar Watch Party.')
     }
-    socket.onclose = () => {
+    socket.onclose = event => {
+      console.warn('[WatchParty] socket close', {
+        code: event.code,
+        reason: event.reason || 'none',
+        wasClean: event.wasClean,
+        roomId: watchPartyRoomId,
+      })
       if (watchPartySocketRef.current === socket) watchPartySocketRef.current = null
       setWatchPartyStatus('idle')
     }
     socket.onmessage = event => {
-      const message = JSON.parse(event.data)
+      let message: any
+      try {
+        message = JSON.parse(event.data)
+      } catch (err) {
+        console.error('[WatchParty] invalid server message', event.data, err)
+        return
+      }
+      console.debug('[WatchParty] message', message)
 
       // ── Eventos de sala: delegamos al hook de participantes ──────────────
       if (
