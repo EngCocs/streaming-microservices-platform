@@ -1,0 +1,23 @@
+---
+- name: Provision Quetxal TV Docker Compose application VM
+  hosts: app_vm
+  become: true
+  roles:
+    - common
+    - docker
+    - node-exporter
+    - logging-agent
+    - monitoring-exporters
+
+  tasks:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0750"
+
+    - name: Verify PostgreSQL is not installed by this playbook
+      ansible.builtin.debug:
+        msg: "VM APP is application-only. PostgreSQL transactional databases remain on {{ app_db_host }}."

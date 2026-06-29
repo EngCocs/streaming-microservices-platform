@@ -1,16 +1,17 @@
-name: CI — Tests & Coverage
+﻿name: CI â€” Tests & Coverage
 
 on:
+  workflow_call:
   pull_request:
     branches: [develop, main]
   push:
     branches: [develop]
 
 jobs:
-  # ─────────────────────── auth_service (NestJS) ───────────────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ auth_service (NestJS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-auth:
     name: auth_service tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: auth_service
@@ -31,10 +32,10 @@ jobs:
           npm run test:cov -- \
             --coverageThreshold='{"global":{"lines":80,"functions":80,"branches":70,"statements":80}}'
 
-  # ─────────────────────── gateway (NestJS) ────────────────────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ gateway (NestJS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-gateway:
     name: gateway tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: gateway
@@ -55,10 +56,10 @@ jobs:
           npm run test:cov -- \
             --coverageThreshold='{"global":{"lines":80,"functions":80,"branches":70,"statements":80}}'
 
-  # ─────────────────────── playback_service (NestJS) ───────────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ playback_service (NestJS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-playback:
     name: playback_service tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: playback_notification_service/service_playback/backend
@@ -79,10 +80,10 @@ jobs:
           npm run test:cov -- \
             --coverageThreshold='{"global":{"lines":80,"functions":80,"branches":70,"statements":80}}'
 
-  # ─────────────────────── notification_service (NestJS) ───────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ notification_service (NestJS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-notification:
     name: notification_service tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: playback_notification_service/service_notification/backend
@@ -103,10 +104,10 @@ jobs:
           npm run test:cov -- \
             --coverageThreshold='{"global":{"lines":80,"functions":80,"branches":70,"statements":80}}'
 
-  # ─────────────────────── catalog_rating_service (Python) ─────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ catalog_rating_service (Python) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-catalog:
     name: catalog_rating_service build check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: catalog_rating_service
@@ -121,13 +122,13 @@ jobs:
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: Syntax check (no DB required)
-        # El servicio requiere DB para ejecutar; validamos que el módulo carga sin errores.
+        # El servicio requiere DB para ejecutar; validamos que el mÃ³dulo carga sin errores.
         run: python -c "import ast, os; [ast.parse(open(r+'/'+f).read()) for r,d,fs in os.walk('app') for f in fs if f.endswith('.py') and '__pycache__' not in r]"
 
-  # ─────────────────────── subscription-fx-service (Go) ────────────────────
+  # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ subscription-fx-service (Go) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test-subscription:
     name: subscription-fx-service build & vet
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: subscription-fx-service

@@ -10,8 +10,9 @@ It is intentionally a scaffold until the team approves real cloud changes. Do no
 - Minimal firewall rules for SSH, internal traffic and PostgreSQL private access.
 - GKE cluster and node pool.
 - External Compute Engine VM intended for PostgreSQL.
+- External Compute Engine VM intended for Docker Compose application deployment.
 - GCS media and backup buckets.
-- Service accounts for GKE nodes, GCS access, CI/CD and DB VM operations.
+- Service accounts for GKE nodes, GCS access, CI/CD, DB VM and APP VM operations.
 
 ## Safe Validation
 

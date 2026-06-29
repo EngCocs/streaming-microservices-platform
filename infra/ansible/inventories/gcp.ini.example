@@ -1,0 +1,8 @@
+[app_vm]
+quetxal-tv-app-vm ansible_host=<APP_VM_EXTERNAL_IP> ansible_user=<SSH_USER>
+
+[db_vm]
+instance-20260609-081520 ansible_host=<DB_VM_EXTERNAL_OR_INTERNAL_IP> ansible_user=<SSH_USER>
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3

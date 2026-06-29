@@ -756,3 +756,135 @@ kubectl rollout status deployment/gateway-watch-party -n quetxal-tv-prod
 ```
 
 No se ejecuto `git add`, `git commit` ni `git push`. `general_doc/` no fue modificado.
+
+## Arquitectura VM APP + GKE
+
+Fecha: 2026-06-29.
+
+Se preparo la arquitectura requerida para calificacion con tres componentes:
+
+- GKE `quetxal-tv-release`: ejecuta la app en Kubernetes, sin bases activas en el kustomization principal.
+- VM BD `instance-20260609-081520`: conserva PostgreSQL externo en Docker con IP privada `10.128.0.3`.
+- VM APP propuesta `quetxal-tv-app-vm`: ejecuta el proyecto completo con Docker Compose y se conecta a la VM BD por red privada.
+
+### Terraform
+
+- Se agrego `infra/terraform/modules/compute-app`.
+- Se agrego service account `quetxal-tv-app`.
+- Se agrego firewall HTTP/HTTPS para tag `quetxal-app-vm`.
+- Outputs nuevos: `app_vm_name`, `app_vm_external_ip`, `app_vm_internal_ip`, `db_vm_internal_ip`, `app_service_account_email`.
+- `terraform fmt` y `terraform validate` OK.
+- `terraform plan` se guardo en evidencias, pero muestra recursos existentes como `to add` porque el estado local no esta conectado/importado. No ejecutar `apply` antes de revisar/importar estado.
+
+### Kubernetes
+
+- `k8s/kustomization.yaml` ya no incluye PVCs, deployments de DB ni job de setup de DB.
+- Se agrego `k8s/external-db-runtime-patch.yaml` para que workloads lean DB externa desde `quetxal-external-db-config` y `quetxal-external-db-secrets`.
+- El deploy por tag crea ConfigMap/Secret desde GitHub Secrets antes del apply.
+- Se mantiene Ingress GKE y HTTPS `https://8.232.127.115.nip.io`.
+
+### Docker Compose VM APP
+
+- `docker-compose.cloud.yml` despliega app completa sin bases transaccionales.
+- Servicios: frontend, gateway, gateway-watch-party, auth, catalog, subscription, playback, notification, redis y reverse-proxy.
+- `.env.cloud.example` contiene placeholders; el `.env` real debe generarse fuera de Git.
+- Reverse proxy publica HTTP 80 y reserva 443 para TLS.
+
+### Ansible
+
+- `infra/ansible/playbooks/provision-app-vm.yml`: prepara VM APP con Docker, Compose plugin, node_exporter y directorio `/opt/quetxal-tv`.
+- `infra/ansible/playbooks/deploy-app-vm.yml`: copia compose/config, genera `.env` runtime, hace login GHCR y levanta stack.
+- `infra/ansible/playbooks/provision-db-vm.yml`: observabilidad para VM BD sin desplegar app ni tocar PostgreSQL.
+- `ansible-playbook` no esta instalado localmente, por lo que syntax-check queda pendiente en Linux/runner.
+
+### CI/CD
+
+- `cd-develop.yml`: push a `develop` despliega VM APP con tag `develop-<sha>`.
+- `release.yml`: tag `v*` despliega GKE con tag inmutable.
+- `ci.yml` se habilito como workflow reutilizable.
+- No se usan tags Docker `latest`.
+
+### Observabilidad
+
+- `node_exporter` preparado para VM APP y VM BD.
+- Filebeat preparado opt-in para enviar logs Docker/PostgreSQL a Logstash privado.
+- `postgres_exporter` preparado opt-in para VM BD.
+
+### Evidencias nuevas
+
+- `docs/fase3/evidencias/pre-vm-app-change-status.txt`
+- `docs/fase3/evidencias/checklist-calificacion-vm-k8s.md`
+- `docs/fase3/evidencias/terraform-vm-app-plan.txt`
+- `docs/fase3/evidencias/terraform-vm-app-validate.txt`
+- `docs/fase3/evidencias/terraform-vm-app-fmt.txt`
+- `docs/fase3/evidencias/ansible-vm-app-syntax.txt`
+- `docs/fase3/evidencias/docker-compose-cloud-config.txt`
+- `docs/fase3/evidencias/docker-compose-cloud-services.txt`
+- `docs/fase3/evidencias/k8s-no-internal-db-dry-run.txt`
+- `docs/fase3/evidencias/k8s-exposure-db-check.txt`
+- `docs/fase3/evidencias/observability-vm-plan.md`
+
+No se ejecuto `terraform apply`, no se desplego VM APP real y no se ejecuto deploy GKE. No se ejecuto `git add`, `git commit` ni `git push`. `general_doc/` no fue modificado.
+
+## HTTPS nip.io con cert-manager
+
+Fecha: 2026-06-29.
+
+Se habilito HTTPS real para el Ingress GKE nativo `quetxal-ingress` en `quetxal-tv-prod` usando el dominio `8.232.127.115.nip.io`, cert-manager `v1.20.3` y Let’s Encrypt.
+
+### Cambios aplicados
+
+- cert-manager no existia; se instalo desde `https://github.com/cert-manager/cert-manager/releases/download/v1.20.3/cert-manager.yaml`.
+- Se crearon Issuer namespaced:
+  - `letsencrypt-staging`
+  - `letsencrypt-production`
+- `k8s/05-ingress.yaml` conserva `kubernetes.io/ingress.class: gce`, HTTP habilitado y la IP publica existente `8.232.127.115`.
+- Se agrego TLS para `8.232.127.115.nip.io` con Secret final `quetxal-tls-production`.
+- Se agrego regla host `8.232.127.115.nip.io` preservando rutas:
+  - `/api` -> `frontend:80` porque el frontend Nginx hace proxy-strip hacia gateway.
+  - `/docs` -> `gateway:3000`.
+  - `/watch-party` -> `gateway-watch-party:3000`.
+  - `/` -> `frontend:80`.
+- Para GKE se agregaron anotaciones de compatibilidad HTTP-01:
+  - `acme.cert-manager.io/http01-edit-in-place: "true"`
+  - `cert-manager.io/issue-temporary-certificate: "true"`
+- Se actualizo CORS del bucket `gs://quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73` con `https://8.232.127.115.nip.io`.
+
+### Resultado
+
+- Staging: emitido y validado antes de production.
+- Production: Order valido, Certificate `quetxal-tls-production` listo y `curl.exe -I https://8.232.127.115.nip.io` responde `HTTP/1.1 200 OK` sin `-k`.
+- URL final: `https://8.232.127.115.nip.io`.
+- HTTP temporal sigue habilitado para renovaciones HTTP-01.
+- No se reconstruyeron imagenes.
+- No se modifico frontend/gateway productivo; solo se detecto un hardcode HTTP en un test.
+- `gateway-watch-party` se mantuvo en 1 replica.
+
+### Validacion navegador
+
+El navegador integrado cargo `https://8.232.127.115.nip.io/` con titulo `Quetzal TV`. Su runtime de evaluacion no expone `window.isSecureContext`, `window.crypto` ni `navigator`, por lo que no fue posible validar `window.isSecureContext` ni `crypto.subtle` desde ese evaluador. Queda pendiente una prueba manual en navegador real:
+
+```js
+window.isSecureContext
+!!window.crypto?.subtle
+```
+
+### Evidencias HTTPS
+
+- `docs/fase3/evidencias/cert-manager-pods.txt`
+- `docs/fase3/evidencias/pre-https-ingress.txt`
+- `docs/fase3/evidencias/pre-https-ingress-yaml.txt`
+- `docs/fase3/evidencias/issuer-staging.txt`
+- `docs/fase3/evidencias/ingress-https-staging-applied.txt`
+- `docs/fase3/evidencias/certificate-staging.txt`
+- `docs/fase3/evidencias/certmanager-challenges-staging.txt`
+- `docs/fase3/evidencias/https-staging-curl.txt`
+- `docs/fase3/evidencias/certificate-production.txt`
+- `docs/fase3/evidencias/https-production-curl.txt`
+- `docs/fase3/evidencias/ingress-https-production-final.txt`
+- `docs/fase3/evidencias/ingress-https-production-final.yaml.txt`
+- `docs/fase3/evidencias/gcs-cors-https-nipio.txt`
+- `docs/fase3/evidencias/https-final-validation.txt`
+- `docs/fase3/evidencias/rollback-https-nipio.txt`
+
+No se ejecuto `git add`, `git commit` ni `git push`. `general_doc/` no fue modificado.

@@ -1,0 +1,14 @@
+---
+- name: Maintain external PostgreSQL VM observability only
+  hosts: db_vm
+  become: true
+  roles:
+    - common
+    - node-exporter
+    - monitoring-exporters
+    - logging-agent
+
+  tasks:
+    - name: Confirm DB VM remains database-only
+      ansible.builtin.debug:
+        msg: "Do not deploy the full project here. Existing PostgreSQL container and real databases must be preserved."

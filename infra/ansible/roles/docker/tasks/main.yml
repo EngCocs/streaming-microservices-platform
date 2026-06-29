@@ -22,6 +22,11 @@
     enabled: true
     state: started
 
+- name: Verify Docker Compose plugin is available
+  ansible.builtin.command: docker compose version
+  register: docker_compose_version
+  changed_when: false
+
 - name: Add SSH user to docker group
   ansible.builtin.user:
     name: "{{ ansible_user }}"
