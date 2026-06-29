@@ -1,6 +1,6 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/28.0.6 Chrome/138.0.7204.100 Electron/37.2.3 Safari/537.36" version="28.0.6">
   <diagram name="Página-1" id="Componentes-Arquitectura-Completo">
-    <mxGraphModel dx="4447" dy="1467" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="5000" pageHeight="4500" math="0" shadow="0">
+    <mxGraphModel dx="3684" dy="1320" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="5000" pageHeight="4500" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -344,7 +344,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-devops" target="capa-terraform">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-devops" target="capa-terraform" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="-1080" y="1500" />
@@ -354,29 +354,29 @@
             <mxPoint x="-350" y="1310" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-10" value="plan/apply" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-9">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-10" value="plan/apply" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-9" vertex="1" connectable="0">
           <mxGeometry x="0.2321" y="-1" relative="1" as="geometry">
             <mxPoint y="-1" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-terraform" target="capa-ansible">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-terraform" target="capa-ansible" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="-450" y="2210" as="sourcePoint" />
             <mxPoint x="-450" y="2330" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-12" value="trigger config" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-11">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-12" value="trigger config" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-11" vertex="1" connectable="0">
           <mxGeometry x="-0.0119" relative="1" as="geometry">
             <mxPoint y="-1" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-13" value="" style="group" vertex="1" connectable="0" parent="1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-13" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="-560" y="1480" width="560" height="120" as="geometry" />
         </mxCell>
         <mxCell id="grp-obs" value="" style="group" parent="hgvAxchrlQTUJqVi03CU-13" vertex="1" connectable="0">
           <mxGeometry width="560" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="capa-obs" value="&lt;b&gt;«Capa» Observabilidad&lt;/b&gt;" style="shape=component;align=center;spacingLeft=10;spacingTop=10;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;container=0;" parent="grp-obs" vertex="1">
+        <mxCell id="capa-obs" value="&lt;b&gt;«Capa» Observabilidad de métricas&lt;/b&gt;" style="shape=component;align=center;spacingLeft=10;spacingTop=10;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;container=0;" parent="grp-obs" vertex="1">
           <mxGeometry width="560" height="120" as="geometry" />
         </mxCell>
         <mxCell id="7" style="edgeStyle=none;html=1;" parent="hgvAxchrlQTUJqVi03CU-13" source="comp-graf" target="comp-prom" edge="1">
@@ -393,15 +393,15 @@
         <mxCell id="comp-prom" value="«component»&#xa;Prometheus" style="html=1;whiteSpace=wrap;fillColor=#e1d5e7;strokeColor=#9673a6;container=0;" parent="hgvAxchrlQTUJqVi03CU-13" vertex="1">
           <mxGeometry x="80" y="40" width="160" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-obs" target="env1-vm1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-obs" target="env1-vm1" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-15" value="scrape vm metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-14">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-15" value="scrape vm metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-14" vertex="1" connectable="0">
           <mxGeometry x="-0.6452" y="-5" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-obs" target="env1-gke">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-obs" target="env1-gke" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="250" y="1600" as="sourcePoint" />
             <mxPoint x="420" y="770" as="targetPoint" />
@@ -410,12 +410,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-17" value="scrape cluster metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-16">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-17" value="scrape cluster metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-16" vertex="1" connectable="0">
           <mxGeometry x="-0.6452" y="-5" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-obs" target="env1-gke">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-obs" target="env1-gke" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="210" y="1480" as="sourcePoint" />
             <mxPoint x="520" y="1030" as="targetPoint" />
@@ -424,12 +424,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-19" value="scrape app metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-18">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-19" value="scrape app metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-18" vertex="1" connectable="0">
           <mxGeometry x="-0.6452" y="-5" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-obs" target="env2-vm2">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-obs" target="env2-vm2" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="250" y="1740" as="sourcePoint" />
             <mxPoint x="770" y="1510" as="targetPoint" />
@@ -438,12 +438,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-21" value="scrape vm metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-20">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-21" value="scrape vm metrics" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-20" vertex="1" connectable="0">
           <mxGeometry x="-0.6452" y="-5" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-22" value="" style="group" vertex="1" connectable="0" parent="1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-22" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="-1400" y="1240" width="640" height="120" as="geometry" />
         </mxCell>
         <mxCell id="capa-devops" value="&lt;b&gt;«Capa» DevOps&lt;/b&gt;" style="shape=component;align=center;spacingLeft=10;spacingTop=10;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;container=0;" parent="hgvAxchrlQTUJqVi03CU-22" vertex="1">
@@ -458,7 +458,7 @@
         <mxCell id="comp-docker" value="«component»&lt;br&gt;GitHub Container Registry (GHCR)" style="html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;container=0;" parent="hgvAxchrlQTUJqVi03CU-22" vertex="1">
           <mxGeometry x="400" y="40" width="200" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-23" value="" style="group" vertex="1" connectable="0" parent="1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-23" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="-1400" y="1480" width="520" height="120" as="geometry" />
         </mxCell>
         <mxCell id="grp-terraform" value="" style="group" parent="hgvAxchrlQTUJqVi03CU-23" vertex="1" connectable="0">
@@ -476,7 +476,7 @@
         <mxCell id="comp-tf-gke" value="«component»&#xa;GKE" style="html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;container=0;" parent="hgvAxchrlQTUJqVi03CU-23" vertex="1">
           <mxGeometry x="360" y="40" width="120" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-24" value="" style="group" vertex="1" connectable="0" parent="1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-24" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="-1400" y="1720" width="520" height="120" as="geometry" />
         </mxCell>
         <mxCell id="grp-ansible" value="" style="group" parent="hgvAxchrlQTUJqVi03CU-24" vertex="1" connectable="0">
@@ -494,19 +494,19 @@
         <mxCell id="comp-ans-play" value="«component»&#xa;Playbooks" style="html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;container=0;" parent="hgvAxchrlQTUJqVi03CU-24" vertex="1">
           <mxGeometry x="360" y="40" width="120" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-devops" target="env1-gke">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-devops" target="env1-gke" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="-1080" y="600" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-26" value="[release tag] deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-25">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-26" value="[release tag] deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-25" vertex="1" connectable="0">
           <mxGeometry x="0.2874" y="2" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-devops" target="env2">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-devops" target="env2" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="-680" y="1300" />
@@ -514,12 +514,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-28" value="[rama develop] deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-27">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-28" value="[rama develop] deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-27" vertex="1" connectable="0">
           <mxGeometry x="0.4329" y="5" relative="1" as="geometry">
             <mxPoint x="-1" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" edge="1" parent="1" source="capa-terraform" target="env2">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" parent="1" source="capa-terraform" target="env2" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="-720" y="1510" />
@@ -527,24 +527,24 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-30" value="provisiona" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-29">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-30" value="provisiona" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-29" vertex="1" connectable="0">
           <mxGeometry x="0.3617" y="-9" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-ansible" target="env2-vm2">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-ansible" target="env2-vm2" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="-1140" y="2040" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-32" value="configure &amp;amp; install" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-31">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-32" value="configure &amp;amp; install" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-31" vertex="1" connectable="0">
           <mxGeometry x="0.1108" y="3" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="capa-ansible" target="env1-vm1">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="capa-ansible" target="env1-vm1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="360" y="1800" />
@@ -552,9 +552,58 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="hgvAxchrlQTUJqVi03CU-36" value="configure &amp;amp; install" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="hgvAxchrlQTUJqVi03CU-34">
+        <mxCell id="hgvAxchrlQTUJqVi03CU-36" value="configure &amp;amp; install" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="hgvAxchrlQTUJqVi03CU-34" vertex="1" connectable="0">
           <mxGeometry x="-0.2727" relative="1" as="geometry">
             <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-31" value="" style="group" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="-760" y="760" width="640" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-30" value="&lt;b&gt;«Capa» Observabilidad de logs&lt;/b&gt;" style="shape=component;align=center;spacingLeft=10;spacingTop=10;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;container=0;" vertex="1" parent="QFosie4EM-YFh0ZHBt6P-31">
+          <mxGeometry width="640" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="QFosie4EM-YFh0ZHBt6P-31" source="QFosie4EM-YFh0ZHBt6P-13" target="QFosie4EM-YFh0ZHBt6P-14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="140" />
+              <mxPoint x="110" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-12" value="consulta logs" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];container=0;" vertex="1" connectable="0" parent="QFosie4EM-YFh0ZHBt6P-11">
+          <mxGeometry x="-0.0068" y="-1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-13" value="«component»&lt;br&gt;Kibana" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;container=0;" vertex="1" parent="QFosie4EM-YFh0ZHBt6P-31">
+          <mxGeometry x="460" y="40" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-14" value="«component»&lt;br&gt;Elasticsearch" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;container=0;" vertex="1" parent="QFosie4EM-YFh0ZHBt6P-31">
+          <mxGeometry x="60" y="40" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="QFosie4EM-YFh0ZHBt6P-31" source="QFosie4EM-YFh0ZHBt6P-17" target="QFosie4EM-YFh0ZHBt6P-14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="120" />
+              <mxPoint x="140" y="120" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-16" value="envía logs formateados" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];container=0;" vertex="1" connectable="0" parent="QFosie4EM-YFh0ZHBt6P-15">
+          <mxGeometry x="-0.0118" y="1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-17" value="«component»&lt;br&gt;Logstash" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;container=0;" vertex="1" parent="QFosie4EM-YFh0ZHBt6P-31">
+          <mxGeometry x="260" y="40" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="QFosie4EM-YFh0ZHBt6P-30" target="env1-gke">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QFosie4EM-YFh0ZHBt6P-33" value="scrape cluster logs" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="QFosie4EM-YFh0ZHBt6P-32">
+          <mxGeometry x="-0.0037" y="-2" relative="1" as="geometry">
+            <mxPoint x="1" as="offset" />
           </mxGeometry>
         </mxCell>
       </root>
