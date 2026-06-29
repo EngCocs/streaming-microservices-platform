@@ -567,3 +567,192 @@ kubectl rollout status deployment/gateway -n quetxal-tv-prod
 No se implemento pipeline CI/CD en esta fase.
 
 `general_doc/` no fue modificado. No se hizo `git add`, `git commit` ni `git push`.
+
+## Branch deploy fix/desplieguek8s
+
+Fecha: 2026-06-29.
+
+Se desplego la rama `fix/desplieguek8s`, commit `d132981`, sin hacer commit ni push desde el entorno local.
+
+### Cambios revisados
+
+- Frontend: ajustes de token/refresh, perfil activo, Watch Party invite URL y guard para descarga offline cifrada en HTTP.
+- Gateway: ajustes de refresh con body vacio/cookie, catalogo publico, fallback de `profileId` para playback resume y normalizacion de `roomId` en Watch Party.
+- Manifests: `k8s/04-frontend-gateway.yaml` agrega `BackendConfig`, `Deployment gateway-watch-party` y `Service gateway-watch-party`; `k8s/05-ingress.yaml` enruta `/watch-party` hacia `gateway-watch-party:3000`.
+
+No existe un YAML nuevo como archivo agregado; el YAML nuevo de gateway esta integrado dentro de `k8s/04-frontend-gateway.yaml`.
+
+### Decision sobre gateway-watch-party
+
+Se aplico el YAML porque no duplica el `Service gateway` existente ni reemplaza el Ingress publico. Crea un deployment separado `gateway-watch-party` con 1 replica para mantener estado de salas WebSocket en memoria, y el Ingress conserva:
+
+- `/api` -> `frontend:80`
+- `/docs` -> `gateway:3000`
+- `/watch-party` -> `gateway-watch-party:3000`
+- `/` -> `frontend:80`
+
+Antes de aplicar se ajusto `gateway` principal a `replicas: 1` para no escalar un componente que tambien monta el servidor WebSocket.
+
+### Imagenes desplegadas
+
+- `ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629`
+- `ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629`
+
+Deployments actualizados:
+
+- `frontend`
+- `gateway`
+- `gateway-watch-party`
+
+No se reconstruyeron ni desplegaron otros servicios.
+
+### Validaciones
+
+- `frontend`: `npm run build` OK.
+- `gateway`: `npm test -- --runInBand` OK, 57 tests.
+- `gateway`: `npm run build` OK.
+- Docker build/push OK para frontend y gateway.
+- Dry-run OK:
+  - `kubectl apply --dry-run=client -f k8s\04-frontend-gateway.yaml`
+  - `kubectl apply --dry-run=client -f k8s\05-ingress.yaml`
+  - `kubectl apply --dry-run=client -k k8s`
+  - `kubectl apply --dry-run=client -k k8s\external-db`
+- Se aplicaron solo `k8s\04-frontend-gateway.yaml` y `k8s\05-ingress.yaml` para no tocar DBs internas, jobs ni microservicios no afectados.
+- Rollout OK para `frontend`, `gateway` y `gateway-watch-party`.
+- Smoke basico `scripts\smoke-tests.cmd http://8.232.127.115`: OK.
+- Endpoint `/api/catalog?page=1&pageSize=40`: HTTP 200.
+- Smoke funcional Watch Party: Premium crea sala, Standard se une con URL de invitacion, chat OK y sync OK.
+- Logs minimos posteriores sin `room not found`, `generateKey undefined`, CrashLoopBackOff ni ImagePullBackOff.
+
+### Evidencias
+
+- `docs/fase3/evidencias/pre-branch-deploy-images.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-pods.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-deployments.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-services.txt`
+- `docs/fase3/evidencias/pre-branch-deploy-ingress.txt`
+- `docs/fase3/evidencias/rollback-commands-before-branch-deploy.txt`
+- `docs/fase3/evidencias/branch-deploy-build-result.txt`
+- `docs/fase3/evidencias/branch-deploy-push-result.txt`
+- `docs/fase3/evidencias/branch-deploy-images-after.txt`
+- `docs/fase3/evidencias/branch-deploy-pods-after.txt`
+- `docs/fase3/evidencias/branch-deploy-deployments-after.txt`
+- `docs/fase3/evidencias/branch-deploy-services-after.txt`
+- `docs/fase3/evidencias/branch-deploy-ingress-after.txt`
+- `docs/fase3/evidencias/branch-deploy-endpoints.txt`
+- `docs/fase3/evidencias/branch-deploy-gateway-logs.txt`
+- `docs/fase3/evidencias/branch-deploy-gateway-watch-party-logs.txt`
+- `docs/fase3/evidencias/branch-deploy-frontend-logs.txt`
+- `docs/fase3/evidencias/smoke-functional-watch-party.txt`
+
+### Rollback
+
+Rollback a las imagenes previas:
+
+```bash
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+```
+
+Si se requiere revertir el split de Watch Party, eliminar `gateway-watch-party`, su Service y BackendConfig, y restaurar `/watch-party` del Ingress hacia `gateway:3000` usando la revision previa del manifest.
+
+### Nota para CI/CD
+
+- Cambios en `frontend/**` deben construir y desplegar solo `frontend`.
+- Cambios en `gateway/**` deben ejecutar tests/build y desplegar `gateway`.
+- Cambios en `k8s/04-frontend-gateway.yaml` o `k8s/05-ingress.yaml` deben ejecutar dry-run especifico y dry-run de `k8s`.
+- El deploy debe aplicar manifiestos afectados y luego `kubectl rollout status` de `frontend`, `gateway` y `gateway-watch-party` cuando aplique.
+- Smoke post-deploy: `scripts\smoke-tests.cmd`, endpoints HTTP y `scripts\smoke-functional-watch-party.cmd`.
+- Rollback: usar imagenes previas capturadas en `rollback-commands-before-branch-deploy.txt`.
+
+No se implemento CI/CD.
+
+## Companion deploy add logs
+
+Fecha: 2026-06-29.
+
+Se desplego la rama `fix/desplieguek8s`, commit `6dff89c`, sin ejecutar pruebas funcionales, smoke tests, Locust ni tests unitarios.
+
+### Cambios detectados
+
+Cambios nuevos respecto al despliegue anterior `d132981`:
+
+- `frontend/src/pages/WatchPage.tsx`
+- `gateway/src/watch-party/watch-party.service.ts`
+
+Servicios afectados:
+
+- `frontend`
+- `gateway`
+
+No se reconstruyeron otros servicios.
+
+### YAML gateway
+
+El YAML relacionado con gateway esta en `k8s/04-frontend-gateway.yaml`; conserva:
+
+- `gateway` con 1 replica.
+- `gateway-watch-party` con 1 replica.
+- `BackendConfig watch-party-backend-config`.
+- `imagePullSecrets`.
+- Tags fijos, sin `latest`.
+
+`k8s/05-ingress.yaml` mantiene `/watch-party` hacia `gateway-watch-party:3000`. No se detecto duplicacion peligrosa de `Service gateway` ni de Ingress.
+
+Se valido con dry-run:
+
+```bash
+kubectl apply --dry-run=client -f k8s\04-frontend-gateway.yaml
+kubectl apply --dry-run=client -f k8s\05-ingress.yaml
+kubectl apply --dry-run=client -k k8s
+kubectl apply --dry-run=client -k k8s\external-db
+```
+
+### Imagenes desplegadas
+
+Tag usado: `companion-6dff89c-20260629`.
+
+- `ghcr.io/dangal159/quetzal-tv/frontend:companion-6dff89c-20260629`
+- `ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629`
+
+Deployments actualizados:
+
+- `frontend`
+- `gateway`
+- `gateway-watch-party`
+
+### Estado final
+
+- `frontend`: `2/2`, Running.
+- `gateway`: `1/1`, Running.
+- `gateway-watch-party`: `1/1`, Running.
+- DBs internas siguen en `0/0`.
+
+### Evidencias
+
+- `docs/fase3/evidencias/pre-companion-deploy-images.txt`
+- `docs/fase3/evidencias/pre-companion-deploy-pods.txt`
+- `docs/fase3/evidencias/pre-companion-deploy-deployments.txt`
+- `docs/fase3/evidencias/rollback-commands-before-companion-deploy.txt`
+- `docs/fase3/evidencias/companion-deploy-build-result.txt`
+- `docs/fase3/evidencias/companion-deploy-push-result.txt`
+- `docs/fase3/evidencias/companion-deploy-images-after.txt`
+- `docs/fase3/evidencias/companion-deploy-pods-after.txt`
+- `docs/fase3/evidencias/companion-deploy-deployments-after.txt`
+- `docs/fase3/evidencias/companion-deploy-services-after.txt`
+- `docs/fase3/evidencias/companion-deploy-ingress-after.txt`
+
+### Rollback
+
+```bash
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway-watch-party gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/gateway-watch-party -n quetxal-tv-prod
+```
+
+No se ejecuto `git add`, `git commit` ni `git push`. `general_doc/` no fue modificado.

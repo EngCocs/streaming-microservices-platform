@@ -1,16 +1,16 @@
 Functional smoke Watch Party
 Base URL: http://8.232.127.115
 Content ID: 9da453c6-81f4-421b-aa75-39fe90b14457
-Timestamp: 2026-06-29T02:56:37.506Z
+Timestamp: 2026-06-29T04:54:20.367Z
 
-[auth] registered premium account=13 profile=20
-[auth] registered standard account=14 profile=21
+[auth] registered premium account=17 profile=25
+[auth] registered standard account=18 profile=26
 [subscription] premium subscribed planId=3
 [subscription] standard subscribed planId=2
 [playback] progress saved and resume returned secondStopped=137
 [playback] resume works without explicit X-Profile-Id header
-[profiles] child profile created profile=22 maxAllowedRating=PG13
-[watch-party] premium created room=1B987867
+[profiles] child profile created profile=27 maxAllowedRating=PG13
+[watch-party] premium created room=06A07B2D
 [watch-party] standard joined premium room using invitation URL
 [watch-party] chat broadcast received
 [watch-party] playback sync event received by standard user

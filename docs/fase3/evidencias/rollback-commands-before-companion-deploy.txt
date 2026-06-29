@@ -1,0 +1,15 @@
+Rollback before companion deploy
+
+Images captured before deploy:
+- frontend: ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629
+- gateway: ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629
+- gateway-watch-party: ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629
+
+Commands:
+
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl set image deployment/gateway-watch-party gateway=ghcr.io/dangal159/quetzal-tv/gateway:branch-d132981-20260629 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+kubectl rollout status deployment/gateway-watch-party -n quetxal-tv-prod

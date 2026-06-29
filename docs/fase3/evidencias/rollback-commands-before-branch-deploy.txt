@@ -1,0 +1,21 @@
+Rollback before branch deploy
+
+Images captured before deploy:
+- frontend: ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4
+- gateway: ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5
+- gateway-watch-party: not present before deploy
+
+Commands:
+
+kubectl set image deployment/frontend frontend=ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4 -n quetxal-tv-prod
+kubectl set image deployment/gateway gateway=ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5 -n quetxal-tv-prod
+kubectl rollout status deployment/frontend -n quetxal-tv-prod
+kubectl rollout status deployment/gateway -n quetxal-tv-prod
+
+If the branch deploy created gateway-watch-party and the rollback must remove only that added WebSocket split:
+
+kubectl delete deployment gateway-watch-party -n quetxal-tv-prod
+kubectl delete service gateway-watch-party -n quetxal-tv-prod
+kubectl delete backendconfig watch-party-backend-config -n quetxal-tv-prod
+
+Then restore Ingress /watch-party backend to service gateway:3000 using the previous manifest revision.

@@ -7,7 +7,7 @@ metadata:
   name: gateway
   namespace: quetxal-tv-prod
 spec:
-  replicas: 2
+  replicas: 1
   revisionHistoryLimit: 5
   progressDeadlineSeconds: 300
   strategy:
@@ -28,7 +28,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: gateway
-        image: ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5
+        image: ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -134,7 +134,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: gateway
-        image: ghcr.io/dangal159/quetzal-tv/gateway:fase3-ba57ae4-20260628-fix5
+        image: ghcr.io/dangal159/quetzal-tv/gateway:companion-6dff89c-20260629
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -229,7 +229,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: frontend
-        image: ghcr.io/dangal159/quetzal-tv/frontend:fase3-ba57ae4-20260628-fix4
+        image: ghcr.io/dangal159/quetzal-tv/frontend:companion-6dff89c-20260629
         imagePullPolicy: Always
         ports:
         - containerPort: 80
