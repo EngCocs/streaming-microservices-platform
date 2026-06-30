@@ -7,11 +7,37 @@
     app_public_url: "{{ app_public_base_url | default('') }}"
     app_db_user: "{{ app_db_auth_user | default('') }}"
     app_db_password: "{{ app_db_auth_password | default('') }}"
-    auth_database_url: "postgresql://{{ app_db_auth_user | default(app_db_user) }}:{{ app_db_auth_password | default(app_db_password) }}@{{ app_db_host }}:{{ app_db_port }}/db_auth"
-    catalog_database_url: "postgresql://{{ app_db_catalog_user | default(app_db_user) }}:{{ app_db_catalog_password | default(app_db_password) }}@{{ app_db_host }}:{{ app_db_port }}/db_catalog"
-    subscription_database_url: "postgresql://{{ app_db_subscription_user }}:{{ app_db_subscription_password }}@{{ app_db_host }}:{{ app_db_port }}/subscription_fx_db"
-    playback_database_url: "postgresql://{{ app_db_playback_user }}:{{ app_db_playback_password }}@{{ app_db_host }}:{{ app_db_port }}/playback_db"
-    notification_database_url: "postgresql://{{ app_db_notification_user }}:{{ app_db_notification_password }}@{{ app_db_host }}:{{ app_db_port }}/notification_db"
+    auth_database_url: "postgresql://{{ app_db_auth_user | default(app_db_user) | default('') }}:{{ app_db_auth_password | default(app_db_password) | default('') }}@{{ app_db_host | default('') }}:{{ app_db_port | default('') }}/db_auth"
+    catalog_database_url: "postgresql://{{ app_db_catalog_user | default(app_db_user) | default('') }}:{{ app_db_catalog_password | default(app_db_password) | default('') }}@{{ app_db_host | default('') }}:{{ app_db_port | default('') }}/db_catalog"
+    subscription_database_url: "postgresql://{{ app_db_subscription_user | default('') }}:{{ app_db_subscription_password | default('') }}@{{ app_db_host | default('') }}:{{ app_db_port | default('') }}/subscription_fx_db"
+    playback_database_url: "postgresql://{{ app_db_playback_user | default('') }}:{{ app_db_playback_password | default('') }}@{{ app_db_host | default('') }}:{{ app_db_port | default('') }}/playback_db"
+    notification_database_url: "postgresql://{{ app_db_notification_user | default('') }}:{{ app_db_notification_password | default('') }}@{{ app_db_host | default('') }}:{{ app_db_port | default('') }}/notification_db"
+    required_deployment_vars:
+      - app_dir
+      - app_public_url
+      - app_db_host
+      - app_db_port
+      - app_db_user
+      - app_db_password
+      - app_db_auth_user
+      - app_db_auth_password
+      - app_db_catalog_user
+      - app_db_catalog_password
+      - app_db_subscription_user
+      - app_db_subscription_password
+      - app_db_playback_user
+      - app_db_playback_password
+      - app_db_notification_user
+      - app_db_notification_password
+      - app_jwt_secret
+      - app_gcs_bucket
+      - ghcr_username
+      - ghcr_token
+      - auth_database_url
+      - catalog_database_url
+      - subscription_database_url
+      - playback_database_url
+      - notification_database_url
     app_runtime_env:
       QUETXAL_IMAGE_TAG: "{{ app_image_tag }}"
       DB_HOST: "{{ app_db_host }}"
@@ -50,62 +76,24 @@
       POLL_INTERVAL_MS: "5000"
 
   tasks:
+    - name: Initialize missing required deployment variables list
+      ansible.builtin.set_fact:
+        missing_required_vars: []
+      no_log: false
+
+    - name: Build missing required deployment variables list
+      ansible.builtin.set_fact:
+        missing_required_vars: "{{ missing_required_vars + ([item] if ((lookup('ansible.builtin.vars', item, default='') | string | length) == 0) else []) }}"
+      loop: "{{ required_deployment_vars }}"
+      no_log: false
+
     - name: Validate required deployment variables
       ansible.builtin.assert:
         that:
-          - app_dir is defined
-          - app_dir | string | length > 0
-          - app_public_url is defined
-          - app_public_url | string | length > 0
-          - app_db_host is defined
-          - app_db_host | string | length > 0
-          - app_db_port is defined
-          - app_db_port | string | length > 0
-          - app_db_user is defined
-          - app_db_user | string | length > 0
-          - app_db_password is defined
-          - app_db_password | string | length > 0
-          - app_db_auth_user is defined
-          - app_db_auth_user | string | length > 0
-          - app_db_auth_password is defined
-          - app_db_auth_password | string | length > 0
-          - app_db_catalog_user is defined
-          - app_db_catalog_user | string | length > 0
-          - app_db_catalog_password is defined
-          - app_db_catalog_password | string | length > 0
-          - app_db_subscription_user is defined
-          - app_db_subscription_user | string | length > 0
-          - app_db_subscription_password is defined
-          - app_db_subscription_password | string | length > 0
-          - app_db_playback_user is defined
-          - app_db_playback_user | string | length > 0
-          - app_db_playback_password is defined
-          - app_db_playback_password | string | length > 0
-          - app_db_notification_user is defined
-          - app_db_notification_user | string | length > 0
-          - app_db_notification_password is defined
-          - app_db_notification_password | string | length > 0
-          - app_jwt_secret is defined
-          - app_jwt_secret | string | length > 0
-          - app_gcs_bucket is defined
-          - app_gcs_bucket | string | length > 0
-          - ghcr_username is defined
-          - ghcr_username | string | length > 0
-          - ghcr_token is defined
-          - ghcr_token | string | length > 0
-          - auth_database_url is defined
-          - auth_database_url | string | length > 0
-          - catalog_database_url is defined
-          - catalog_database_url | string | length > 0
-          - subscription_database_url is defined
-          - subscription_database_url | string | length > 0
-          - playback_database_url is defined
-          - playback_database_url | string | length > 0
-          - notification_database_url is defined
-          - notification_database_url | string | length > 0
-        fail_msg: "Missing required deployment variables for VM APP."
+          - missing_required_vars | length == 0
+        fail_msg: "Missing required deployment variable names: {{ missing_required_vars | join(', ') }}"
         success_msg: "Required deployment variables are present."
-      no_log: true
+      no_log: false
 
     - name: Create application directories
       ansible.builtin.file:
