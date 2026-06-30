@@ -147,9 +147,25 @@ jobs:
         run: |
           set -euo pipefail
           base_url="${{ secrets.APP_VM_PUBLIC_URL }}"
-          curl --fail --silent --show-error --max-time 20 "${base_url}/" > /tmp/vm-frontend.html
-          curl --fail --silent --show-error --max-time 20 "${base_url}/docs" > /tmp/vm-docs.html
-          curl --fail --silent --show-error --max-time 20 "${base_url}/api/catalog?page=1&pageSize=5" > /tmp/vm-catalog.json
+          smoke() {
+            name="$1"
+            url="$2"
+            output="$3"
+            for i in {1..18}; do
+              if curl --fail --silent --show-error --max-time 20 "${url}" > "${output}"; then
+                echo "${name} OK"
+                return 0
+              fi
+              echo "Waiting for ${name}... attempt ${i}/18"
+              sleep 10
+            done
+            echo "::error::${name} did not become ready"
+            curl -i --max-time 20 "${url}" || true
+            return 1
+          }
+          smoke "VM APP frontend" "${base_url}/" /tmp/vm-frontend.html
+          smoke "VM APP docs" "${base_url}/docs" /tmp/vm-docs.html
+          smoke "VM APP catalog" "${base_url}/api/catalog?page=1&pageSize=5" /tmp/vm-catalog.json
 
       - name: Container summary
         if: always()
