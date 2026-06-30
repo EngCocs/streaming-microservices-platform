@@ -3,6 +3,15 @@
   hosts: app_vm
   become: true
   vars:
+    app_dir: /opt/quetxal-tv
+    app_public_url: "{{ app_public_base_url | default('') }}"
+    app_db_user: "{{ app_db_auth_user | default('') }}"
+    app_db_password: "{{ app_db_auth_password | default('') }}"
+    auth_database_url: "postgresql://{{ app_db_auth_user | default(app_db_user) }}:{{ app_db_auth_password | default(app_db_password) }}@{{ app_db_host }}:{{ app_db_port }}/db_auth"
+    catalog_database_url: "postgresql://{{ app_db_catalog_user | default(app_db_user) }}:{{ app_db_catalog_password | default(app_db_password) }}@{{ app_db_host }}:{{ app_db_port }}/db_catalog"
+    subscription_database_url: "postgresql://{{ app_db_subscription_user }}:{{ app_db_subscription_password }}@{{ app_db_host }}:{{ app_db_port }}/subscription_fx_db"
+    playback_database_url: "postgresql://{{ app_db_playback_user }}:{{ app_db_playback_password }}@{{ app_db_host }}:{{ app_db_port }}/playback_db"
+    notification_database_url: "postgresql://{{ app_db_notification_user }}:{{ app_db_notification_password }}@{{ app_db_host }}:{{ app_db_port }}/notification_db"
     app_runtime_env:
       QUETXAL_IMAGE_TAG: "{{ app_image_tag }}"
       DB_HOST: "{{ app_db_host }}"
@@ -22,17 +31,17 @@
       DB_PLAYBACK_PASSWORD: "{{ app_db_playback_password }}"
       DB_NOTIFICATION_USER: "{{ app_db_notification_user }}"
       DB_NOTIFICATION_PASSWORD: "{{ app_db_notification_password }}"
-      AUTH_DATABASE_URL: "postgresql://{{ app_db_auth_user }}:{{ app_db_auth_password }}@{{ app_db_host }}:{{ app_db_port }}/db_auth"
-      CATALOG_DATABASE_URL: "postgresql://{{ app_db_catalog_user }}:{{ app_db_catalog_password }}@{{ app_db_host }}:{{ app_db_port }}/db_catalog"
-      SUBSCRIPTION_DATABASE_URL: "postgresql://{{ app_db_subscription_user }}:{{ app_db_subscription_password }}@{{ app_db_host }}:{{ app_db_port }}/subscription_fx_db"
-      PLAYBACK_DATABASE_URL: "postgresql://{{ app_db_playback_user }}:{{ app_db_playback_password }}@{{ app_db_host }}:{{ app_db_port }}/playback_db"
-      NOTIFICATION_DATABASE_URL: "postgresql://{{ app_db_notification_user }}:{{ app_db_notification_password }}@{{ app_db_host }}:{{ app_db_port }}/notification_db"
+      AUTH_DATABASE_URL: "{{ auth_database_url }}"
+      CATALOG_DATABASE_URL: "{{ catalog_database_url }}"
+      SUBSCRIPTION_DATABASE_URL: "{{ subscription_database_url }}"
+      PLAYBACK_DATABASE_URL: "{{ playback_database_url }}"
+      NOTIFICATION_DATABASE_URL: "{{ notification_database_url }}"
       JWT_SECRET: "{{ app_jwt_secret }}"
       JWT_EXPIRES_IN: "15m"
       GCS_BUCKET: "{{ app_gcs_bucket }}"
-      APP_VM_PUBLIC_URL: "{{ app_public_base_url }}"
+      APP_VM_PUBLIC_URL: "{{ app_public_url }}"
       FRONTEND_ORIGIN: "{{ app_frontend_origin }}"
-      PUBLIC_BASE_URL: "{{ app_public_base_url }}"
+      PUBLIC_BASE_URL: "{{ app_public_url }}"
       API_BASE_URL: "/api"
       VITE_DEFAULT_CURRENCY: "GTQ"
       COOKIE_SECURE: "false"
@@ -41,6 +50,39 @@
       POLL_INTERVAL_MS: "5000"
 
   tasks:
+    - name: Validate required deployment variables
+      ansible.builtin.assert:
+        that:
+          - app_dir is defined
+          - app_dir | string | length > 0
+          - app_public_url is defined
+          - app_public_url | string | length > 0
+          - app_db_host is defined
+          - app_db_host | string | length > 0
+          - app_db_port is defined
+          - app_db_port | string | length > 0
+          - app_db_user is defined
+          - app_db_user | string | length > 0
+          - app_db_password is defined
+          - app_db_password | string | length > 0
+          - app_jwt_secret is defined
+          - app_jwt_secret | string | length > 0
+          - app_gcs_bucket is defined
+          - app_gcs_bucket | string | length > 0
+          - auth_database_url is defined
+          - auth_database_url | string | length > 0
+          - catalog_database_url is defined
+          - catalog_database_url | string | length > 0
+          - subscription_database_url is defined
+          - subscription_database_url | string | length > 0
+          - playback_database_url is defined
+          - playback_database_url | string | length > 0
+          - notification_database_url is defined
+          - notification_database_url | string | length > 0
+        fail_msg: "Missing required deployment variables for VM APP."
+        success_msg: "Required deployment variables are present."
+      no_log: true
+
     - name: Create application directories
       ansible.builtin.file:
         path: "{{ item }}"

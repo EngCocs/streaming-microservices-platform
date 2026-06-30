@@ -109,15 +109,23 @@ jobs:
           ANSIBLE_CALLBACK_RESULT_FORMAT: yaml
         run: |
           set -euo pipefail
+          db_port="${{ secrets.DB_PORT }}"
+          db_port="${db_port:-5432}"
+          gcs_bucket="${{ secrets.GCS_BUCKET }}"
+          gcs_bucket="${gcs_bucket:-${GCS_BUCKET}}"
           ansible-playbook -i inventories/runtime-gcp.ini playbooks/deploy-app-vm.yml \
+            -e "app_dir=${APP_DIR}" \
             -e "app_image_tag=${IMAGE_TAG}" \
+            -e "app_public_url=${{ secrets.APP_VM_PUBLIC_URL }}" \
             -e "app_public_base_url=${{ secrets.APP_VM_PUBLIC_URL }}" \
             -e "app_frontend_origin=${{ secrets.APP_VM_PUBLIC_URL }}" \
             -e "ghcr_username=${{ secrets.GHCR_USERNAME }}" \
             -e "ghcr_token=${{ secrets.GHCR_TOKEN }}" \
             -e "app_db_host=${{ secrets.DB_HOST }}" \
-            -e "app_db_port=5432" \
-            -e "app_gcs_bucket=${GCS_BUCKET}" \
+            -e "app_db_port=${db_port}" \
+            -e "app_db_user=${{ secrets.DB_USER }}" \
+            -e "app_db_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_gcs_bucket=${gcs_bucket}" \
             -e "app_db_auth_user=${{ secrets.DB_USER }}" \
             -e "app_db_catalog_user=${{ secrets.DB_USER }}" \
             -e "app_db_subscription_user=admin_sub" \
@@ -128,7 +136,12 @@ jobs:
             -e "app_db_subscription_password=${{ secrets.DB_SUBSCRIPTION_PASSWORD }}" \
             -e "app_db_playback_password=${{ secrets.DB_PLAYBACK_PASSWORD }}" \
             -e "app_db_notification_password=${{ secrets.DB_NOTIFICATION_PASSWORD }}" \
-            -e "app_jwt_secret=${{ secrets.JWT_SECRET }}"
+            -e "app_jwt_secret=${{ secrets.JWT_SECRET }}" \
+            -e "auth_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_auth" \
+            -e "catalog_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_catalog" \
+            -e "subscription_database_url=postgresql://admin_sub:${{ secrets.DB_SUBSCRIPTION_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/subscription_fx_db" \
+            -e "playback_database_url=postgresql://playback_user:${{ secrets.DB_PLAYBACK_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/playback_db" \
+            -e "notification_database_url=postgresql://notification_user:${{ secrets.DB_NOTIFICATION_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/notification_db"
 
       - name: Smoke tests against VM APP
         run: |
