@@ -158,6 +158,7 @@ El resultado debe mostrar tareas `ok` o `changed`, sin fallos.
 Normalmente lo ejecuta GitHub Actions mediante `.github/workflows/cd-develop.yml`. El flujo automatizado hace:
 
 1. Build de imágenes.
+   
 2. Push a GHCR.
 3. Conexión SSH a VM APP.
 4. Ejecución de Ansible.
