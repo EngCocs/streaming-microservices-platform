@@ -42,7 +42,10 @@ spec:
                       name: quetxal-secrets
                       key: DB_PASSWORD
                 - name: DATABASE_URL
-                  value: "postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)"
+                  valueFrom:
+                    secretKeyRef:
+                      name: quetxal-external-db-secrets
+                      key: AUTH_DATABASE_URL
                 - name: INACTIVITY_DAYS
                   value: "30"
               envFrom:

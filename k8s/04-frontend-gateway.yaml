@@ -46,7 +46,10 @@ spec:
         - name: NOTIFICATION_GRPC_URL
           value: "notification-service:50055"
         - name: AUDIT_DB_BASE_URL
-          value: "postgresql://postgres:postgres@db-server:5432"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: AUDIT_DB_BASE_URL
         - name: STORAGE_DRIVER
           value: "gcs"
         - name: GCS_MEDIA_BUCKET
@@ -152,7 +155,10 @@ spec:
         - name: NOTIFICATION_GRPC_URL
           value: "notification-service:50055"
         - name: AUDIT_DB_BASE_URL
-          value: "postgresql://postgres:postgres@db-server:5432"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: AUDIT_DB_BASE_URL
         - name: STORAGE_DRIVER
           value: "gcs"
         - name: GCS_MEDIA_BUCKET
