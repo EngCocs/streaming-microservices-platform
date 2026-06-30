@@ -5,7 +5,7 @@ metadata:
   namespace: quetxal-tv-prod
 spec:
   # 30 dias de inactividad
-  schedule: "0 3 * * *"
+  schedule: "*/5 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
