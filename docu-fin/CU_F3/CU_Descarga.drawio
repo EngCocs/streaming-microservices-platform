@@ -1,0 +1,58 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="bOlKDNheEW5VuDOX9kAH" name="Página-22">
+    <mxGraphModel dx="1243" dy="739" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#2C3E50;" value="Caso de Uso: Módulo de Descarga de Contenido (Offline)" vertex="1">
+          <mxGeometry height="30" width="500" x="150" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFB;strokeColor=default;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;fontStyle=1;fontColor=#2C3E50;" value="" vertex="1">
+          <mxGeometry height="420" width="530" x="220" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EBF5FB;strokeColor=default;" value="Usuario Premium" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-4" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FDEDEC;strokeColor=default;" value="Usuario Básico / Estándar&#xa;(No Autorizados)" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-5" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EAFAF1;strokeColor=default;" value="«System»&#xa;Service Worker /&#xa;IndexedDB Local" vertex="1">
+          <mxGeometry height="60" width="30" x="880" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Solicitar Descarga&lt;br&gt;de Contenido" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Validar Restricción de Suscripcion&lt;br&gt;(Exclusivo Plan Premium)" vertex="1">
+          <mxGeometry height="70" width="180" x="550" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Almacenar Contenido Cifrado&lt;br&gt;en IndexedDB del Navegador" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Reproducir Video Offline&lt;br&gt;utilizando Service Worker" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-10" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-3" style="endArrow=none;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-11" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-4" style="endArrow=none;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-12" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-3" style="endArrow=none;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-13" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-6" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-7" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-14" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-6" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-8" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-15" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-8" style="endArrow=none;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CDUUJW6fx8VGMHWAWv17-16" edge="1" parent="1" source="CDUUJW6fx8VGMHWAWv17-9" style="endArrow=none;html=1;strokeColor=default;" target="CDUUJW6fx8VGMHWAWv17-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

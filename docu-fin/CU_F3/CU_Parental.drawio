@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="4TrT6cvZ9he4BHft8Ryt" name="Página-23">
+    <mxGraphModel dx="858" dy="510" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#2C3E50;" value="Caso de Uso: Módulo de Control Parental" vertex="1">
+          <mxGeometry height="30" width="450" x="220" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFB;strokeColor=default;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;fontStyle=1;fontColor=#2C3E50;" value="" vertex="1">
+          <mxGeometry height="420" width="550" x="210" y="75" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EBF5FB;strokeColor=default;" value="Usuario / Padre&#xa;de Familia" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-4" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FDEDEC;strokeColor=default;" value="Perfil Infantil" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Configurar PIN de 4 digitos&lt;br&gt;para Perfil Específico" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Reproducir Contenido&lt;br&gt;Restringido (PG-13, R)" vertex="1">
+          <mxGeometry height="70" width="180" x="260" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Solicitar PIN de Seguridad" vertex="1">
+          <mxGeometry height="70" width="160" x="580" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Validar PIN y&lt;br&gt;Desbloquear Reproduccion" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-9" edge="1" parent="1" source="2f2LbhVGuf8Gv0FDCPPg-3" style="endArrow=none;html=1;strokeColor=default;" target="2f2LbhVGuf8Gv0FDCPPg-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-10" edge="1" parent="1" source="2f2LbhVGuf8Gv0FDCPPg-3" style="endArrow=none;html=1;strokeColor=default;" target="2f2LbhVGuf8Gv0FDCPPg-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-11" edge="1" parent="1" source="2f2LbhVGuf8Gv0FDCPPg-4" style="endArrow=none;html=1;strokeColor=default;" target="2f2LbhVGuf8Gv0FDCPPg-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-12" edge="1" parent="1" source="2f2LbhVGuf8Gv0FDCPPg-7" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="2f2LbhVGuf8Gv0FDCPPg-6" value="«extend»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="2f2LbhVGuf8Gv0FDCPPg-13" edge="1" parent="1" source="2f2LbhVGuf8Gv0FDCPPg-8" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="2f2LbhVGuf8Gv0FDCPPg-7" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

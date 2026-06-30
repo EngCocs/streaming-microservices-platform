@@ -1,0 +1,31 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="mGANljDHVSBY3NRY7kVX" name="Página-4">
+    <mxGraphModel dx="924" dy="589" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-1" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Temporizador&lt;br&gt;(Cronjob)" vertex="1">
+          <mxGeometry height="60" width="30" x="240" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f0fdfa;strokeColor=#0d9488;" value="[UC-SYS-01]&lt;br&gt;Purgar Cuentas Inactivas" vertex="1">
+          <mxGeometry height="70" width="160" x="420" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-3" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="[UC-SYS-02]&lt;br&gt;Registrar Log de Auditoría" vertex="1">
+          <mxGeometry height="70" width="160" x="700" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-4" edge="1" parent="1" source="QBQ3C9lqJQaV2zpb0jHA-1" style="endArrow=none;html=1;rounded=0;exitX=1;exitY=0.33;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="QBQ3C9lqJQaV2zpb0jHA-2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-5" edge="1" parent="1" source="QBQ3C9lqJQaV2zpb0jHA-2" style="endArrow=open;endSize=12;dashed=1;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#0d9488;" target="QBQ3C9lqJQaV2zpb0jHA-3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QBQ3C9lqJQaV2zpb0jHA-6" connectable="0" parent="QBQ3C9lqJQaV2zpb0jHA-5" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" vertex="1">
+          <mxGeometry offset="0,0" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t5Hxs1IUB6FWuECOk653-1" parent="1" style="shape=rect;html=1;fillColor=none;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingTop=10;fontSize=14;fontStyle=1;" value="QUETXAL TV - PLATAFORMA" vertex="1">
+          <mxGeometry height="340" width="560" x="350" y="180" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
