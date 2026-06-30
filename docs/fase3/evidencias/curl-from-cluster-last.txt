@@ -1,0 +1,14 @@
+Quetxal TV curl smoke test from Kubernetes temporary pod
+Base URL: http://8.232.127.115
+Date: 2026-06-28
+
+/ HTTP_STATUS=200
+/docs HTTP_STATUS=200
+/api/catalog HTTP_STATUS=200
+/api/plans?currency=GTQ HTTP_STATUS=200
+/health HTTP_STATUS=200
+/cities HTTP_STATUS=200
+/billboard HTTP_STATUS=200
+/seats?functionId=1 HTTP_STATUS=200
+
+Note: a previous local Windows curl was intercepted by Kaspersky with HTTP 499. After disabling that protection, local CMD smoke tests and in-cluster curl both confirm the routes are responding.

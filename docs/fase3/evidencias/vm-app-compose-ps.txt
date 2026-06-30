@@ -1,0 +1,3 @@
+## docker compose ps
+docker-compose.cloud.yml not deployed yet
+

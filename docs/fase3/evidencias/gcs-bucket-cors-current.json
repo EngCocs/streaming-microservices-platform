@@ -1,0 +1,39 @@
+﻿{
+  "cors_config": [
+    {
+      "maxAgeSeconds": 3600,
+      "method": [
+        "GET",
+        "HEAD"
+      ],
+      "origin": [
+        "http://8.232.127.115",
+        "http://localhost:5173",
+        "http://localhost:3000"
+      ],
+      "responseHeader": [
+        "Content-Type",
+        "Content-Length",
+        "Content-Range",
+        "Accept-Ranges",
+        "ETag",
+        "Range"
+      ]
+    }
+  ],
+  "creation_time": "2026-06-17T06:21:42+0000",
+  "default_storage_class": "STANDARD",
+  "generation": 1781677302351188291,
+  "location": "US-CENTRAL1",
+  "location_type": "region",
+  "metageneration": 12,
+  "name": "quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73",
+  "public_access_prevention": "inherited",
+  "soft_delete_policy": {
+    "effectiveTime": "2026-06-17T06:21:42.490000+00:00",
+    "retentionDurationSeconds": "604800"
+  },
+  "storage_url": "gs://quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73/",
+  "uniform_bucket_level_access": true,
+  "update_time": "2026-06-28T09:36:27+0000"
+}

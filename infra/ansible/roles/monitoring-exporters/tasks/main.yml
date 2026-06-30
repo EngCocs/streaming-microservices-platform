@@ -1,0 +1,18 @@
+---
+- name: Document postgres_exporter status
+  ansible.builtin.debug:
+    msg: "postgres_exporter_enabled=false by default. Enable on DB VM with a runtime DATA_SOURCE_NAME outside Git."
+  when: not postgres_exporter_enabled | bool
+
+- name: Run postgres_exporter container when explicitly enabled
+  community.docker.docker_container:
+    name: postgres_exporter
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
+    restart_policy: unless-stopped
+    network_mode: host
+    env:
+      DATA_SOURCE_NAME: "{{ postgres_exporter_data_source_name }}"
+    ports:
+      - "{{ postgres_exporter_port }}:9187"
+  when: postgres_exporter_enabled | bool
+  no_log: true

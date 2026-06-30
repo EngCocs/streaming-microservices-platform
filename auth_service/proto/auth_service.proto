@@ -24,6 +24,9 @@ service ProfileService {
   rpc UpdateProfile(UpdateProfileRequest) returns (ProfileResponse);
   rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
   rpc SelectProfile(SelectProfileRequest) returns (ProfileResponse);
+  rpc ConfigureParentalControl(ConfigureParentalControlRequest) returns (ProfileResponse);
+  rpc ValidateParentalPin(ValidateParentalPinRequest) returns (ValidateParentalPinResponse);
+  rpc GetProfileRestrictions(GetProfileRestrictionsRequest) returns (ProfileRestrictionsResponse);
 }
 
 message HelloRequest {}
@@ -103,12 +106,20 @@ message ValidateTokenResponse {
   string jwt_id = 4;
   int64 expires_at = 5;
   string role = 6;
+  string plan = 7;
+  string profile_id = 8;
+  bool is_child_profile = 9;
+  bool parental_control_enabled = 10;
+  string max_allowed_rating = 11;
 }
 
 message CreateProfileRequest {
   string account_id = 1;
   string name = 2;
   string avatar_url = 3;
+  bool is_child = 4;
+  string parental_pin = 5;
+  string max_allowed_rating = 6;
 }
 
 message ListProfilesRequest {
@@ -145,6 +156,38 @@ message SelectProfileRequest {
   string profile_id = 2;
 }
 
+message ConfigureParentalControlRequest {
+  string account_id = 1;
+  string profile_id = 2;
+  optional bool is_child = 3;
+  optional bool parental_control_enabled = 4;
+  string parental_pin = 5;
+  string max_allowed_rating = 6;
+}
+
+message ValidateParentalPinRequest {
+  string account_id = 1;
+  string profile_id = 2;
+  string parental_pin = 3;
+}
+
+message ValidateParentalPinResponse {
+  bool valid = 1;
+}
+
+message GetProfileRestrictionsRequest {
+  string account_id = 1;
+  string profile_id = 2;
+}
+
+message ProfileRestrictionsResponse {
+  string profile_id = 1;
+  bool is_child = 2;
+  bool parental_control_enabled = 3;
+  bool has_parental_pin = 4;
+  string max_allowed_rating = 5;
+}
+
 message UpdateEmailRequest {
   string account_id = 1;
   string new_email = 2;
@@ -179,4 +222,8 @@ message ProfileDTO {
   bool is_default = 5;
   string created_at = 6;
   bool active = 7;
+  bool is_child = 8;
+  bool parental_control_enabled = 9;
+  bool has_parental_pin = 10;
+  string max_allowed_rating = 11;
 }

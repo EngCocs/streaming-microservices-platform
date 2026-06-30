@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Inject, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiCookieAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -24,6 +24,9 @@ interface ProfileGrpcService {
   updateProfile(request: any): Observable<any>;
   deleteProfile(request: any): Observable<any>;
   selectProfile(request: any): Observable<any>;
+  configureParentalControl(request: any): Observable<any>;
+  validateParentalPin(request: any): Observable<any>;
+  getProfileRestrictions(request: any): Observable<any>;
 }
 
 interface NotificationGrpcService {
@@ -62,7 +65,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
 
     // Encolar correo de registro en segundo plano (fire-and-forget)
     if (result && result.account) {
@@ -92,7 +95,7 @@ export class AuthController {
       userAgent: req.headers['user-agent'] ?? '',
       deviceInfo: body.deviceInfo ?? req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -120,7 +123,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -132,13 +135,13 @@ export class AuthController {
     schema: { example: { refreshToken: 'opcional-si-viene-en-cookie' } },
   })
   async refresh(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = body.refreshToken ?? req.cookies?.[this.cookieName()];
+    const refreshToken = body?.refreshToken ?? this.refreshTokenFromCookies(req);
     const result = await callGrpc(this.authService.refreshToken({
       refreshToken,
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'] ?? '',
     }));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
     return result;
   }
 
@@ -150,7 +153,7 @@ export class AuthController {
     schema: { example: { refreshToken: 'opcional-si-viene-en-cookie' } },
   })
   async logout(@Body() body: any, @Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = body.refreshToken ?? req.cookies?.[this.cookieName()];
+    const refreshToken = body?.refreshToken ?? this.refreshTokenFromCookies(req);
     const result = await callGrpc(this.authService.logout({ refreshToken }));
     res.clearCookie(this.cookieName());
     return result;
@@ -170,8 +173,9 @@ export class AuthController {
   @ApiTags('Profiles')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Crear perfil' })
-  @ApiBody({ schema: { example: { name: 'Kids', avatarUrl: 'https://example.com/avatar.png' } } })
-  createProfile(@Body() body: any, @Req() req: any) {
+  @ApiBody({ schema: { example: { name: 'Kids', avatarUrl: 'https://example.com/avatar.png', isChild: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
+  async createProfile(@Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.createProfile({ ...body, accountId: req.user.accountId }));
   }
 
@@ -182,7 +186,8 @@ export class AuthController {
   @ApiOperation({ summary: 'Actualizar perfil' })
   @ApiParam({ name: 'profileId', example: '1' })
   @ApiBody({ schema: { example: { name: 'Principal', avatarUrl: 'https://example.com/avatar.png' } } })
-  updateProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+  async updateProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.updateProfile({ ...body, accountId: req.user.accountId, profileId }));
   }
 
@@ -192,7 +197,8 @@ export class AuthController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Eliminar perfil' })
   @ApiParam({ name: 'profileId', example: '1' })
-  deleteProfile(@Param('profileId') profileId: string, @Req() req: any) {
+  async deleteProfile(@Param('profileId') profileId: string, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
     return callGrpc(this.profileService.deleteProfile({ accountId: req.user.accountId, profileId }));
   }
 
@@ -202,8 +208,102 @@ export class AuthController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Seleccionar perfil activo' })
   @ApiParam({ name: 'profileId', example: '1' })
-  selectProfile(@Param('profileId') profileId: string, @Req() req: any) {
+  async selectProfile(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureProfileSwitchAllowed(req, profileId, body?.parentalPin ?? body?.pin);
     return callGrpc(this.profileService.selectProfile({ accountId: req.user.accountId, profileId }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profiles/:profileId/parental-control')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Configurar control parental de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  @ApiBody({ schema: { example: { isChild: true, parentalControlEnabled: true, parentalPin: '1234', maxAllowedRating: 'PG13' } } })
+  async configureParentalControl(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    await this.ensureActiveProfileCanManageProfiles(req);
+    return callGrpc(this.profileService.configureParentalControl({
+      ...body,
+      accountId: req.user.accountId,
+      profileId,
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('profiles/:profileId/parental-pin/validate')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Validar PIN parental de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  @ApiBody({ schema: { example: { parentalPin: '1234' } } })
+  validateParentalPin(@Param('profileId') profileId: string, @Body() body: any, @Req() req: any) {
+    return callGrpc(this.profileService.validateParentalPin({
+      accountId: req.user.accountId,
+      profileId,
+      parentalPin: body.parentalPin ?? body.pin ?? '',
+    }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('profiles/:profileId/restrictions')
+  @ApiTags('Profiles')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Obtener restricciones parentales de un perfil' })
+  @ApiParam({ name: 'profileId', example: '1' })
+  getProfileRestrictions(@Param('profileId') profileId: string, @Req() req: any) {
+    return callGrpc(this.profileService.getProfileRestrictions({ accountId: req.user.accountId, profileId }));
+  }
+
+  private async ensureActiveProfileCanManageProfiles(req: any): Promise<void> {
+    const activeProfileId = this.activeProfileId(req);
+    if (!activeProfileId) return;
+
+    const activeRestrictions = await this.getRestrictions(req, activeProfileId);
+    if (activeRestrictions?.isChild ?? activeRestrictions?.is_child) {
+      throw new ForbiddenException('An adult profile is required to manage profiles');
+    }
+  }
+
+  private async ensureProfileSwitchAllowed(req: any, targetProfileId: string, parentalPin?: string): Promise<void> {
+    const activeProfileId = this.activeProfileId(req);
+    if (!activeProfileId || activeProfileId === String(targetProfileId)) return;
+
+    const [activeRestrictions, targetRestrictions] = await Promise.all([
+      this.getRestrictions(req, activeProfileId),
+      this.getRestrictions(req, targetProfileId),
+    ]);
+
+    const activeIsChild = Boolean(activeRestrictions?.isChild ?? activeRestrictions?.is_child);
+    const targetIsChild = Boolean(targetRestrictions?.isChild ?? targetRestrictions?.is_child);
+
+    if (!activeIsChild || targetIsChild) return;
+
+    if (!parentalPin) {
+      throw new ForbiddenException('Parental PIN is required to switch from a child profile to an adult profile');
+    }
+
+    const validation = await callGrpc(this.profileService.validateParentalPin({
+      accountId: req.user.accountId,
+      profileId: activeProfileId,
+      parentalPin: String(parentalPin),
+    }));
+
+    if (!validation?.valid) {
+      throw new ForbiddenException('Invalid parental PIN');
+    }
+  }
+
+  private getRestrictions(req: any, profileId: string): Promise<any> {
+    return callGrpc(this.profileService.getProfileRestrictions({
+      accountId: req.user.accountId,
+      profileId,
+    }));
+  }
+
+  private activeProfileId(req: any): string | null {
+    const value = req.headers['x-profile-id'];
+    const profileId = Array.isArray(value) ? value[0] : value;
+    return profileId ? String(profileId) : null;
   }
 
   @UseGuards(JwtAuthGuard)
@@ -224,17 +324,39 @@ export class AuthController {
     return callGrpc(this.authService.changePassword({ accountId: req.user.accountId, ...body }));
   }
 
-  private setRefreshCookie(res: Response, refreshToken?: string) {
+  private setRefreshCookie(res: Response, refreshToken?: string, refreshTokenExpiresAt?: number | string) {
     if (!refreshToken) return;
+    const expiresAt = Number(refreshTokenExpiresAt);
+    const expires = Number.isFinite(expiresAt) && expiresAt > Date.now()
+      ? new Date(expiresAt)
+      : undefined;
     res.cookie(this.cookieName(), refreshToken, {
       httpOnly: true,
       secure: process.env.COOKIE_SECURE === 'true',
       sameSite: (process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none') ?? 'lax',
       path: '/',
+      ...(expires ? { expires, maxAge: Math.max(0, expires.getTime() - Date.now()) } : {}),
     });
   }
 
   private cookieName() {
     return process.env.COOKIE_NAME ?? 'refresh_token';
+  }
+
+  private refreshTokenFromCookies(req: any): string | undefined {
+    const cookieName = this.cookieName();
+    const parsedCookie = req.cookies?.[cookieName];
+    if (parsedCookie) return parsedCookie;
+
+    const rawCookie = req.headers?.cookie;
+    if (!rawCookie) return undefined;
+    const cookies = String(rawCookie).split(';');
+    for (const cookie of cookies) {
+      const [name, ...valueParts] = cookie.trim().split('=');
+      if (name === cookieName) {
+        return decodeURIComponent(valueParts.join('='));
+      }
+    }
+    return undefined;
   }
 }

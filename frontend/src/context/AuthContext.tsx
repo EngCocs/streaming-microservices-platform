@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Account, Profile } from '../types'
 import { login as apiLogin, register as apiRegister, logout as apiLogout, oauthLogin as apiOAuthLogin } from '../api/auth'
 import type { OAuthLoginPayload } from '../api/auth'
+import { selectProfile as apiSelectProfile } from '../api/profiles'
 import { setActiveProfileId } from '../api/client'
 
 interface AuthState {
@@ -37,7 +38,7 @@ interface AuthContextValue extends AuthState {
   oauthLogin(payload: OAuthLoginPayload): Promise<void>
   register(name: string, email: string, password: string): Promise<void>
   logout(): Promise<void>
-  selectProfile(profile: Profile): void
+  selectProfile(profile: Profile, parentalPin?: string): Promise<void>
   clearProfile(): void
 }
 
@@ -45,6 +46,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 const KEYS = {
   token: 'qtv_access_token',
+  tokenExpiresAt: 'qtv_access_token_expires_at',
   account: 'qtv_account',
   profile: 'qtv_active_profile',
 }
@@ -79,41 +81,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiLogin(email, password)
     localStorage.setItem(KEYS.token, res.accessToken)
+    localStorage.setItem(KEYS.tokenExpiresAt, String(res.accessTokenExpiresAt ?? ''))
     localStorage.setItem(KEYS.account, JSON.stringify(res.account))
-    setActiveProfileId(null)
-    dispatch({ type: 'LOGIN', account: res.account })
+    if (res.defaultProfile) {
+      localStorage.setItem(KEYS.profile, JSON.stringify(res.defaultProfile))
+      setActiveProfileId(res.defaultProfile.id)
+    } else {
+      localStorage.removeItem(KEYS.profile)
+      setActiveProfileId(null)
+    }
+    dispatch({ type: 'LOGIN', account: res.account, profile: res.defaultProfile })
     return res.account
   }, [])
 
   const oauthLogin = useCallback(async (payload: OAuthLoginPayload) => {
     const res = await apiOAuthLogin(payload)
     localStorage.setItem(KEYS.token, res.accessToken)
+    localStorage.setItem(KEYS.tokenExpiresAt, String(res.accessTokenExpiresAt ?? ''))
     localStorage.setItem(KEYS.account, JSON.stringify(res.account))
-    setActiveProfileId(null)
-    dispatch({ type: 'LOGIN', account: res.account })
+    if (res.defaultProfile) {
+      localStorage.setItem(KEYS.profile, JSON.stringify(res.defaultProfile))
+      setActiveProfileId(res.defaultProfile.id)
+    } else {
+      localStorage.removeItem(KEYS.profile)
+      setActiveProfileId(null)
+    }
+    dispatch({ type: 'LOGIN', account: res.account, profile: res.defaultProfile })
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await apiRegister(name, email, password)
     localStorage.setItem(KEYS.token, res.accessToken)
+    localStorage.setItem(KEYS.tokenExpiresAt, String(res.accessTokenExpiresAt ?? ''))
     localStorage.setItem(KEYS.account, JSON.stringify(res.account))
-    setActiveProfileId(null)
-    dispatch({ type: 'LOGIN', account: res.account })
+    if (res.defaultProfile) {
+      localStorage.setItem(KEYS.profile, JSON.stringify(res.defaultProfile))
+      setActiveProfileId(res.defaultProfile.id)
+    } else {
+      localStorage.removeItem(KEYS.profile)
+      setActiveProfileId(null)
+    }
+    dispatch({ type: 'LOGIN', account: res.account, profile: res.defaultProfile })
   }, [])
 
   const logout = useCallback(async () => {
     try { await apiLogout() } catch { /* ignore */ }
     localStorage.removeItem(KEYS.token)
+    localStorage.removeItem(KEYS.tokenExpiresAt)
     localStorage.removeItem(KEYS.account)
     localStorage.removeItem(KEYS.profile)
     setActiveProfileId(null)
     dispatch({ type: 'LOGOUT' })
   }, [])
 
-  const selectProfile = useCallback((profile: Profile) => {
-    localStorage.setItem(KEYS.profile, JSON.stringify(profile))
-    setActiveProfileId(profile.id)
-    dispatch({ type: 'SET_PROFILE', profile })
+  const selectProfile = useCallback(async (profile: Profile, parentalPin?: string) => {
+    const res = await apiSelectProfile(profile.id, parentalPin)
+    localStorage.setItem(KEYS.profile, JSON.stringify(res.profile))
+    setActiveProfileId(res.profile.id)
+    dispatch({ type: 'SET_PROFILE', profile: res.profile })
   }, [])
 
   const clearProfile = useCallback(() => {

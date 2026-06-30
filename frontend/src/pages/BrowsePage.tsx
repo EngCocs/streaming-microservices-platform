@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import type { CatalogItem, ContentDetail, PlaybackItem } from '../types'
 import { CONTENT_TYPE_MOVIE, CONTENT_TYPE_SERIES } from '../types'
-import { listCatalog, getContentDetail } from '../api/catalog'
+import { listCatalog, getContentDetail, getRecommendationsForYou } from '../api/catalog'
 import { getRecentPlayback } from '../api/playback'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/layout/Navbar'
@@ -116,6 +116,8 @@ function GuestHero() {
 
 export default function BrowsePage() {
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
+  const [recommended, setRecommended] = useState<CatalogItem[]>([])
+  const [recommendedTitle, setRecommendedTitle] = useState('Recomendados para ti')
   const [recent, setRecent] = useState<PlaybackItem[]>([])
   const [recentContent, setRecentContent] = useState<ContentDetail[]>([])
   const [loading, setLoading] = useState(true)
@@ -129,9 +131,12 @@ export default function BrowsePage() {
     Promise.all([
       listCatalog({ pageSize: 40 }),
       getRecentPlayback(activeProfile?.id).catch(() => ({ items: [] as PlaybackItem[] })),
-    ]).then(async ([cat, playback]) => {
+      activeProfile?.id ? getRecommendationsForYou(activeProfile.id, 12).catch(() => null) : Promise.resolve(null),
+    ]).then(async ([cat, playback, recs]) => {
       if (controller.signal.aborted) return
       setCatalog(cat.items)
+      setRecommended(recs?.items ?? [])
+      setRecommendedTitle(recs?.sectionTitle || 'Recomendados para ti')
       const items = playback.items
       setRecent(items)
 
@@ -173,7 +178,7 @@ export default function BrowsePage() {
   for (const p of recent) {
     const content = recentContent.find(c => c.contentId === p.contentId)
     if (content && content.durationMinutes > 0) {
-      progressMap[p.contentId] = (p.minuteStopped / content.durationMinutes) * 100
+      progressMap[p.contentId] = (p.secondStopped / (content.durationMinutes * 60)) * 100
     }
   }
 
@@ -190,6 +195,21 @@ export default function BrowsePage() {
             progressMap={progressMap}
             cardSize="md"
           />
+        )}
+        {recommended.length > 0 && (
+          <section className="for-you-band" aria-label={recommendedTitle}>
+            <div className="for-you-band-copy">
+              <span className="for-you-kicker">Según tu perfil</span>
+              <h2>{recommendedTitle}</h2>
+              <p>Una mezcla dinámica basada en lo que ves, calificas y prefieres.</p>
+            </div>
+            <ContentRow
+              title="Selección personalizada"
+              items={recommended}
+              isLoading={loading && recommended.length === 0}
+              cardSize="md"
+            />
+          </section>
         )}
         <ContentRow
           title="Tendencias"

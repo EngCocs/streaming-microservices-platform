@@ -1,0 +1,8 @@
+---
+- name: Prepare external PostgreSQL server for Quetxal TV
+  hosts: db_servers
+  become: true
+  roles:
+    - common
+    - postgres
+    - node-exporter

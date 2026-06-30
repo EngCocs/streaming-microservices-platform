@@ -12,6 +12,23 @@ DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 CONTENT_TYPES = {"MOVIE", "SERIES"}
 CONTENT_STATUSES = {"DRAFT", "PUBLISHED", "UNAVAILABLE", "ARCHIVED"}
+AGE_RATINGS = {"ALL", "PG13", "R"}
+AGE_RATING_ALIASES = {
+    "ALL": "ALL",
+    "G": "ALL",
+    "PG": "ALL",
+    "ATP": "ALL",
+    "TODO PUBLICO": "ALL",
+    "APTA PARA TODO PUBLICO": "ALL",
+    "PG13": "PG13",
+    "PG-13": "PG13",
+    "PG 13": "PG13",
+    "13": "PG13",
+    "+13": "PG13",
+    "R": "R",
+    "18": "R",
+    "+18": "R",
+}
 
 
 class CatalogService:
@@ -171,7 +188,7 @@ class CatalogService:
             "content_type": content_type,
             "release_year": release_year,
             "duration_minutes": duration_minutes,
-            "age_rating": (data.get("age_rating") or "").strip() or None,
+            "age_rating": self._validate_age_rating(data.get("age_rating")),
             "poster_url": (data.get("poster_url") or "").strip() or None,
             "video_url": (data.get("video_url") or "").strip() or None,
             "status": status,
@@ -221,6 +238,18 @@ class CatalogService:
         normalized = CatalogService._validate_optional_status(value)
         if normalized is None:
             raise ValidationError("status is required.")
+        return normalized
+
+    @staticmethod
+    def _validate_age_rating(value: str | None) -> str:
+        if not value or not str(value).strip():
+            return "ALL"
+        raw = str(value).strip().upper()
+        normalized_key = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii")
+        normalized_key = re.sub(r"\s+", " ", normalized_key).strip()
+        normalized = AGE_RATING_ALIASES.get(normalized_key)
+        if normalized not in AGE_RATINGS:
+            raise ValidationError("age_rating must be ALL, PG13 or R.")
         return normalized
 
     @staticmethod

@@ -1,4 +1,4 @@
-name: Scheduled Database Backup
+﻿name: Scheduled Database Backup
 
 on:
   schedule:
@@ -10,7 +10,7 @@ on:
 jobs:
   backup:
     name: Backup all PostgreSQL databases
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -28,4 +28,4 @@ jobs:
 
       - name: Notify backup result
         if: failure()
-        run: echo "::error::Scheduled backup failed — check GCE server logs"
+        run: echo "::error::Scheduled backup failed â€” check GCE server logs"

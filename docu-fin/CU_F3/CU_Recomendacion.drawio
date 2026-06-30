@@ -1,0 +1,56 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="4cF1PNbNo0Fhu_Q2SzRE" name="Página-21">
+    <mxGraphModel dx="1030" dy="612" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="oZWBJLFehWRaO7d4jl4--1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#2C3E50;" value="Caso de Uso: Motor Inteligente de Recomendación" vertex="1">
+          <mxGeometry height="30" width="450" x="285" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFB;strokeColor=default;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;fontStyle=1;fontColor=#2C3E50;" value="" vertex="1">
+          <mxGeometry height="420" width="580" x="220" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--3" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EBF5FB;strokeColor=default;" value="Perfil de Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--4" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EAFAF1;strokeColor=default;" value="«System»&#xa;Algoritmo de&#xa;Filtrado Colaborativo" vertex="1">
+          <mxGeometry height="60" width="30" x="930" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Visualizar Seccion&lt;br&gt;&quot;Recomendados para ti&quot;" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Registrar Calificacion&lt;br&gt;(Estrella o Pulgar)" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Analizar Historial de&lt;br&gt;Reproducción Reciente" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=default;strokeColor=default;fontSize=10;align=center;" value="Calcular Scores de Afinidad&lt;br&gt;basado en Usuarios/Generos" vertex="1">
+          <mxGeometry height="70" width="170" x="530" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--9" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--3" style="endArrow=none;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--10" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--3" style="endArrow=none;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--11" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--3" style="endArrow=none;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--12" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--5" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--8" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--13" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--6" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--8" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="oZWBJLFehWRaO7d4jl4--14" edge="1" parent="1" source="oZWBJLFehWRaO7d4jl4--8" style="endArrow=none;html=1;strokeColor=default;" target="oZWBJLFehWRaO7d4jl4--4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

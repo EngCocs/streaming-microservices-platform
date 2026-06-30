@@ -1,0 +1,45 @@
+Abre tu navegador habitual (por ejemplo, Chrome) e inicia sesión con una cuenta que tenga plan PREMIUM (esta será la cuenta del Creador).
+Abre una ventana de Incógnito (o un navegador diferente como Firefox) e inicia sesión con otra cuenta de cualquier plan (esta será la cuenta del Invitado).
+3. Flujo de Prueba en el Frontend (Paso a Paso)
+Sigue esta secuencia para verificar que todos los componentes (WebSockets, participantes, chat y sincronización) estén funcionando de forma reactiva:
+
+Paso A: Crear la Sala (Creador - Navegador A)
+Con la cuenta PREMIUM, navega al catálogo y reproduce cualquier video (ej. /watch/:contentId).
+En la barra de controles del reproductor de video, haz clic en el botón "Crear sala".
+Resultado esperado:
+El panel lateral de Watch Party se abrirá en el lado derecho usando el diseño glassmorphism.
+En la pestaña "👥 Sala", aparecerás tú con la insignia de creador (👑).
+Verás un código único de sala (por ejemplo: A1B2C3D4) y un botón para copiarlo al portapapeles.
+Paso B: Unirse a la Sala (Invitado - Navegador B)
+Con la segunda cuenta (Invitado), navega al mismo video.
+En su panel lateral de Watch Party, introduce el código de la sala copiado anteriormente (ej. A1B2C3D4) y haz clic en "Unirse".
+Resultado esperado:
+El panel del Invitado cambiará mostrando la lista de participantes con ambos usuarios.
+El panel del Creador (Navegador A) se actualizará en tiempo real mostrando al nuevo participante unido a la lista sin necesidad de recargar la página.
+Paso C: Probar el Chat en tiempo real
+En cualquiera de los dos navegadores, ve a la pestaña "💬 Chat" del panel.
+Escribe un mensaje y presiona Enter (o haz clic en el botón de enviar).
+Resultado esperado:
+El mensaje se enviará al gateway y se propagará instantáneamente. Aparecerá en el chat de ambos navegadores con la animación de entrada.
+Si el Invitado tiene abierta la pestaña de "👥 Sala" y el Creador envía un mensaje de chat, el Invitado verá un indicador de notificación (círculo rojo) sobre el tab "💬 Chat" indicando que hay actividad nueva.
+Al cambiar de pestaña, el indicador rojo debe desaparecer y la lista de mensajes debe hacer auto-scroll hacia abajo de forma automática.
+Paso D: Probar la Sincronización del Video
+El Creador hace clic en Play en su reproductor: el video del Invitado debe comenzar a reproducirse automáticamente.
+El Creador hace clic en Pause: el video del Invitado debe pausarse.
+El Creador salta a otra parte del video (Seek): el video del Invitado debe saltar al mismo segundo de inmediato.
+El Invitado intenta reproducir, pausar o adelantar el video: la acción debería ser rechazada o no sincronizarse con el Creador (el control del playback pertenece al Creador de la sala).
+Paso E: Finalización y Cierre de Sala
+El Invitado hace clic en el botón "Salir de la sala" (o cierra su ventana):
+El Creador verá inmediatamente en su lista de participantes que el Invitado ha desaparecido.
+El Creador cierra la sala o sale de la página del video:
+El Invitado recibirá el evento room:left con closed: true.
+El panel del Invitado se reiniciará por completo (limpiando mensajes del chat y la lista de participantes en memoria).
+
+
+
+-->Cómo probarlo:
+Inicia sesión con un usuario que tenga Plan Estándar o Básico e intenta pulsar el botón "Descargar": se mostrará un mensaje de advertencia indicando que necesitas el plan Premium.
+Inicia sesión con tu cuenta Premium (ej. admin@quetxal.com o una premium que crearas).
+Haz clic en "Descargar": el botón mostrará el porcentaje de bytes descargados y cifrados progresivamente.
+Al llegar al 100%, el botón cambiará a "Borrar descarga".
+Si recargas la página o reproduces el video, se reproducirá la versión local offline interceptada y descifrada en tiempo real por el Service Worker. Si pulsas "Borrar descarga", se liberará el almacenamiento local.

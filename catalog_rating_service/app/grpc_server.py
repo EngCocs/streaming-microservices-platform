@@ -7,6 +7,7 @@ import grpc
 from app.config import get_settings
 from app.domain.catalog_service import CatalogService
 from app.domain.rating_service import RatingService
+from app.domain.recommendation_service import RecommendationService
 from app.utils.errors import NotFoundError, ServiceError, UnauthenticatedError, ValidationError
 
 
@@ -68,9 +69,11 @@ class CatalogRatingServicer(pb2_grpc.CatalogRatingServiceServicer):
         self,
         catalog_service: CatalogService | None = None,
         rating_service: RatingService | None = None,
+        recommendation_service: RecommendationService | None = None,
     ):
         self.catalog_service = catalog_service or CatalogService()
         self.rating_service = rating_service or RatingService()
+        self.recommendation_service = recommendation_service or RecommendationService()
 
     def ListCatalog(self, request, context):
         try:
@@ -127,6 +130,19 @@ class CatalogRatingServicer(pb2_grpc.CatalogRatingServiceServicer):
         try:
             recommendation = self.rating_service.get_recommendation(request.content_id)
             return _recommendation_response(recommendation)
+        except Exception as exc:
+            _abort(context, exc)
+
+    def GetPersonalizedRecommendations(self, request, context):
+        try:
+            result = self.recommendation_service.get_personalized_recommendations(
+                profile_id=request.profile_id,
+                recent_content_ids=list(request.recent_content_ids),
+                limit=request.limit,
+            )
+            return pb2.PersonalizedRecommendationsResponse(
+                items=[_catalog_item(item) for item in result["items"]]
+            )
         except Exception as exc:
             _abort(context, exc)
 

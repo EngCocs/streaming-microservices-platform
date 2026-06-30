@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Motor de Recomendacion" id="quetxaltv-recomendaciones">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Título -->
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#2C3E50;" value="Caso de Uso: Motor Inteligente de Recomendación" vertex="1">
+          <mxGeometry height="30" width="450" x="180" y="30" as="geometry" />
+        </mxCell>
+        
+        <!-- Caja Sistema -->
+        <mxCell id="sys_box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFB;strokeColor=#7F8C8D;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;fontStyle=1;fontColor=#2C3E50;" value="Sistema: Quetxal TV (Motor de Recomendaciones)" vertex="1">
+          <mxGeometry height="420" width="420" x="220" y="80" as="geometry" />
+        </mxCell>
+
+        <!-- ACTORES -->
+        <mxCell id="act_profile" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EBF5FB;strokeColor=#2980B9;" value="Perfil de Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="90" y="240" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_engine" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EAFAF1;strokeColor=#2ECC71;" value="«System»&#xa;Algoritmo de&#xa;Filtrado Colaborativo" vertex="1">
+          <mxGeometry height="60" width="30" x="700" y="240" as="geometry" />
+        </mxCell>
+
+        <!-- CASOS DE USO -->
+        <mxCell id="cu_view_recs" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EBF5FB;strokeColor=#2980B9;fontSize=10;align=center;" value="UC-REC-01&#xa;Visualizar Sección&#xa;&quot;Recomendados para ti&quot;" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_rate_content" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EBF5FB;strokeColor=#2980B9;fontSize=10;align=center;" value="UC-REC-02&#xa;Registrar Calificación&#xa;(Estrella o Pulgar)" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="210" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_analyze_history" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FCF3CF;strokeColor=#F1C40F;fontSize=10;align=center;" value="UC-REC-03&#xa;Analizar Historial de&#xa;Reproducción Reciente" vertex="1">
+          <mxGeometry height="70" width="180" x="270" y="310" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cu_calculate_scores" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#EAFAF1;strokeColor=#2ECC71;fontSize=10;align=center;" value="UC-REC-04&#xa;Calcular Scores de Afinidad&#xa;basado en Usuarios/Géneros" vertex="1">
+          <mxGeometry height="70" width="170" x="460" y="235" as="geometry" />
+        </mxCell>
+
+        <!-- RELACIONES -->
+        <mxCell id="rel_view" edge="1" parent="1" source="act_profile" target="cu_view_recs" style="endArrow=none;html=1;strokeColor=#2980B9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_rate" edge="1" parent="1" source="act_profile" target="cu_rate_content" style="endArrow=none;html=1;strokeColor=#2980B9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_analyze" edge="1" parent="1" source="act_profile" target="cu_analyze_history" style="endArrow=none;html=1;strokeColor=#2980B9;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Relaciones de Inclusión (Includes) -->
+        <mxCell id="inc_view_calc" edge="1" parent="1" source="cu_view_recs" target="cu_calculate_scores" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#7F8C8D;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="inc_rate_calc" edge="1" parent="1" source="cu_rate_content" target="cu_calculate_scores" style="endArrow=open;endSize=12;dashed=1;html=1;strokeColor=#7F8C8D;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Asociación Sistema Secundario -->
+        <mxCell id="rel_sys" edge="1" parent="1" source="cu_calculate_scores" target="act_engine" style="endArrow=none;html=1;strokeColor=#2ECC71;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

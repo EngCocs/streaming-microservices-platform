@@ -42,6 +42,7 @@ services:
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/003_create_auth_triggers.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/004_create_account_profile_summary.sql
         psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/005_create_audit.sql
+        psql -h db_server -U postgres -d db_auth -v ON_ERROR_STOP=1 -f /auth_migrations/006_add_parental_control_to_profiles.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/catalog_rating_db_postgresql.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/seed.sql
         psql -h db_server -U postgres -d db_catalog -v ON_ERROR_STOP=1 -f /catalog_db/audit.sql
@@ -211,8 +212,11 @@ services:
       - ./gateway/.env
     environment:
       AUDIT_DB_BASE_URL: postgresql://postgres:postgres@db_server:5432
+      GATEWAY_PUBLIC_URL: http://localhost:3000
     ports:
       - "3000:3000"
+    volumes:
+      - gateway_uploads:/app/uploads
     depends_on:
       - auth_service
       - catalog_rating_service
@@ -245,3 +249,4 @@ volumes:
   subscription_db_data:
   playback_db_data:
   notification_db_data:
+  gateway_uploads:

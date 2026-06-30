@@ -1,12 +1,15 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFiles } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Storage } from '@google-cloud/storage';
-import { Observable } from 'rxjs';
+import { mkdir, writeFile } from 'fs/promises';
+import { extname, join } from 'path';
+import { firstValueFrom, Observable } from 'rxjs';
 import { AdminGuard, JwtAuthGuard } from '../common/auth.guard';
 import { callGrpc } from '../common/grpc';
-import { CATALOG_CLIENT } from '../grpc/grpc-clients.module';
+import { PlanGuard, RequirePremiumDownloadPlan } from '../common/plan.guard';
+import { AUTH_CLIENT, CATALOG_CLIENT, NOTIFICATION_CLIENT, PLAYBACK_CLIENT } from '../grpc/grpc-clients.module';
 
 interface CatalogGrpcService {
   listCatalog(request: any): Observable<any>;
@@ -14,6 +17,7 @@ interface CatalogGrpcService {
   getContentDetail(request: any): Observable<any>;
   rateContent(request: any): Observable<any>;
   getRecommendation(request: any): Observable<any>;
+  getPersonalizedRecommendations(request: any): Observable<any>;
   listAdminContent(request: any): Observable<any>;
   getAdminContent(request: any): Observable<any>;
   createContent(request: any): Observable<any>;
@@ -22,24 +26,54 @@ interface CatalogGrpcService {
   scheduleContentRelease(request: any): Observable<any>;
 }
 
+interface PlaybackGrpcService {
+  getRecentPlayback(request: any): Observable<any>;
+}
+
+type UploadedFile = {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+};
+
 @Controller()
 @ApiTags('Catalog')
 export class CatalogController {
   private catalogService: CatalogGrpcService;
+  private playbackService: PlaybackGrpcService;
+  private authService: any;
+  private notificationService: any;
   private storage = new Storage();
 
-  constructor(@Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc) {}
+  constructor(
+    @Inject(CATALOG_CLIENT) private readonly catalogClient: ClientGrpc,
+    @Inject(PLAYBACK_CLIENT) private readonly playbackClient: ClientGrpc,
+    @Inject(AUTH_CLIENT) private readonly authClient: ClientGrpc,
+    @Inject(NOTIFICATION_CLIENT) private readonly notificationClient: ClientGrpc,
+  ) {}
 
   onModuleInit() {
     this.catalogService = this.catalogClient.getService<CatalogGrpcService>('CatalogRatingService');
+    this.playbackService = this.playbackClient.getService<PlaybackGrpcService>('PlaybackService');
+    this.authService = this.authClient.getService<any>('AuthService');
+    this.notificationService = this.notificationClient.getService<any>('NotificationService');
   }
 
-  private async uploadToGcs(file: Express.Multer.File, folder: string): Promise<string> {
+  private async uploadToGcs(file: UploadedFile, folder: string): Promise<string> {
     if (!file) return '';
     const bucketName = process.env.GCS_MEDIA_BUCKET;
     if (!bucketName) {
-      console.warn('GCS_MEDIA_BUCKET no esta configurado en las variables de entorno');
-      return '';
+      const publicBaseUrl = process.env.GATEWAY_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
+      const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const extension = extname(safeName);
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}${extension || `-${safeName}`}`;
+      const relativePath = `${folder}/${fileName}`;
+      const uploadDir = join(process.cwd(), 'uploads', folder);
+
+      await mkdir(uploadDir, { recursive: true });
+      await writeFile(join(uploadDir, fileName), file.buffer);
+
+      return `${publicBaseUrl}/media/${relativePath}`;
     }
 
     const bucket = this.storage.bucket(bucketName);
@@ -59,7 +93,7 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'pageSize', required: false, example: 20 })
   @ApiQuery({ name: 'sortOrder', required: false, example: 1, description: '1=title asc, 2=title desc, 3=year desc, 4=recommendation desc' })
-  list(@Query() query: any) {
+  async list(@Query() query: any) {
     return callGrpc(this.catalogService.listCatalog({
       pagination: this.pagination(query),
       sortOrder: Number(query.sortOrder ?? 1),
@@ -75,7 +109,7 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'pageSize', required: false, example: 20 })
   @ApiQuery({ name: 'sortOrder', required: false, example: 1 })
-  search(@Query() query: any) {
+  async search(@Query() query: any) {
     return callGrpc(this.catalogService.searchContent({
       query: query.q ?? query.query ?? '',
       category: query.category ?? '',
@@ -84,6 +118,31 @@ export class CatalogController {
       pagination: this.pagination(query),
       sortOrder: Number(query.sortOrder ?? 1),
     }));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('catalog/recommendations/for-you')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Obtener seccion personalizada Recomendados para ti' })
+  @ApiQuery({ name: 'profileId', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 10 })
+  async recommendationsForYou(@Query() query: any, @Req() req: any) {
+    const profileId = this.profileId(req, query);
+    const recent = await callGrpc(this.playbackService.getRecentPlayback({ profileId: Number(profileId) }));
+    const recentContentIds = Array.isArray(recent?.items)
+      ? recent.items.map((item) => item.contentId ?? item.content_id).filter(Boolean)
+      : [];
+
+    const result = await callGrpc(this.catalogService.getPersonalizedRecommendations({
+      profileId: String(profileId),
+      recentContentIds,
+      limit: Number(query.limit ?? 10),
+    }));
+
+    return {
+      sectionTitle: 'Recomendados para ti',
+      items: result?.items ?? [],
+    };
   }
 
   @Get('catalog/:contentId')
@@ -98,6 +157,29 @@ export class CatalogController {
   @ApiParam({ name: 'contentId', example: '1' })
   recommendation(@Param('contentId') contentId: string) {
     return callGrpc(this.catalogService.getRecommendation({ contentId }));
+  }
+
+  @UseGuards(JwtAuthGuard, PlanGuard)
+  @RequirePremiumDownloadPlan()
+  @Get('catalog/:contentId/download')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Validar plan y obtener informacion de descarga simulada' })
+  @ApiParam({ name: 'contentId', example: '44444444-4444-4444-4444-444444444401' })
+  async download(@Param('contentId') contentId: string, @Req() req: any) {
+    const detail = await callGrpc(this.catalogService.getContentDetail({ contentId }));
+    if (!detail?.videoUrl && !detail?.video_url) {
+      throw new BadRequestException('Content does not have a downloadable video URL');
+    }
+
+    return {
+      allowed: true,
+      plan: req.user?.plan,
+      contentId: detail.contentId ?? detail.content_id ?? contentId,
+      title: detail.title,
+      downloadUrl: detail.videoUrl ?? detail.video_url,
+      mode: 'simulated-browser-download',
+      message: 'Download authorized by subscription plan',
+    };
   }
 
   @UseGuards(JwtAuthGuard)
@@ -146,7 +228,7 @@ export class CatalogController {
   async createAdmin(
     @Body() body: any, 
     @Req() req: any, 
-    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+    @UploadedFiles() files?: { poster?: UploadedFile[], video?: UploadedFile[] }
   ) {
     let parsedBody = body;
     if (body.data) {
@@ -162,10 +244,18 @@ export class CatalogController {
       payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
     }
 
-    return callGrpc(this.catalogService.createContent({
+    const result = await callGrpc(this.catalogService.createContent({
       ...payload,
       adminUserId: String(req.user.accountId),
     }));
+
+    if (result && payload.status === 2) {
+      this.triggerNewContentNotification(result).catch(err => {
+        console.error('Failed to trigger auto content release notification:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
@@ -181,7 +271,7 @@ export class CatalogController {
     @Param('contentId') contentId: string, 
     @Body() body: any, 
     @Req() req: any,
-    @UploadedFiles() files?: { poster?: Express.Multer.File[], video?: Express.Multer.File[] }
+    @UploadedFiles() files?: { poster?: UploadedFile[], video?: UploadedFile[] }
   ) {
     let parsedBody = body;
     if (body.data) {
@@ -197,11 +287,19 @@ export class CatalogController {
       payload.videoUrl = await this.uploadToGcs(files.video[0], 'videos');
     }
 
-    return callGrpc(this.catalogService.updateContent({
+    const result = await callGrpc(this.catalogService.updateContent({
       contentId,
       ...payload,
       adminUserId: String(req.user.accountId),
     }));
+
+    if (result && payload.status === 2) {
+      this.triggerNewContentNotification(result).catch(err => {
+        console.error('Failed to trigger auto content update notification:', err);
+      });
+    }
+
+    return result;
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
@@ -244,7 +342,7 @@ export class CatalogController {
       contentType: this.contentType(body.contentType ?? body.content_type),
       releaseYear: this.optionalNumber(body.releaseYear ?? body.release_year),
       durationMinutes: this.optionalNumber(body.durationMinutes ?? body.duration_minutes),
-      ageRating: body.ageRating ?? body.age_rating ?? '',
+      ageRating: this.ageRating(body.ageRating ?? body.age_rating),
       posterUrl: body.posterUrl ?? body.poster_url ?? '',
       videoUrl: body.videoUrl ?? body.video_url ?? '',
       status: this.contentStatus(body.status),
@@ -279,6 +377,24 @@ export class CatalogController {
     return Number(value);
   }
 
+  private profileId(req: any, query?: any): number {
+    const value = query?.profileId ?? query?.profile_id ?? req.headers['x-profile-id'] ?? req.user?.profileId;
+    const profileId = Number(value);
+    if (!Number.isInteger(profileId) || profileId <= 0) {
+      throw new BadRequestException('profileId must be a positive integer');
+    }
+    return profileId;
+  }
+
+  private ageRating(value: any): string {
+    const normalized = String(value ?? '').trim().toUpperCase();
+    const compact = normalized.replace(/\s+/g, ' ').replace('-', '');
+    if (!compact || ['ALL', 'G', 'PG', 'ATP', 'TODO PUBLICO', 'APTA PARA TODO PUBLICO'].includes(compact)) return 'ALL';
+    if (['PG13', '13', '+13'].includes(compact)) return 'PG13';
+    if (['R', '18', '+18'].includes(compact)) return 'R';
+    return normalized;
+  }
+
   private stringList(value: any): string[] {
     if (Array.isArray(value)) return value.map((item) => String(item ?? '').trim()).filter(Boolean);
     if (typeof value === 'string') return value.split(',').map((item) => item.trim()).filter(Boolean);
@@ -308,5 +424,44 @@ export class CatalogController {
         durationMinutes: this.optionalNumber(episode.durationMinutes ?? episode.duration_minutes),
       })).filter((episode) => episode.title) : [],
     }));
+  }
+
+  private async triggerNewContentNotification(data: any): Promise<void> {
+    try {
+      const item = data?.content ?? data;
+      if (!item) {
+        console.error('No content item found in triggerNewContentNotification data:', data);
+        return;
+      }
+
+      const contentId = item.contentId ?? item.content_id;
+      const title = item.title;
+      const description = item.description ?? 'Ya disponible en Quetxal TV.';
+
+      if (!contentId || !title) {
+        console.error('Missing contentId or title for notification. Item:', item);
+        return;
+      }
+
+      const allUsersRes: any = await firstValueFrom(this.authService.getAllUsers({}));
+      const recipients: string[] = (allUsersRes.users ?? []).map((u: any) => u.email).filter(Boolean);
+      
+      if (recipients.length === 0) {
+        console.log('No recipients found to send automatic notification.');
+        return;
+      }
+
+      await firstValueFrom(
+        this.notificationService.notifyNewContent({
+          contentId,
+          title,
+          description,
+          recipients,
+        })
+      );
+      console.log(`Automatic notification sent to ${recipients.length} users for new content: ${title}`);
+    } catch (err) {
+      console.error('Error triggering auto-notification for new content:', err);
+    }
   }
 }

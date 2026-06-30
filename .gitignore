@@ -7,6 +7,7 @@
 # Keep examples
 !.env.example
 !.env.local.example
+!.env.cloud.example
 
 # Python cache
 __pycache__/
@@ -23,6 +24,9 @@ ENV/
 .tmp_grpc_tools/
 .tmp/
 temp/
+.terraform/
+*.tfstate
+*.tfstate.*
 
 # Test/cache tools
 .pytest_cache/
@@ -45,6 +49,9 @@ Thumbs.db
 *.bak
 *.tmp
 *.swp
+*.dump
+db-dumps/
+db-dumps-sql/
 
 # Docker/local runtime artifacts
 *.pid

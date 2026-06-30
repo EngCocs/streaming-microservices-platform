@@ -16,7 +16,13 @@ export interface Profile {
   isDefault: boolean
   active: boolean
   createdAt: string
+  isChild?: boolean
+  parentalControlEnabled?: boolean
+  hasParentalPin?: boolean
+  maxAllowedRating?: AgeRating
 }
+
+export type AgeRating = 'ALL' | 'PG13' | 'R'
 
 export interface CastMember {
   actorId: string
@@ -48,7 +54,7 @@ export interface CatalogItem {
   contentType: 1 | 2
   releaseYear: number
   durationMinutes: number
-  ageRating: string
+  ageRating: AgeRating | string
   posterUrl: string
   categories: string[]
   genres: string[]
@@ -94,6 +100,7 @@ export interface PlaybackItem {
   contentId: string
   contentType: string
   minuteStopped: number
+  secondStopped: number
   season: number
   episode: number
   updatedAt: string
@@ -211,7 +218,7 @@ export interface AdminContentPayload {
   contentType: typeof CONTENT_TYPE_MOVIE | typeof CONTENT_TYPE_SERIES
   releaseYear?: number
   durationMinutes?: number
-  ageRating?: string
+  ageRating?: AgeRating | string
   posterUrl?: string
   videoUrl?: string
   status?: AdminContentStatus

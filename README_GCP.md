@@ -1,116 +1,65 @@
-# Quetxal TV GCP Compute Engine Setup
+# Quetxal TV GCP VM APP Setup
 
-This is a simple Docker Compose setup for running the unified Quetxal TV project on a GCP Compute Engine VM.
+This repository now supports two production-style deployments:
 
-Use `docker-compose.cloud.yml` for the VM. It keeps the same internal Docker network and reproducible database setup as local development, but only exposes the frontend and gateway publicly.
+- GKE deployment through Kubernetes Ingress.
+- Compute Engine VM APP deployment through Docker Compose.
+
+The VM APP must not run transactional databases. It connects to the external PostgreSQL VM at `10.128.0.3`.
 
 ## Public Ports
 
-Only these ports should be open publicly:
+Only these ports should be open publicly on VM APP:
 
-- `3000`: Gateway
-- `5173`: Frontend
+- `80`: HTTP reverse proxy.
+- `443`: Reserved for HTTPS reverse proxy/TLS.
 
-Do not expose PostgreSQL, Redis, or gRPC service ports publicly. They are internal Docker services only.
+Do not expose PostgreSQL, Redis, or gRPC service ports publicly.
 
-## GCP Firewall Rules
+## Runtime Files
 
-Allow only:
-
-- TCP `22` for SSH
-- TCP `3000` for the gateway
-- TCP `5173` for the frontend
-
-Do not open:
-
-- PostgreSQL: `5432`, `5433`
-- Redis: `6379`
-- gRPC services: `50051`, `50052`, `50053`, `50054`, `50055`
-
-## Environment File
-
-Create a VM-specific environment file:
+Copy the example and create the real file on the VM:
 
 ```sh
-cp .env.gcp.example .env.gcp
+cp .env.cloud.example /opt/quetxal-tv/.env
 ```
 
-Edit `.env.gcp` and replace `YOUR_GCP_VM_EXTERNAL_IP` with the external IP of the VM:
+Replace placeholders with values from your secret store or CI/CD secrets. Do not commit the real `.env`.
 
-```env
-PUBLIC_IP=YOUR_GCP_VM_EXTERNAL_IP
-VITE_API_URL=http://YOUR_GCP_VM_EXTERNAL_IP:3000
-VITE_DEFAULT_CURRENCY=GTQ
-CORS_ORIGIN=http://YOUR_GCP_VM_EXTERNAL_IP:5173,http://YOUR_GCP_VM_EXTERNAL_IP:3000
-```
-
-Do not commit the real `.env.gcp` file if it contains secrets or VM-specific values.
-
-## Start From Clean Volumes
-
-Warning: `down -v` deletes local Docker volumes and resets local databases.
+## Deploy On VM APP
 
 ```sh
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml down -v
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml up -d --build
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml ps -a
+cd /opt/quetxal-tv
+docker compose --env-file .env -f docker-compose.cloud.yml pull
+docker compose --env-file .env -f docker-compose.cloud.yml up -d --remove-orphans
+docker compose --env-file .env -f docker-compose.cloud.yml ps
 ```
 
-## Database Validation
+## Expected Services
+
+- `frontend`
+- `gateway`
+- `gateway-watch-party`
+- `auth-service`
+- `catalog-rating-service`
+- `subscription-service`
+- `playback-service`
+- `notification-service`
+- `redis`
+- `reverse-proxy`
+
+No Postgres/MySQL/MongoDB service should appear in VM APP compose.
+
+## Validation
 
 ```sh
-docker exec db_server psql -U postgres -d db_auth -c "SELECT to_regclass('public.accounts') AS accounts_table;"
-docker exec db_server psql -U postgres -d db_catalog -c "SELECT count(*) AS published_content FROM vw_catalogo_publicado;"
+curl -I http://APP_VM_EXTERNAL_IP/
+curl -I http://APP_VM_EXTERNAL_IP/docs
+curl -I "http://APP_VM_EXTERNAL_IP/api/catalog?page=1&pageSize=5"
 ```
 
-Expected results:
+For HTTPS with nip.io, configure certificates after the VM external IP exists:
 
-- `accounts_table` = `accounts`
-- `published_content` = `5`
-
-## Gateway Validation
-
-From the VM:
-
-```sh
-curl -i http://localhost:3000/docs
-curl -i http://localhost:3000/catalog
-```
-
-Public URLs:
-
-- `http://PUBLIC_IP:5173`
-- `http://PUBLIC_IP:3000/docs`
-- `http://PUBLIC_IP:3000/catalog`
-
-Replace `PUBLIC_IP` with the VM external IP.
-
-## shared_db_setup
-
-`shared_db_setup` is a one-shot setup job. It waits for `db_server` to be healthy, applies auth migrations to `db_auth`, and applies catalog SQL plus seed data to `db_catalog`.
-
-It is expected to show `Exited (0)` after startup. `Exited (0)` is not an error.
-
-## Troubleshooting
-
-Inspect service logs:
-
-```sh
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml logs --tail=100 gateway
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml logs --tail=100 frontend
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml logs --tail=100 auth_service
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml logs --tail=100 catalog_rating_service
-```
-
-Restart one service:
-
-```sh
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml restart gateway
-```
-
-Reset everything:
-
-```sh
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml down -v
-docker compose --env-file .env.gcp -f docker-compose.cloud.yml up -d --build
+```text
+https://APP_VM_EXTERNAL_IP.nip.io
 ```

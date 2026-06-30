@@ -1,0 +1,21 @@
+[
+  {
+    "origin": [
+      "https://8.232.127.115.nip.io",
+      "http://8.232.127.115",
+      "http://8.232.127.115.nip.io",
+      "http://localhost:5173",
+      "http://localhost:3000"
+    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": [
+      "Content-Type",
+      "Content-Length",
+      "Content-Range",
+      "Accept-Ranges",
+      "ETag",
+      "Range"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

@@ -43,6 +43,28 @@ export function getContentDetail(contentId: string): Promise<ContentDetail> {
   return apiRequest<ContentDetail>('GET', `/catalog/${contentId}`)
 }
 
+export interface DownloadAuthorizationResponse {
+  allowed: boolean
+  title: string
+  downloadUrl: string
+  message: string
+}
+
+export function authorizeDownload(contentId: string): Promise<DownloadAuthorizationResponse> {
+  return apiRequest<DownloadAuthorizationResponse>('GET', `/catalog/${contentId}/download`)
+}
+
+export interface RecommendationsForYouResponse {
+  sectionTitle: string
+  items: CatalogItem[]
+}
+
+export function getRecommendationsForYou(profileId: number | string, limit = 12): Promise<RecommendationsForYouResponse> {
+  return apiRequest<RecommendationsForYouResponse>('GET', '/catalog/recommendations/for-you', {
+    query: { profileId, limit },
+  })
+}
+
 export interface RatingPayload {
   ratingType: typeof RATING_TYPE_STARS | typeof RATING_TYPE_THUMB
   stars?: number

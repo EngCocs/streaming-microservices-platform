@@ -2,6 +2,9 @@ export interface CreateProfileRequest {
   accountId: string;
   name: string;
   avatarUrl?: string;
+  isChild?: boolean;
+  parentalPin?: string;
+  maxAllowedRating?: string;
 }
 
 export interface ListProfilesRequest {
@@ -21,6 +24,26 @@ export interface DeleteProfileRequest {
 }
 
 export interface SelectProfileRequest {
+  accountId: string;
+  profileId: string;
+}
+
+export interface ConfigureParentalControlRequest {
+  accountId: string;
+  profileId: string;
+  isChild?: boolean;
+  parentalControlEnabled?: boolean;
+  parentalPin?: string;
+  maxAllowedRating?: string;
+}
+
+export interface ValidateParentalPinRequest {
+  accountId: string;
+  profileId: string;
+  parentalPin: string;
+}
+
+export interface GetProfileRestrictionsRequest {
   accountId: string;
   profileId: string;
 }

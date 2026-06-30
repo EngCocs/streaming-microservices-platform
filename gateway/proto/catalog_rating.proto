@@ -29,6 +29,9 @@ service CatalogRatingService {
   // UC-RAT-04: Consultar porcentaje global de recomendación
   rpc GetRecommendation (RecommendationRequest) returns (RecommendationResponse);
 
+  // Fase 3: recomendaciones personalizadas por perfil para "Recomendados para ti".
+  rpc GetPersonalizedRecommendations (PersonalizedRecommendationsRequest) returns (PersonalizedRecommendationsResponse);
+
   // Admin: listar contenido sin filtrar por visibilidad pública.
   rpc ListAdminContent (ListAdminContentRequest) returns (AdminContentListResponse);
 
@@ -109,6 +112,12 @@ message ContentDetailRequest {
 
 message RecommendationRequest {
   string content_id = 1;
+}
+
+message PersonalizedRecommendationsRequest {
+  string profile_id = 1;
+  repeated string recent_content_ids = 2;
+  int32 limit = 3;
 }
 
 message RateContentRequest {
@@ -277,6 +286,10 @@ message RecommendationResponse {
   double recommendation_percentage = 2;
   int32 total_ratings = 3;
   int32 positive_ratings = 4;
+}
+
+message PersonalizedRecommendationsResponse {
+  repeated CatalogItem items = 1;
 }
 
 message RateContentResponse {

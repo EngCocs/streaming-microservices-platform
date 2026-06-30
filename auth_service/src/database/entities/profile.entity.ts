@@ -38,6 +38,18 @@ export class Profile {
   @Column({ type: 'boolean', default: true })
   active: boolean;
 
+  @Column({ name: 'is_child', type: 'boolean', default: false })
+  isChild: boolean;
+
+  @Column({ name: 'parental_control_enabled', type: 'boolean', default: false })
+  parentalControlEnabled: boolean;
+
+  @Column({ name: 'parental_pin_hash', type: 'varchar', length: 255, nullable: true })
+  parentalPinHash: string | null;
+
+  @Column({ name: 'max_allowed_rating', type: 'varchar', length: 20, default: 'ALL' })
+  maxAllowedRating: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

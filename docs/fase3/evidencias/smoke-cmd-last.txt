@@ -1,0 +1,11 @@
+Quetxal TV smoke test 
+Base URL: http://8.232.127.115 
+Timestamp: dom. 28/06/2026 22:53:58.94 
+ 
+[frontend] http://8.232.127.115/ HTTP_STATUS=200 
+[health] http://8.232.127.115/health HTTP_STATUS=200 
+[cities] http://8.232.127.115/cities HTTP_STATUS=200 
+[billboard] http://8.232.127.115/billboard HTTP_STATUS=200 
+[seats optional] http://8.232.127.115/seats?functionId=1 HTTP_STATUS=200 
+ 
+RESULT=PASS 

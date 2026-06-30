@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import type { ContentDetail } from '../types'
 import { CONTENT_TYPE_SERIES, RATING_TYPE_STARS, RATING_TYPE_THUMB } from '../types'
 import type { Recommendation } from '../api/catalog'
 import { getContentDetail, getRecommendation, rateContent } from '../api/catalog'
-import { saveProgress, getResume } from '../api/playback'
+import { getResume } from '../api/playback'
 import Navbar from '../components/layout/Navbar'
 import Badge from '../components/ui/Badge'
 import StarRating from '../components/ui/StarRating'
 import Spinner from '../components/ui/Spinner'
-import Modal from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 
 interface Toast { msg: string; type: 'success' | 'error' }
@@ -25,16 +24,10 @@ export default function TitleDetailPage() {
   const [ratingMode, setRatingMode] = useState<'stars' | 'thumb'>('thumb')
   const [ratingValue, setRatingValue] = useState<number | undefined>(undefined)
   const [submittingRating, setSubmittingRating] = useState(false)
-  const [playerOpen, setPlayerOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [resumePoint, setResumePoint] = useState<number>(0)
-  const [playerStartMinute, setPlayerStartMinute] = useState<number>(0)
-  const [savingClose, setSavingClose] = useState(false)
-  const modalElapsedSecondsRef = useRef(0)
-  const modalIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const { isAuthenticated, activeProfile } = useAuth()
   const playbackUrl = content?.videoUrl || content?.trailerUrl || ''
-  const youtubeEmbedUrl = getYoutubeEmbedUrl(playbackUrl)
 
   useEffect(() => {
     if (!contentId) return
@@ -60,8 +53,8 @@ export default function TitleDetailPage() {
       })
       setRecPct(pct)
       setRecStats(rec)
-      if (resume && resume.minuteStopped > 0) {
-        setResumePoint(resume.minuteStopped)
+      if (resume && (resume.secondStopped > 0 || resume.minuteStopped > 0)) {
+        setResumePoint(resume.secondStopped || resume.minuteStopped * 60)
       }
       setLoading(false)
     }).catch(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -100,90 +93,6 @@ export default function TitleDetailPage() {
       showToast('No se pudo guardar la calificación', 'error')
     } finally {
       setSubmittingRating(false)
-    }
-  }
-
-  useEffect(() => {
-    if (playerOpen) {
-      modalElapsedSecondsRef.current = 0
-      modalIntervalRef.current = setInterval(() => {
-        modalElapsedSecondsRef.current += 1
-      }, 1000)
-    } else {
-      if (modalIntervalRef.current) {
-        clearInterval(modalIntervalRef.current)
-        modalIntervalRef.current = null
-      }
-    }
-    return () => {
-      if (modalIntervalRef.current) {
-        clearInterval(modalIntervalRef.current)
-        modalIntervalRef.current = null
-      }
-    }
-  }, [playerOpen])
-
-  const handleClosePlayer = useCallback(async () => {
-    if (modalIntervalRef.current) {
-      clearInterval(modalIntervalRef.current)
-      modalIntervalRef.current = null
-    }
-
-    const minutesWatched = Math.floor(modalElapsedSecondsRef.current / 60)
-    const minuteToSave = playerStartMinute + minutesWatched
-    modalElapsedSecondsRef.current = 0
-
-    if (content && isAuthenticated && activeProfile && minuteToSave > 0) {
-      const profileId = Number(activeProfile.id)
-      if (Number.isInteger(profileId) && profileId > 0) {
-        setSavingClose(true)
-        try {
-          await saveProgress({
-            contentId: content.contentId,
-            contentType: content.contentType === CONTENT_TYPE_SERIES ? 'series' : 'movie',
-            minuteStopped: minuteToSave,
-            season: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
-            episode: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
-            profileId,
-          })
-          setResumePoint(minuteToSave)
-        } catch {
-          // ignore
-        } finally {
-          setSavingClose(false)
-        }
-      }
-    }
-
-    setPlayerOpen(false)
-  }, [content, isAuthenticated, activeProfile, playerStartMinute])
-
-  const handleResume = () => {
-    setPlayerStartMinute(resumePoint)
-    setPlayerOpen(true)
-  }
-
-  const handlePlayFromBeginning = async () => {
-    setPlayerStartMinute(0)
-    setPlayerOpen(true)
-
-    if (!content || !isAuthenticated || !activeProfile) return
-
-    const profileId = Number(activeProfile.id)
-    if (!Number.isInteger(profileId) || profileId <= 0) return
-
-    try {
-      await saveProgress({
-        contentId: content.contentId,
-        contentType: content.contentType === CONTENT_TYPE_SERIES ? 'series' : 'movie',
-        minuteStopped: 0,
-        season: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
-        episode: content.contentType === CONTENT_TYPE_SERIES ? 1 : undefined,
-        profileId,
-      })
-      setResumePoint(0)
-    } catch {
-      // ignore — not critical
     }
   }
 
@@ -277,17 +186,17 @@ export default function TitleDetailPage() {
           <div className="title-actions">
             {playbackUrl && resumePoint > 0 ? (
               <>
-                <button type="button" className="btn btn-primary btn-lg" onClick={handleResume}>
-                  <PlayIcon /> Reanudar desde min {resumePoint}
-                </button>
-                <button type="button" className="btn btn-secondary btn-lg" onClick={handlePlayFromBeginning}>
+                <Link to={`/watch/${content.contentId}`} className="btn btn-primary btn-lg">
+                  <PlayIcon /> Reanudar desde {formatResumeTime(resumePoint)}
+                </Link>
+                <Link to={`/watch/${content.contentId}?start=0`} className="btn btn-secondary btn-lg">
                   <RestartIcon /> Empezar desde el inicio
-                </button>
+                </Link>
               </>
             ) : playbackUrl ? (
-              <button type="button" className="btn btn-primary btn-lg" onClick={handlePlayFromBeginning}>
+              <Link to={`/watch/${content.contentId}`} className="btn btn-primary btn-lg">
                 <PlayIcon /> Reproducir
-              </button>
+              </Link>
             ) : null}
             <Link to="/browse" className="btn btn-secondary btn-lg">
               <BackIcon /> Volver
@@ -375,58 +284,19 @@ export default function TitleDetailPage() {
           {toast.msg}
         </div>
       )}
-
-      <Modal open={playerOpen} onClose={handleClosePlayer} title={content.title}>
-        <div className="video-player-wrap">
-          {youtubeEmbedUrl ? (
-            <iframe
-              className="video-player"
-              src={getYoutubeEmbedUrl(playbackUrl, playerStartMinute * 60)!}
-              title={content.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          ) : (
-            <video className="video-player" src={playbackUrl} controls autoPlay playsInline />
-          )}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--sp-3)' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleClosePlayer}
-            disabled={savingClose}
-          >
-            {savingClose ? 'Guardando...' : <><SaveIcon /> Cerrar y guardar progreso</>}
-          </button>
-        </div>
-      </Modal>
     </div>
   )
-}
-
-function getYoutubeEmbedUrl(url?: string, startSeconds = 0) {
-  if (!url) return null
-
-  try {
-    const parsed = new URL(url)
-    const isYoutube = parsed.hostname === 'www.youtube.com' || parsed.hostname === 'youtube.com'
-    const isShortYoutube = parsed.hostname === 'youtu.be'
-    const videoId = isShortYoutube ? parsed.pathname.slice(1) : parsed.searchParams.get('v')
-
-    if ((!isYoutube && !isShortYoutube) || !videoId) return null
-
-    const start = startSeconds > 0 ? `&start=${Math.floor(startSeconds)}` : ''
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1${start}`
-  } catch {
-    return null
-  }
 }
 
 function PlayIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg> }
 function BackIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg> }
 function RestartIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-4.5" /></svg> }
-function SaveIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg> }
+function formatResumeTime(seconds: number): string {
+  const safeSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  const minutes = Math.floor(safeSeconds / 60)
+  const remainingSeconds = safeSeconds % 60
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
+}
 function ChevronIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg> }
 function CheckIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg> }
 function AlertIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg> }

@@ -1,0 +1,36 @@
+---
+- name: Document Filebeat installation status
+  ansible.builtin.debug:
+    msg: "filebeat_enabled=false by default. Enable with external Logstash hosts after ELK endpoint is approved."
+  when: not filebeat_enabled | bool
+
+- name: Install Filebeat when explicitly enabled
+  ansible.builtin.apt:
+    name: filebeat
+    state: present
+    update_cache: true
+  when: filebeat_enabled | bool
+
+- name: Configure Filebeat Docker input
+  ansible.builtin.copy:
+    dest: /etc/filebeat/filebeat.yml
+    mode: "0644"
+    content: |
+      filebeat.inputs:
+        - type: filestream
+          id: docker-containers
+          paths:
+            - /var/lib/docker/containers/*/*.log
+          parsers:
+            - container: ~
+
+      output.logstash:
+        hosts: {{ filebeat_logstash_hosts | to_json }}
+  when: filebeat_enabled | bool
+
+- name: Enable Filebeat
+  ansible.builtin.systemd:
+    name: filebeat
+    enabled: true
+    state: restarted
+  when: filebeat_enabled | bool

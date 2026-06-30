@@ -1,4 +1,4 @@
-name: CD - Release to GKE
+﻿name: CD - Release to GKE
 
 on:
   push:
@@ -14,7 +14,7 @@ env:
 jobs:
   deploy-release:
     name: Deploy release to GKE
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: release
     permissions:
       contents: read
@@ -84,7 +84,7 @@ jobs:
 
           echo "All release rollouts completed successfully."
 
-      - name: Warn about latest image tags
+      - name: Warn about immutable image tags
         if: always()
         run: |
-          echo "::warning::Current Kubernetes manifests use image tag latest. Rollback is less reliable with mutable tags; prefer immutable commit SHA or release version tags."
+          echo "::notice::Prefer immutable release tags and verify no deployment references mutable image tags."

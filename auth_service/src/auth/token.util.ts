@@ -5,6 +5,11 @@ export interface AccessTokenPayload {
   sub: string;
   email: string;
   role: string;
+  plan: string;
+  profileId: string;
+  isChildProfile: boolean;
+  parentalControlEnabled: boolean;
+  maxAllowedRating: string;
   jti: string;
 }
 

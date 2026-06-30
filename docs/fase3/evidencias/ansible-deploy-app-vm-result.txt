@@ -1,0 +1,40 @@
+Deploy no ejecutado.
+
+Motivo:
+No existen en el entorno local las variables necesarias para desplegar sin exponer secretos:
+
+- GHCR_USERNAME
+- GHCR_TOKEN
+- DB_USER
+- DB_PASSWORD
+- DB_SUBSCRIPTION_PASSWORD
+- DB_PLAYBACK_PASSWORD
+- DB_NOTIFICATION_PASSWORD
+- JWT_SECRET
+
+Estado alcanzado:
+
+- VM APP creada por Terraform.
+- VM APP provisionada con Docker, Docker Compose y node_exporter.
+- Directorio /opt/quetxal-tv creado.
+- Conectividad desde VM APP a 10.128.0.3:5432 validada.
+- Docker Compose cloud no fue levantado para evitar generar .env con placeholders o credenciales falsas.
+
+Comando a ejecutar cuando los secretos esten disponibles:
+
+cd infra/ansible
+ansible-playbook -i inventories/gcp.ini playbooks/deploy-app-vm.yml ^
+-e "app_image_tag=<TAG_GHCR_EXISTENTE>" ^
+-e "app_public_base_url=http://104.197.197.169" ^
+-e "app_frontend_origin=http://104.197.197.169" ^
+-e "ghcr_username=<GHCR_USERNAME>" ^
+-e "ghcr_token=<GHCR_TOKEN>" ^
+-e "app_db_host=10.128.0.3" ^
+-e "app_db_auth_user=<DB_USER>" ^
+-e "app_db_catalog_user=<DB_USER>" ^
+-e "app_db_auth_password=<DB_PASSWORD>" ^
+-e "app_db_catalog_password=<DB_PASSWORD>" ^
+-e "app_db_subscription_password=<DB_SUBSCRIPTION_PASSWORD>" ^
+-e "app_db_playback_password=<DB_PLAYBACK_PASSWORD>" ^
+-e "app_db_notification_password=<DB_NOTIFICATION_PASSWORD>" ^
+-e "app_jwt_secret=<JWT_SECRET>"

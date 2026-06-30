@@ -76,9 +76,12 @@ async function tryRefresh(): Promise<boolean> {
     })
     if (!res.ok) return false
     const data = await res.json() as { accessToken?: string; access_token?: string }
+    const accessTokenExpiresAt = (data as { accessTokenExpiresAt?: number; access_token_expires_at?: number }).accessTokenExpiresAt
+      ?? (data as { accessTokenExpiresAt?: number; access_token_expires_at?: number }).access_token_expires_at
     const accessToken = data.accessToken ?? data.access_token
     if (accessToken) {
       localStorage.setItem('qtv_access_token', accessToken)
+      if (accessTokenExpiresAt) localStorage.setItem('qtv_access_token_expires_at', String(accessTokenExpiresAt))
       return true
     }
     return false
@@ -93,6 +96,7 @@ function shouldTryRefresh(path: string): boolean {
 
 function clearStoredAuth(): void {
   localStorage.removeItem('qtv_access_token')
+  localStorage.removeItem('qtv_access_token_expires_at')
   localStorage.removeItem('qtv_account')
   localStorage.removeItem('qtv_active_profile')
   setActiveProfileId(null)

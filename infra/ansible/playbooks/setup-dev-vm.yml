@@ -1,0 +1,8 @@
+---
+- name: Prepare development VM for Quetxal TV Docker Compose
+  hosts: dev_vms
+  become: true
+  roles:
+    - common
+    - docker
+    - node-exporter

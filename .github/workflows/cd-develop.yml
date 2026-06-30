@@ -1,130 +1,180 @@
-name: CD — Build, Push & Deploy to GCE
+﻿name: CD - Develop to VM APP
 
 on:
   push:
-    branches: [develop]
+    branches:
+      - develop
 
 env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/dangal159/quetzal-tv
+  APP_DIR: /opt/quetxal-tv
+  GCS_BUCKET: quetxal-tv-media-project-4b24b3bf-1e2c-41b8-b73
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
-  # ─────────────────────── Build & push all images ─────────────────────────
-  build-and-push:
-    name: Build & push Docker images
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+  tests:
+    name: Tests and build gates
+    uses: ./.github/workflows/ci.yml
 
+  build-and-push:
+    name: Build and push develop images
+    runs-on: ubuntu-24.04
+    needs: tests
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
     strategy:
+      fail-fast: true
       matrix:
         include:
-          - name: auth-service
-            context: auth_service
-          - name: gateway
-            context: gateway
-          - name: frontend
+          - image: frontend
             context: frontend
-          - name: catalog-service
+          - image: gateway
+            context: gateway
+          - image: auth-service
+            context: auth_service
+          - image: catalog-rating-service
             context: catalog_rating_service
-          - name: subscription-service
+          - image: subscription-service
             context: subscription-fx-service
-          - name: playback-service
+          - image: playback-service
             context: playback_notification_service/service_playback/backend
-          - name: notification-service
+          - image: notification-service
             context: playback_notification_service/service_notification/backend
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve immutable image tag
+        id: meta
+        run: echo "image_tag=develop-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GitHub Container Registry
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.GHCR_USERNAME }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
-      - name: Build and push ${{ matrix.name }}
+      - name: Build and push ${{ matrix.image }}
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           push: true
-          tags: |
-            ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ github.sha }}
-            ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:latest
-          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:latest
-          cache-to: type=inline
+          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ steps.meta.outputs.image_tag }}
+          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:buildcache,mode=max
 
-  # ─────────────────────── Backup databases ────────────────────────────────
-  backup:
-    name: Backup databases
-    runs-on: ubuntu-latest
+  deploy-vm-app:
+    name: Deploy Docker Compose stack to VM APP
+    runs-on: ubuntu-24.04
     needs: build-and-push
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Run backup on GCE via SSH
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.GCE_HOST }}
-          username: ${{ secrets.GCE_USER }}
-          key: ${{ secrets.GCE_SSH_KEY }}
-          script: |
-            git -C /home/pgschaart/SA_PROYECTO_G2 pull origin develop --ff-only
-            mkdir -p /home/pgschaart/backups/quetzal-tv
-            bash /home/pgschaart/SA_PROYECTO_G2/scripts/backup.sh
-
-  # ─────────────────────── Deploy to GCE ───────────────────────────────────
-  deploy-develop:
-    name: Deploy to GCE (develop)
-    runs-on: ubuntu-latest
-    needs: [build-and-push, backup]
     environment: develop
+    env:
+      IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy via SSH
+      - name: Install Ansible
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install ansible
+
+      - name: Prepare SSH key and inventory
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh infra/ansible/inventories
+          printf '%s\n' "${{ secrets.APP_VM_SSH_KEY }}" > ~/.ssh/app_vm_key
+          chmod 600 ~/.ssh/app_vm_key
+          cat > infra/ansible/inventories/runtime-gcp.ini <<EOF
+          [app_vm]
+          quetxal-app ansible_host=${{ secrets.APP_VM_HOST }} ansible_user=${{ secrets.APP_VM_USER }} ansible_ssh_private_key_file=~/.ssh/app_vm_key
+
+          [all:vars]
+          ansible_python_interpreter=/usr/bin/python3
+          EOF
+
+      - name: Deploy with Ansible
+        working-directory: infra/ansible
+        env:
+          ANSIBLE_STDOUT_CALLBACK: ansible.builtin.default
+          ANSIBLE_CALLBACK_RESULT_FORMAT: yaml
+        run: |
+          set -euo pipefail
+          db_port="${{ secrets.DB_PORT }}"
+          db_port="${db_port:-5432}"
+          gcs_bucket="${{ secrets.GCS_BUCKET }}"
+          gcs_bucket="${gcs_bucket:-${GCS_BUCKET}}"
+          ansible-playbook -i inventories/runtime-gcp.ini playbooks/deploy-app-vm.yml \
+            -e "app_dir=${APP_DIR}" \
+            -e "app_image_tag=${IMAGE_TAG}" \
+            -e "app_public_url=${{ secrets.APP_VM_PUBLIC_URL }}" \
+            -e "app_public_base_url=${{ secrets.APP_VM_PUBLIC_URL }}" \
+            -e "app_frontend_origin=${{ secrets.APP_VM_PUBLIC_URL }}" \
+            -e "ghcr_username=${{ secrets.GHCR_USERNAME }}" \
+            -e "ghcr_token=${{ secrets.GHCR_TOKEN }}" \
+            -e "app_db_host=${{ secrets.DB_HOST }}" \
+            -e "app_db_port=${db_port}" \
+            -e "app_db_user=${{ secrets.DB_USER }}" \
+            -e "app_db_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_gcs_bucket=${gcs_bucket}" \
+            -e "app_db_auth_user=${{ secrets.DB_USER }}" \
+            -e "app_db_catalog_user=${{ secrets.DB_USER }}" \
+            -e "app_db_subscription_user=${{ secrets.DB_USER }}" \
+            -e "app_db_playback_user=${{ secrets.DB_USER }}" \
+            -e "app_db_notification_user=${{ secrets.DB_USER }}" \
+            -e "app_db_auth_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_catalog_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_subscription_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_playback_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_notification_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_jwt_secret=${{ secrets.JWT_SECRET }}" \
+            -e "auth_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_auth" \
+            -e "catalog_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_catalog" \
+            -e "subscription_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/subscription_fx_db" \
+            -e "playback_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/playback_db" \
+            -e "notification_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/notification_db"
+
+      - name: Smoke tests against VM APP
+        run: |
+          set -euo pipefail
+          base_url="${{ secrets.APP_VM_PUBLIC_URL }}"
+          smoke() {
+            name="$1"
+            url="$2"
+            output="$3"
+            for i in {1..18}; do
+              if curl --fail --silent --show-error --max-time 20 "${url}" > "${output}"; then
+                echo "${name} OK"
+                return 0
+              fi
+              echo "Waiting for ${name}... attempt ${i}/18"
+              sleep 10
+            done
+            echo "::error::${name} did not become ready"
+            curl -i --max-time 20 "${url}" || true
+            return 1
+          }
+          smoke "VM APP frontend" "${base_url}/" /tmp/vm-frontend.html
+          smoke "VM APP docs" "${base_url}/docs" /tmp/vm-docs.html
+          smoke "VM APP catalog" "${base_url}/api/catalog?page=1&pageSize=5" /tmp/vm-catalog.json
+
+      - name: Container summary
+        if: always()
         uses: appleboy/ssh-action@v1
         with:
-          host: ${{ secrets.GCE_HOST }}
-          username: ${{ secrets.GCE_USER }}
-          key: ${{ secrets.GCE_SSH_KEY }}
+          host: ${{ secrets.APP_VM_HOST }}
+          username: ${{ secrets.APP_VM_USER }}
+          key: ${{ secrets.APP_VM_SSH_KEY }}
           script: |
             set -e
-
-            cd /home/pgschaart/SA_PROYECTO_G2
-
-            # Pull latest code
-            git fetch origin develop
-            git checkout develop
-            git pull origin develop
-
-            # Authenticate to GHCR to pull images
-            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u dangal159 --password-stdin
-
-            # Pull all images from registry
-            docker compose -f docker-compose.cloud.yml --env-file .env.gcp pull
-
-            # Restart services with zero-downtime (one-by-one for databases first)
-            docker compose -f docker-compose.cloud.yml --env-file .env.gcp up -d --remove-orphans
-
-            # Remove dangling images to save disk space
-            docker image prune -f
-
-            echo "Deploy to GCE completed — commit ${{ github.sha }}"
-
-      - name: Health check
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.GCE_HOST }}
-          username: ${{ secrets.GCE_USER }}
-          key: ${{ secrets.GCE_SSH_KEY }}
-          script: |
-            # Wait up to 60 seconds for gateway to respond
-            timeout 60 bash -c 'until curl -sf http://localhost:3000/health; do sleep 3; done' \
-              || echo "Warning: health check did not respond within 60s — review manually"
+            cd /opt/quetxal-tv
+            docker compose --env-file .env -f docker-compose.cloud.yml ps
