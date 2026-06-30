@@ -65,10 +65,34 @@
           - app_db_user | string | length > 0
           - app_db_password is defined
           - app_db_password | string | length > 0
+          - app_db_auth_user is defined
+          - app_db_auth_user | string | length > 0
+          - app_db_auth_password is defined
+          - app_db_auth_password | string | length > 0
+          - app_db_catalog_user is defined
+          - app_db_catalog_user | string | length > 0
+          - app_db_catalog_password is defined
+          - app_db_catalog_password | string | length > 0
+          - app_db_subscription_user is defined
+          - app_db_subscription_user | string | length > 0
+          - app_db_subscription_password is defined
+          - app_db_subscription_password | string | length > 0
+          - app_db_playback_user is defined
+          - app_db_playback_user | string | length > 0
+          - app_db_playback_password is defined
+          - app_db_playback_password | string | length > 0
+          - app_db_notification_user is defined
+          - app_db_notification_user | string | length > 0
+          - app_db_notification_password is defined
+          - app_db_notification_password | string | length > 0
           - app_jwt_secret is defined
           - app_jwt_secret | string | length > 0
           - app_gcs_bucket is defined
           - app_gcs_bucket | string | length > 0
+          - ghcr_username is defined
+          - ghcr_username | string | length > 0
+          - ghcr_token is defined
+          - ghcr_token | string | length > 0
           - auth_database_url is defined
           - auth_database_url | string | length > 0
           - catalog_database_url is defined
