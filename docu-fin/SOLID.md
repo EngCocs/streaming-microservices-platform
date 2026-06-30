@@ -9,23 +9,7 @@
 
 **Archivo:** `auth_service/src/auth/auth.service.ts`
 
-```typescript
-@Injectable()
-export class AuthService {
-  constructor(
-    private readonly accountRepository: AccountRepository,
-    private readonly sessionRepository: SessionRepository,
-    private readonly jwtService: JwtService,
-  ) {}
-
-  async register(request: RegisterRequest): Promise<AuthResponse> { ... }
-  async login(request: LoginRequest): Promise<AuthResponse> { ... }
-  async logout(request: LogoutRequest): Promise<LogoutResponse> { ... }
-  async refreshToken(request: RefreshTokenRequest): Promise<AuthResponse> { ... }
-  async validateToken(request: ValidateTokenRequest): Promise<ValidateTokenResponse> { ... }
-  async oauthLogin(request: OAuthLoginRequest): Promise<AuthResponse> { ... }
-}
-```
+![SRP Ejemplo 1 — AuthService](imagesSOLID/Screenshot%202026-06-30%20030823.png)
 
 **Por que aplica SRP:**
 `AuthService` tiene una sola responsabilidad: gestionar el ciclo de vida de la
@@ -39,30 +23,7 @@ El acceso a datos lo delega a `AccountRepository` y `SessionRepository`.
 
 **Archivo:** `playback_notification_service/service_notification/backend/src/notification/notification.service.ts`
 
-```typescript
-@Injectable()
-export class NotificationService {
-  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
-
-  async insertIncomingEvent(
-    eventType: string,
-    userId: number,
-    email: string,
-    payload: Record<string, unknown>,
-  ): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO incoming_events (event_type, user_id, email, payload)
-       VALUES ($1, $2, $3, $4)`,
-      [eventType, userId, email, JSON.stringify(payload)],
-    );
-  }
-
-  async getPendingEvents(limit = 50) { ... }
-  async markSent(eventId: number): Promise<void> { ... }
-  async markFailed(eventId: number, errorDetail: string): Promise<void> { ... }
-  async getLog(filters: { email?: string; eventType?: string; status?: string }) { ... }
-}
-```
+![SRP Ejemplo 2 — NotificationService](imagesSOLID/Screenshot%202026-06-30%20030859.png)
 
 **Por que aplica SRP:**
 `NotificationService` tiene una unica responsabilidad: leer y escribir el estado de los
@@ -76,22 +37,7 @@ Cada clase tiene su propia razon para cambiar.
 
 **Donde se aplico:** `frontend/src/components/AdminRoute.tsx`, componente `AdminRoute`.
 
-```tsx
-export default function AdminRoute() {
-  const { isAuthenticated, account } = useAuth()
-  const location = useLocation()
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
-  }
-
-  if (account?.role !== 'admin') {
-    return <Navigate to="/browse" replace />
-  }
-
-  return <Outlet />
-}
-```
+![SRP Ejemplo 3 — AdminRoute](imagesSOLID/Screenshot%202026-06-30%20030932.png)
 
 **Como se aplico:**
 La validacion de acceso al panel se dejo en un componente dedicado. Este componente solo
@@ -109,20 +55,7 @@ formulario o el listado, se modifica `AdminCatalogPage`.
 
 **Archivo:** `catalog_rating_service/app/domain/recommendation_service.py`
 
-```python
-class RecommendationService:
-    def get_personalized_recommendations(
-        self,
-        profile_id: str,
-        recent_content_ids: list[str] | None,
-        limit: int | None,
-    ) -> dict:
-        recent_ids = self._validate_recent_content_ids(recent_content_ids or [])
-        recent_items = self.catalog_repository.list_contents_by_ids(recent_ids)
-        rated_items = self.catalog_repository.list_profile_rated_content(profile_id)
-        candidates = self.catalog_repository.list_recommendation_candidates()
-        # calcula pesos, puntajes y devuelve recomendaciones
-```
+![SRP Ejemplo 4 — RecommendationService](imagesSOLID/Screenshot%202026-06-30%20031002.png)
 
 **Como se aplico:**
 `RecommendationService` se encarga solamente de la logica del algoritmo: validar la
@@ -144,25 +77,7 @@ razon distinta.
 
 **Archivo:** `catalog_rating_service/app/repositories/catalog_repository.py`
 
-```python
-SORT_ORDER_SQL = {
-    "TITLE_ASC":           "title ASC",
-    "TITLE_DESC":          "title DESC",
-    "RELEASE_YEAR_DESC":   "release_year DESC NULLS LAST, title ASC",
-    "RECOMMENDATION_DESC": "recommendation_percentage DESC, title ASC",
-}
-
-class CatalogRepository:
-    def list_catalog(self, page: int, page_size: int, sort_order: str) -> dict:
-        order_by = SORT_ORDER_SQL.get(sort_order, SORT_ORDER_SQL["TITLE_ASC"])
-        return self._query_catalog(
-            where_clauses=[],
-            params=[],
-            page=page,
-            page_size=page_size,
-            order_by=order_by,
-        )
-```
+![OCP Ejemplo 1 — SORT_ORDER_SQL](imagesSOLID/Screenshot%202026-06-30%20031045.png)
 
 **Por que aplica OCP:**
 Para agregar un nuevo criterio de ordenamiento (por ejemplo `RATING_ASC`) basta con
@@ -176,38 +91,7 @@ de consulta SQL no necesitan modificarse. El comportamiento se *extiende* sin
 
 **Archivo:** `auth_service/src/auth/repositories/account.repository.ts`
 
-```typescript
-@Injectable()
-export class AccountRepository {
-  constructor(
-    @InjectRepository(Account)
-    private readonly repository: Repository<Account>,
-    private readonly dataSource: DataSource,
-  ) {}
-
-  findByEmail(email: string): Promise<Account | null> {
-    return this.repository.findOne({ where: { email: email.toLowerCase() } });
-  }
-
-  findById(id: string): Promise<Account | null> {
-    return this.repository.findOne({ where: { id } });
-  }
-
-  findByOAuth(provider: string, oauthId: string): Promise<Account | null> {
-    return this.repository.findOne({
-      where: { oauthProvider: provider, oauthId },
-    });
-  }
-
-  async createWithDefaultProfile(
-    input: CreateAccountWithDefaultProfileInput,
-  ): Promise<AccountWithDefaultProfile> {
-    return this.dataSource.transaction(async (manager) => {
-      // crea cuenta y perfil en una sola transaccion
-    });
-  }
-}
-```
+![OCP Ejemplo 2 — AccountRepository](imagesSOLID/Screenshot%202026-06-30%20031114.png)
 
 **Por que aplica OCP:**
 `AuthService` depende de la interfaz publica de `AccountRepository`. Si se necesita
@@ -222,27 +106,7 @@ agregar un nuevo metodo de busqueda (por ejemplo `findByPhoneNumber`), se extien
 **Donde se aplico:** `gateway/src/catalog/catalog.controller.ts`, metodo privado
 `adminContentPayload` de `CatalogController`.
 
-```typescript
-private adminContentPayload(body: any) {
-  return {
-    title: body.title ?? '',
-    slug: body.slug ?? '',
-    description: body.description ?? '',
-    contentType: this.contentType(body.contentType ?? body.content_type),
-    releaseYear: this.optionalNumber(body.releaseYear ?? body.release_year),
-    durationMinutes: this.optionalNumber(body.durationMinutes ?? body.duration_minutes),
-    ageRating: body.ageRating ?? body.age_rating ?? '',
-    posterUrl: body.posterUrl ?? body.poster_url ?? '',
-    videoUrl: body.videoUrl ?? body.video_url ?? '',
-    status: this.contentStatus(body.status),
-    publishedAt: body.publishedAt ?? body.published_at ?? '',
-    categories: this.stringList(body.categories),
-    genres: this.stringList(body.genres),
-    cast: this.castList(body.cast),
-    seasons: this.seasonList(body.seasons),
-  };
-}
-```
+![OCP Ejemplo 3 — adminContentPayload](imagesSOLID/Screenshot%202026-06-30%20031152.png)
 
 **Como se aplico:**
 La conversion del body HTTP al contrato gRPC administrativo se centralizo en
@@ -260,24 +124,7 @@ riesgo de que crear y editar terminen enviando contratos distintos.
 
 **Archivo:** `gateway/src/common/plan.guard.ts`
 
-```typescript
-export const REQUIRED_PLANS_KEY = 'requiredPlans';
-export type SubscriptionPlan = 'BASIC' | 'STANDARD' | 'PREMIUM';
-
-export const RequirePlan = (...plans: SubscriptionPlan[]) =>
-  SetMetadata(REQUIRED_PLANS_KEY, plans);
-
-@Injectable()
-export class PlanGuard implements CanActivate {
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const requiredPlans = this.reflector.getAllAndOverride<SubscriptionPlan[]>(
-      REQUIRED_PLANS_KEY,
-      [context.getHandler(), context.getClass()],
-    );
-    // valida el plan actual contra requiredPlans
-  }
-}
-```
+![OCP Ejemplo 4 — PlanGuard](imagesSOLID/Screenshot%202026-06-30%20031250.png)
 
 **Como se aplico:**
 La regla de plan no queda escrita dentro de cada endpoint. El endpoint solo declara que
@@ -298,27 +145,7 @@ mantiene cerrado a cambios y las reglas se extienden desde los decoradores.
 
 **Archivo:** `catalog_rating_service/app/utils/errors.py`
 
-```python
-class ServiceError(Exception):
-    """Base exception for controlled service errors."""
-    grpc_status_code = None
-
-    def __init__(self, message: str):
-        super().__init__(message)
-        self.message = message
-
-
-class ValidationError(ServiceError):
-    pass
-
-
-class NotFoundError(ServiceError):
-    pass
-
-
-class UnauthenticatedError(ServiceError):
-    pass
-```
+![LSP Ejemplo 1 — jerarquia de errores](imagesSOLID/Screenshot%202026-06-30%20031305.png)
 
 **Por que aplica LSP:**
 `ValidationError`, `NotFoundError` y `UnauthenticatedError` heredan de `ServiceError`
@@ -332,18 +159,7 @@ los subtipos sin romper.
 
 **Archivo:** `catalog_rating_service/app/grpc_server.py` (linea 245)
 
-```python
-def _abort(context, exc: Exception):
-    if isinstance(exc, ValidationError):
-        context.abort(grpc.StatusCode.INVALID_ARGUMENT, exc.message)
-    if isinstance(exc, UnauthenticatedError):
-        context.abort(grpc.StatusCode.UNAUTHENTICATED, exc.message)
-    if isinstance(exc, NotFoundError):
-        context.abort(grpc.StatusCode.NOT_FOUND, exc.message)
-    if isinstance(exc, ServiceError):
-        context.abort(grpc.StatusCode.INVALID_ARGUMENT, exc.message)
-    context.abort(grpc.StatusCode.INTERNAL, "Internal server error.")
-```
+![LSP Ejemplo 2 — _abort()](imagesSOLID/Screenshot%202026-06-30%20031334.png)
 
 **Por que aplica LSP:**
 La funcion `_abort` recibe cualquier subtipo de `ServiceError` y accede a `.message`
@@ -358,29 +174,7 @@ extraer el mensaje y abortar la llamada gRPC correctamente.
 **Donde se aplico:** `gateway/src/common/auth.guard.ts`, clases `AdminGuard` y
 `JwtAuthGuard`.
 
-```typescript
-@Injectable()
-export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest();
-    const role = request.user?.role;
-
-    if (role !== 'admin') {
-      throw new ForbiddenException('Admin role is required');
-    }
-
-    return true;
-  }
-}
-
-@Injectable()
-export class JwtAuthGuard implements CanActivate {
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    // valida JWT y llena request.user
-    return true;
-  }
-}
-```
+![LSP Ejemplo 3 — guards CanActivate](imagesSOLID/Screenshot%202026-06-30%20031352.png)
 
 **Como se aplico:**
 Ambos guards implementan el contrato `CanActivate`. `JwtAuthGuard` valida autenticacion y
@@ -398,21 +192,7 @@ de los endpoints protegidos.
 
 **Archivo:** `playback_notification_service/service_playback/backend/src/playback/grpc-business-rules.interceptor.ts`
 
-```typescript
-@Injectable()
-export class GrpcBusinessRulesInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const data = context.switchToRpc().getData<Record<string, unknown>>();
-
-    if (this.isSaveProgress(data)) {
-      this.requireAuthorizedPlaybackContext(data);
-      this.enforceParentalPolicy(data);
-    }
-
-    return next.handle();
-  }
-}
-```
+![LSP Ejemplo 4 — GrpcBusinessRulesInterceptor](imagesSOLID/Screenshot%202026-06-30%20031415.png)
 
 **Como se aplico:**
 `GrpcBusinessRulesInterceptor` cumple el contrato de `NestInterceptor`: recibe el
@@ -432,47 +212,9 @@ que cambiar. La regla de control parental queda conectada al mecanismo estandar 
 
 **Archivo:** `auth_service/src/auth/interfaces/auth-grpc.interface.ts`
 
-```typescript
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-  ipAddress?: string;
-  userAgent?: string;
-}
+![ISP Ejemplo 1 — interfaces de solicitud parte 1](imagesSOLID/Screenshot%202026-06-30%20031441.png)
 
-export interface LoginRequest {
-  email: string;
-  password: string;
-  ipAddress?: string;
-  userAgent?: string;
-  deviceInfo?: string;
-}
-
-export interface LogoutRequest {
-  refreshToken: string;
-}
-
-export interface RefreshTokenRequest {
-  refreshToken: string;
-  ipAddress?: string;
-  userAgent?: string;
-}
-
-export interface ValidateTokenRequest {
-  accessToken: string;
-}
-
-export interface OAuthLoginRequest {
-  provider: string;
-  oauthId: string;
-  email: string;
-  name: string;
-  emailVerified: boolean;
-  ipAddress?: string;
-  userAgent?: string;
-}
-```
+![ISP Ejemplo 1 — interfaces de solicitud parte 2](imagesSOLID/Screenshot%202026-06-30%20031543.png)
 
 **Por que aplica ISP:**
 Cada operacion tiene su propia interfaz minima. El handler de `logout` solo recibe
@@ -486,47 +228,7 @@ los campos opcionales, cada operacion dependeria de una interfaz que mayormente 
 
 **Archivo:** `auth_service/src/auth/interfaces/auth-response.interface.ts`
 
-```typescript
-export interface AccountDTO {
-  id: string;
-  email: string;
-  status: string;
-  emailVerified: boolean;
-  createdAt: string;
-}
-
-export interface ProfileDTO {
-  id: string;
-  accountId: string;
-  name: string;
-  avatarUrl: string;
-  isDefault: boolean;
-  createdAt: string;
-  active: boolean;
-}
-
-export interface AuthResponse {
-  account: AccountDTO;
-  defaultProfile: ProfileDTO;
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpiresAt: number;
-  refreshTokenExpiresAt: number;
-}
-
-export interface LogoutResponse {
-  success: boolean;
-  message: string;
-}
-
-export interface ValidateTokenResponse {
-  valid: boolean;
-  accountId: string;
-  email: string;
-  jwtId: string;
-  expiresAt: number;
-}
-```
+![ISP Ejemplo 2 — respuestas separadas por caso de uso](imagesSOLID/image1.png)
 
 **Por que aplica ISP:**
 El gateway que valida un token solo necesita `ValidateTokenResponse` (5 campos). El
@@ -541,24 +243,7 @@ que le corresponde, nada mas.
 **Donde se aplico:** `frontend/src/api/adminCatalog.ts`, interfaces
 `ListAdminContentParams`, `AdminContentResponse` y `DeleteContentResponse`.
 
-```typescript
-export interface ListAdminContentParams {
-  page?: number
-  pageSize?: number
-  q?: string
-  status?: AdminContentStatus | ''
-  contentType?: number | ''
-}
-
-export interface AdminContentResponse {
-  content: AdminContentItem
-}
-
-export interface DeleteContentResponse {
-  success: boolean
-  message: string
-}
-```
+![ISP Ejemplo 3 — tipos admin separados](imagesSOLID/Screenshot%202026-06-30%20031612.png)
 
 **Como se aplico:**
 Se definieron interfaces diferentes segun la operacion. El listado usa una interfaz de
@@ -576,17 +261,7 @@ aplican para todas las operaciones.
 
 **Archivo:** `catalog_rating_service/proto/catalog_rating.proto`
 
-```proto
-message PersonalizedRecommendationsRequest {
-  string profile_id = 1;
-  repeated string recent_content_ids = 2;
-  int32 limit = 3;
-}
-
-message PersonalizedRecommendationsResponse {
-  repeated CatalogItem items = 1;
-}
-```
+![ISP Ejemplo 4 — PersonalizedRecommendationsRequest](imagesSOLID/Screenshot%202026-06-30%20031755.png)
 
 **Como se aplico:**
 El metodo de recomendaciones recibe solo los datos que necesita: perfil, contenidos
@@ -608,32 +283,7 @@ consumir el metodo gRPC desde el gateway.
 
 **Archivo:** `subscription-fx-service/internal/service/subscription_service.go`
 
-```go
-type SubscriptionService struct {
-    subRepo  *repository.SubscriptionRepository
-    planRepo *repository.PlanRepository
-    fxSvc    *FXService
-}
-
-func NewSubscriptionService(
-    subRepo  *repository.SubscriptionRepository,
-    planRepo *repository.PlanRepository,
-    fxSvc    *FXService,
-) *SubscriptionService {
-    return &SubscriptionService{
-        subRepo:  subRepo,
-        planRepo: planRepo,
-        fxSvc:    fxSvc,
-    }
-}
-
-func (s *SubscriptionService) GetPlans(
-    ctx context.Context, currencyCode string,
-) ([]repository.Plan, float64, bool, error) {
-    plans, err := s.planRepo.GetAllActive(ctx) // usa la abstraccion inyectada
-    // ...
-}
-```
+![DIP Ejemplo 1 — SubscriptionService Go](imagesSOLID/Screenshot%202026-06-30%20031957.png)
 
 **Por que aplica DIP:**
 `SubscriptionService` no crea sus dependencias con `new(...)` internamente. Los
@@ -648,49 +298,7 @@ repositorio no requiere tocar `SubscriptionService`.
 
 **Archivo:** `playback_notification_service/service_notification/backend/src/notification/event-processor.service.ts`
 
-```typescript
-@Injectable()
-export class EventProcessorService
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
-  constructor(
-    private readonly notificationService: NotificationService,
-    private readonly mailService: MailService,
-    private readonly config: ConfigService,
-  ) {}
-
-  private async dispatch(event: any) {
-    switch (event.event_type) {
-      case 'registro':
-        await this.mailService.sendRegistrationEmail(
-          event.email,
-          payload.name ?? '',
-        );
-        break;
-
-      case 'compra':
-        await this.mailService.sendReceiptEmail(
-          event.email,
-          payload.plan_name ?? '',
-          payload.amount ?? 0,
-          payload.currency ?? '',
-          payload.date ?? '',
-        );
-        break;
-
-      case 'nuevo_contenido':
-        for (const recipient of payload.recipients ?? []) {
-          await this.mailService.sendNewContentEmail(
-            recipient,
-            payload.title ?? '',
-            payload.description ?? '',
-          );
-        }
-        break;
-    }
-  }
-}
-```
+![DIP Ejemplo 2 — EventProcessorService](imagesSOLID/Screenshot%202026-06-30%20031909.png)
 
 **Por que aplica DIP:**
 `EventProcessorService` no sabe ni le importa como se envian los correos ni como se
@@ -705,17 +313,7 @@ de correo, solo cambia `MailService`; el procesador de eventos no se toca.
 **Donde se aplico:** `catalog_rating_service/app/domain/catalog_service.py`, clase
 `CatalogService`.
 
-```python
-class CatalogService:
-    def __init__(self, catalog_repository: CatalogRepository | None = None):
-        self.catalog_repository = catalog_repository or CatalogRepository()
-
-    def create_content(self, data: dict, admin_user_id: str) -> dict:
-        normalized = self._validate_content_payload(data)
-        self._validate_admin_user(admin_user_id)
-        self._ensure_slug_available(normalized["slug"])
-        return self.catalog_repository.create_content(normalized, admin_user_id)
-```
+![DIP Ejemplo 3 — CatalogService recibe repositorio por constructor](imagesSOLID/image.png)
 
 **Como se aplico:**
 `CatalogService` recibe el repositorio en el constructor. Si no se envia uno, utiliza
@@ -733,17 +331,7 @@ reescribir las validaciones del catalogo.
 
 **Archivo:** `catalog_rating_service/app/domain/recommendation_service.py`
 
-```python
-class RecommendationService:
-    def __init__(self, catalog_repository: CatalogRepository | None = None):
-        self.catalog_repository = catalog_repository or CatalogRepository()
-
-    def get_personalized_recommendations(self, profile_id, recent_content_ids, limit):
-        recent_ids = self._validate_recent_content_ids(recent_content_ids or [])
-        recent_items = self.catalog_repository.list_contents_by_ids(recent_ids)
-        rated_items = self.catalog_repository.list_profile_rated_content(profile_id)
-        candidates = self.catalog_repository.list_recommendation_candidates()
-```
+![DIP Ejemplo 4 — RecommendationService inyeccion por constructor](imagesSOLID/Screenshot%202026-06-30%20031002.png)
 
 **Como se aplico:**
 El servicio de recomendaciones no crea obligatoriamente su dependencia interna. Puede
@@ -758,12 +346,3 @@ datos real para validar los pesos, filtros y ordenamiento.
 
 ---
 
-## Resumen
-
-| Principio | Archivo 1 | Archivo 2 | Archivo admin | Archivo fase 3 |
-|-----------|-----------|-----------|---------------|----------------|
-| **SRP** | `auth_service/.../auth.service.ts` | `service_notification/.../notification.service.ts` | `frontend/src/components/AdminRoute.tsx` | `catalog_rating_service/app/domain/recommendation_service.py` |
-| **OCP** | `catalog_rating_service/.../catalog_repository.py` | `auth_service/.../account.repository.ts` | `gateway/src/catalog/catalog.controller.ts` | `gateway/src/common/plan.guard.ts` |
-| **LSP** | `catalog_rating_service/app/utils/errors.py` | `catalog_rating_service/app/grpc_server.py` | `gateway/src/common/auth.guard.ts` | `playback_notification_service/.../grpc-business-rules.interceptor.ts` |
-| **ISP** | `auth_service/.../auth-grpc.interface.ts` | `auth_service/.../auth-response.interface.ts` | `frontend/src/api/adminCatalog.ts` | `catalog_rating_service/proto/catalog_rating.proto` |
-| **DIP** | `subscription-fx-service/.../subscription_service.go` | `service_notification/.../event-processor.service.ts` | `catalog_rating_service/app/domain/catalog_service.py` | `catalog_rating_service/app/domain/recommendation_service.py` |
