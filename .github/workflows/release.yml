@@ -19,6 +19,7 @@ env:
   GKE_ZONE: us-central1-f
   K8S_NAMESPACE: quetxal-tv-prod
   PUBLIC_BASE_URL: https://8.232.127.115.nip.io
+  EXPECTED_DB_HOST: 10.128.0.3
 
 permissions:
   contents: read
@@ -116,7 +117,8 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Get GKE credentials
         uses: google-github-actions/get-gke-credentials@v2
@@ -128,6 +130,10 @@ jobs:
       - name: Apply Kubernetes manifests
         run: |
           set -euo pipefail
+          if [ "${{ secrets.DB_HOST }}" != "${EXPECTED_DB_HOST}" ]; then
+            echo "::error::DB_HOST secret must point to the external DB VM private IP ${EXPECTED_DB_HOST}"
+            exit 1
+          fi
           kubectl create configmap quetxal-external-db-config -n "${K8S_NAMESPACE}" \
             --from-literal=CATALOG_DB_HOST="${{ secrets.DB_HOST }}" \
             --from-literal=CATALOG_DB_PORT=5432 \
@@ -147,12 +153,12 @@ jobs:
             --from-literal=AUDIT_DB_BASE_URL="postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:5432" \
             --from-literal=CATALOG_DB_USER="${{ secrets.DB_USER }}" \
             --from-literal=CATALOG_DB_PASSWORD="${{ secrets.DB_PASSWORD }}" \
-            --from-literal=SUBSCRIPTION_DB_USER=admin_sub \
-            --from-literal=SUBSCRIPTION_DB_PASSWORD="${{ secrets.DB_SUBSCRIPTION_PASSWORD }}" \
-            --from-literal=PLAYBACK_DB_USER=playback_user \
-            --from-literal=PLAYBACK_DB_PASSWORD="${{ secrets.DB_PLAYBACK_PASSWORD }}" \
-            --from-literal=NOTIFICATION_DB_USER=notification_user \
-            --from-literal=NOTIFICATION_DB_PASSWORD="${{ secrets.DB_NOTIFICATION_PASSWORD }}" \
+            --from-literal=SUBSCRIPTION_DB_USER="${{ secrets.DB_USER }}" \
+            --from-literal=SUBSCRIPTION_DB_PASSWORD="${{ secrets.DB_PASSWORD }}" \
+            --from-literal=PLAYBACK_DB_USER="${{ secrets.DB_USER }}" \
+            --from-literal=PLAYBACK_DB_PASSWORD="${{ secrets.DB_PASSWORD }}" \
+            --from-literal=NOTIFICATION_DB_USER="${{ secrets.DB_USER }}" \
+            --from-literal=NOTIFICATION_DB_PASSWORD="${{ secrets.DB_PASSWORD }}" \
             --dry-run=client -o yaml | kubectl apply -f -
           kubectl apply -f k8s/https/issuer-letsencrypt-production.yaml
           kubectl apply -f k8s/05-ingress.yaml

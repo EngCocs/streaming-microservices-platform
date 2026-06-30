@@ -33,7 +33,10 @@ spec:
         - containerPort: 50051
         env:
         - name: DATABASE_URL
-          value: "postgresql://postgres:postgres@db-server:5432/db_auth"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: AUTH_DATABASE_URL
         - name: AUTH_SERVICE_PORT
           value: "50051"
         envFrom:
@@ -114,15 +117,30 @@ spec:
         - name: GRPC_PORT
           value: "50052"
         - name: DB_HOST
-          value: "db-server"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: CATALOG_DB_HOST
         - name: DB_PORT
-          value: "5432"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: CATALOG_DB_PORT
         - name: DB_NAME
-          value: "db_catalog"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: CATALOG_DB_NAME
         - name: DB_USER
-          value: "postgres"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: CATALOG_DB_USER
         - name: DB_PASSWORD
-          value: "postgres"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: CATALOG_DB_PASSWORD
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -199,15 +217,30 @@ spec:
         - name: GRPC_PORT
           value: "50053"
         - name: DB_HOST
-          value: "subscription-db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: SUBSCRIPTION_DB_HOST
         - name: DB_PORT
-          value: "5432"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: SUBSCRIPTION_DB_PORT
         - name: DB_NAME
-          value: "subscription_fx_db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: SUBSCRIPTION_DB_NAME
         - name: DB_USER
-          value: "admin_sub"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: SUBSCRIPTION_DB_USER
         - name: DB_PASSWORD
-          value: "password_sub"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: SUBSCRIPTION_DB_PASSWORD
         - name: REDIS_HOST
           value: "redis"
         - name: REDIS_PORT
@@ -290,15 +323,30 @@ spec:
         - name: GRPC_PORT
           value: "50054"
         - name: DB_HOST
-          value: "playback-db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: PLAYBACK_DB_HOST
         - name: DB_PORT
-          value: "5432"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: PLAYBACK_DB_PORT
         - name: DB_NAME
-          value: "playback_db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: PLAYBACK_DB_NAME
         - name: DB_USER
-          value: "playback_user"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: PLAYBACK_DB_USER
         - name: DB_PASSWORD
-          value: "playback_pass"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: PLAYBACK_DB_PASSWORD
         envFrom:
         - configMapRef:
             name: quetxal-config
@@ -375,15 +423,30 @@ spec:
         - name: GRPC_PORT
           value: "50055"
         - name: DB_HOST
-          value: "notification-db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: NOTIFICATION_DB_HOST
         - name: DB_PORT
-          value: "5432"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: NOTIFICATION_DB_PORT
         - name: DB_NAME
-          value: "notification_db"
+          valueFrom:
+            configMapKeyRef:
+              name: quetxal-external-db-config
+              key: NOTIFICATION_DB_NAME
         - name: DB_USER
-          value: "notification_user"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: NOTIFICATION_DB_USER
         - name: DB_PASSWORD
-          value: "notification_pass"
+          valueFrom:
+            secretKeyRef:
+              name: quetxal-external-db-secrets
+              key: NOTIFICATION_DB_PASSWORD
         envFrom:
         - configMapRef:
             name: quetxal-config
