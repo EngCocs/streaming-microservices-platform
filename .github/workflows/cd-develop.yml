@@ -133,15 +133,15 @@ jobs:
             -e "app_db_notification_user=notification_user" \
             -e "app_db_auth_password=${{ secrets.DB_PASSWORD }}" \
             -e "app_db_catalog_password=${{ secrets.DB_PASSWORD }}" \
-            -e "app_db_subscription_password=${{ secrets.DB_SUBSCRIPTION_PASSWORD }}" \
-            -e "app_db_playback_password=${{ secrets.DB_PLAYBACK_PASSWORD }}" \
-            -e "app_db_notification_password=${{ secrets.DB_NOTIFICATION_PASSWORD }}" \
+            -e "app_db_subscription_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_playback_password=${{ secrets.DB_PASSWORD }}" \
+            -e "app_db_notification_password=${{ secrets.DB_PASSWORD }}" \
             -e "app_jwt_secret=${{ secrets.JWT_SECRET }}" \
             -e "auth_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_auth" \
             -e "catalog_database_url=postgresql://${{ secrets.DB_USER }}:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/db_catalog" \
-            -e "subscription_database_url=postgresql://admin_sub:${{ secrets.DB_SUBSCRIPTION_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/subscription_fx_db" \
-            -e "playback_database_url=postgresql://playback_user:${{ secrets.DB_PLAYBACK_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/playback_db" \
-            -e "notification_database_url=postgresql://notification_user:${{ secrets.DB_NOTIFICATION_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/notification_db"
+            -e "subscription_database_url=postgresql://admin_sub:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/subscription_fx_db" \
+            -e "playback_database_url=postgresql://playback_user:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/playback_db" \
+            -e "notification_database_url=postgresql://notification_user:${{ secrets.DB_PASSWORD }}@${{ secrets.DB_HOST }}:${db_port}/notification_db"
 
       - name: Smoke tests against VM APP
         run: |
