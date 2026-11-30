@@ -1,121 +1,95 @@
-# SA_PROYECTO_G2
+# Quetxal TV — Plataforma de Streaming con Microservicios Políglotas
 
-Unified local Docker setup for the Quetxal TV project.
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat-square&logo=nestjs&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Go](https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white)
+![React](https://img.shields.io/badge/React_19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![gRPC](https://img.shields.io/badge/gRPC-244C5A?style=flat-square&logo=google&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes_GKE-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-7B42BC?style=flat-square&logo=terraform&logoColor=white)
+![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=flat-square&logo=ansible&logoColor=white)
+![GCP](https://img.shields.io/badge/Google_Cloud-4285F4?style=flat-square&logo=googlecloud&logoColor=white)
 
-## Prerequisites
+## Resumen ejecutivo
 
-- Docker Desktop
-- Git
-- Available local ports:
+Plataforma OTT de streaming de video construida con un API Gateway, frontend SPA y 5 microservicios políglotas comunicados mediante gRPC (autenticación y perfiles con control parental, catálogo con calificaciones y recomendaciones, suscripciones multimoneda/FX, reproducción con *Watch Parties* en tiempo real y notificaciones). Incluye aprovisionamiento con Terraform y Ansible, despliegue en Google Kubernetes Engine (GKE) y VM Docker Compose, pipelines de CI/CD, pruebas de carga y observabilidad centralizada.
 
-| Port | Service |
-| --- | --- |
-| 3000 | API Gateway |
-| 5173 | Frontend |
-| 5432 | Shared PostgreSQL (`db_server`) |
-| 5433 | Subscription PostgreSQL |
-| 50051 | Auth service |
-| 50052 | Catalog rating service |
-| 50053 | Subscription/FX service |
-| 50054 | Playback service |
-| 50055 | Notification service |
-| 6379 | Redis |
+## Arquitectura del sistema
 
-## Clean Startup
+```mermaid
+flowchart LR
+    Client["Frontend SPA (React + Vite)"] -->|"HTTP/REST & WebSockets"| GW["API Gateway (NestJS + Swagger + WS)"]
 
-Run from the repository root.
+    GW -->|"gRPC :50051"| Auth["Auth & Profiles (NestJS)"]
+    GW -->|"gRPC :50052"| Catalog["Catalog & Ratings (Python)"]
+    GW -->|"gRPC :50053"| Sub["Subscriptions & FX (Go)"]
+    GW -->|"gRPC :50054"| Play["Playback Service (NestJS)"]
+    GW -->|"gRPC :50055"| Notif["Notifications Service (NestJS)"]
 
-For CMD:
+    Auth --> PG["PostgreSQL (Multi-DB)"]
+    Catalog --> PG
+    Sub --> PG
+    Play --> PG
+    Notif --> PG
+    GW --> PG
 
-```cmd
-git pull
-docker compose down -v
-docker compose up -d --build
-docker compose ps -a
+    Sub --> Redis["Redis Cache"]
+    Play --> GCS["Google Cloud Storage"]
+    Catalog --> GCS
+    GW --> GCS
+
+    subgraph Infra["Infraestructura, CI/CD y Observabilidad (GCP)"]
+        direction TB
+        TF["Terraform + Ansible"] --> GKE["GKE Ingress HTTPS / VM App"]
+        GHA["GitHub Actions CI/CD"] --> GKE
+        GKE --> Obs["ELK Stack + Prometheus"]
+    end
 ```
 
-`docker compose down -v` deletes local Docker volumes and resets local databases. This is useful for validating a clean setup. It does not delete source files.
+## Stack tecnológico
 
-## Local Database Setup
+| Categoría | Tecnologías |
+| :--- | :--- |
+| **Backend & Comunicación** | TypeScript, NestJS (Gateway, Auth, Playback, Notifications), Python (`grpcio`, Catalog/Ratings), Go (`google.golang.org/grpc`, Subscriptions/FX), gRPC / Protocol Buffers, WebSockets (`ws`), Swagger/OpenAPI, Jest |
+| **Frontend** | React 19, TypeScript, Vite, React Router |
+| **Datos & Almacenamiento** | PostgreSQL (`TypeORM`, `pg`, `psycopg2`, `lib/pq`), Redis (`go-redis`), Google Cloud Storage (`@google-cloud/storage`) |
+| **Cloud, DevOps & Observabilidad** | Docker, Docker Compose, Kubernetes (GKE, Kustomize, Ingress, cert-manager / Let's Encrypt), Terraform, Ansible, GitHub Actions, ELK Stack (Elasticsearch, Logstash, Kibana, Filebeat), Prometheus, Locust |
 
-The local Compose stack includes a one-shot setup job named `shared_db_setup`.
+## Mi rol y contribuciones
 
-It automatically:
+* Diseño e implementación end-to-end del microservicio `subscription-fx-service` en Go, gRPC, PostgreSQL y Redis (contratos `.proto`, gestión de planes/suscripciones y conversión multimoneda FX).
+* Desarrollo del módulo *Watch Party* en tiempo real sobre WebSockets entre el API Gateway y el frontend React (sincronización de video, chat, panel de participantes conectados, descarga de video y notificaciones al publicar contenido).
+* Implementación del módulo de auditoría con exportación de reportes PDF en el Gateway, estabilización de pruebas unitarias para CI/CD y elaboración de documentación de arquitectura (vistas 4+1, diagramas ER y de secuencia).
 
-- Applies `auth_service/migrations/*.sql` to `db_auth`.
-- Applies `catalog_rating_service/db/catalog_rating_db_postgresql.sql` to `db_catalog`.
-- Applies `catalog_rating_service/db/seed.sql` to `db_catalog`.
+## Guía rápida de instalación y ejecución local
 
-`shared_db_setup` is expected to show `Exited (0)` in `docker compose ps -a`. This is not an error. It means the setup job completed successfully, and then `auth_service` and `catalog_rating_service` can start with their required schemas loaded.
+### Prerrequisitos
 
-## Database Validation
+* Docker Desktop (o Docker Engine + Compose v2)
+* Puertos locales disponibles: `3000` (Gateway), `5173` (Frontend), `5432` / `5433` (PostgreSQL), `6379` (Redis) y `50051`–`50055` (servicios gRPC).
 
-For CMD or PowerShell:
+### Pasos de ejecución
 
-```cmd
-docker exec db_server psql -U postgres -d db_auth -c "SELECT to_regclass('public.accounts') AS accounts_table;"
-docker exec db_server psql -U postgres -d db_catalog -c "SELECT count(*) AS published_content FROM vw_catalogo_publicado;"
-```
+1. *(Opcional para overrides o despliegue cloud)* Copia la plantilla de variables de entorno:
 
-Expected results:
+   ```bash
+   cp .env.example .env
+   ```
 
-- `accounts_table = accounts`
-- `published_content = 5`
+2. Levanta toda la pila de contenedores desde la raíz del repositorio:
 
-## Gateway Validation
+   ```bash
+   docker compose up -d --build
+   docker compose ps -a
+   ```
 
-For CMD:
+   > **Nota:** El trabajo inicial `shared_db_setup` aplica automáticamente las migraciones y datos semilla en PostgreSQL y finaliza con estado `Exited (0)`.
 
-```cmd
-curl -i http://localhost:3000/docs
-curl -i http://localhost:3000/catalog
-```
-
-For PowerShell:
-
-```powershell
-Invoke-WebRequest -UseBasicParsing http://localhost:3000/docs
-Invoke-WebRequest -UseBasicParsing http://localhost:3000/catalog
-```
-
-Modern Windows includes `curl` for CMD. If `curl` is unavailable, use PowerShell with `Invoke-WebRequest`.
-
-## Main URLs
-
-- Frontend: http://localhost:5173
-- Gateway docs: http://localhost:3000/docs
-- Catalog endpoint: http://localhost:3000/catalog
-
-## Known Local Warning
-
-`notification_service` may log SMTP warnings like:
-
-```text
-connect ECONNREFUSED ...:1025
-```
-
-This is non-blocking unless email testing is required. It happens when no local SMTP server exists at `host.docker.internal:1025`. Start an SMTP catcher on port `1025` or adjust `SMTP_HOST`/`SMTP_PORT` if you need to test email delivery.
-
-## Troubleshooting
-
-Inspect logs:
-
-```cmd
-docker compose logs --tail=100 gateway
-docker compose logs --tail=100 frontend
-docker compose logs --tail=100 auth_service
-docker compose logs --tail=100 catalog_rating_service
-```
-
-Restart one service:
-
-```cmd
-docker compose restart <service_name>
-```
-
-Reset everything:
-
-```cmd
-docker compose down -v
-docker compose up -d --build
-```
+3. Verifica los endpoints principales:
+   * **Frontend Web:** `http://localhost:5173`
+   * **Swagger API Docs:** `http://localhost:3000/docs`
+   * **Catálogo (REST):** `http://localhost:3000/catalog`
