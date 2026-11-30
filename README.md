@@ -65,6 +65,22 @@ flowchart LR
 * Desarrollo del módulo *Watch Party* en tiempo real sobre WebSockets entre el API Gateway y el frontend React (sincronización de video, chat, panel de participantes conectados, descarga de video y notificaciones al publicar contenido).
 * Implementación del módulo de auditoría con exportación de reportes PDF en el Gateway, estabilización de pruebas unitarias para CI/CD y elaboración de documentación de arquitectura (vistas 4+1, diagramas ER y de secuencia).
 
+## Documentación técnica detallada
+
+* **Arquitectura, diseño y despliegue:**
+  * [Arquitectura de alto nivel](./docs/fase3/arquitectura-alto-nivel.md) · [Diagrama de despliegue](./docs/fase3/diagrama-despliegue.md) · [Resumen de despliegue final](./docs/fase3/resumen-despliegue-final.md)
+  * [Decisiones arquitectónicas](./docu-fin/decisiones-arquitectonicas.md) · [Principios SOLID](./docu-fin/SOLID.md) · [Algoritmo de recomendaciones](./docu-fin/algoritmo.md)
+  * [Despliegue en GCP](./README_GCP.md) · [CI/CD (VM y Kubernetes)](./docs/fase3/cicd-vm-k8s.md) · [Base de datos externa](./docs/fase3/db-externa.md) · [K8s DB externa](./k8s/external-db/README.md)
+* **Microservicios y módulos:**
+  * [API Gateway](./gateway/README.md) · [Frontend Web](./frontend/README.md)
+  * [Auth & Profiles Service](./auth_service/README.md) · [Catalog & Ratings Service](./catalog_rating_service/README.md)
+  * [Subscriptions & FX — Requerimientos](./subscription-fx-service/Documentacion/S1_Requerimientos_Subscription_FX.md) · [Casos de uso](./subscription-fx-service/Documentacion/S2_CasosUso_Subscription_FX.md)
+  * [Playback Service](./playback_notification_service/service_playback/backend/README.md) · [Notifications Service](./playback_notification_service/service_notification/backend/README.md)
+* **Infraestructura, observabilidad y pruebas de carga:**
+  * [Terraform](./infra/terraform/README.md) ([Manual](./docu-fin/Terraform/MANUAL_TERRAFORM.md)) · [Ansible](./infra/ansible/README.md) ([Manual](./docu-fin/Ansible/MANUAL_ANSIBLE.md))
+  * [ELK Stack](./observability/elk/README.md) ([Manual](./docu-fin/Stack%20ELK/MANUAL_ELK.md)) · [Prometheus](./observability/prometheus/README.md) · [Grafana](./observability/grafana/README.md) ([Manual](./docu-fin/Prometeus-Grafana/MANUAL_PROMETHEUS_GRAFANA.md))
+  * [Pruebas de carga con Locust](./load-tests/README.md) ([Manual](./docu-fin/Locust/MANUAL_LOCUST.md))
+
 ## Guía rápida de instalación y ejecución local
 
 ### Prerrequisitos
